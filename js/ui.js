@@ -1,4 +1,4 @@
-/* วันมหาวิปโยค : หน้าจอ (ไม่มีภาพหน้าตัวละครในเกม ใช้ฉาก ไอคอน และแผนที่เท่านั้น) */
+/* วันมหาวิปโยค : หน้าจอ (ไม่มีภาพหน้าตัวละครในเกม ใช้ฉากกับไอคอนเท่านั้น · ระบบแผนที่ตัดออกแล้ว 23 ธ.ค.) */
 (function () {
   'use strict';
   const G = window.G;
@@ -270,7 +270,6 @@
         h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ' }[c.how] || 'ตาย'))))
           .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร')))]),
         h('div', { class: 'sidebtns' },
-          h('button', { class: 'btn small', onclick: map }, 'แผนที่'),
           h('button', { class: 'btn small', onclick: log }, 'บันทึกชีวิต'),
           h('button', { class: 'btn small', onclick: help }, 'วิธีเล่น'),
           h('button', { class: 'btn small', onclick: () => { save(); title(); } }, 'พัก'))))].filter(Boolean));
@@ -278,7 +277,7 @@
     const af = $('artFold'), afi = $('artFoldIn'), wide = WIDE.matches && !document.body.classList.contains('noart');
     afi.textContent = ''; MOV = [];
     if (wide) {
-      // หัวข้อที่ย้ายได้ตามลำดับเดิม ปุ่มแผนที่ บันทึกชีวิต วิธีเล่น และพัก อยู่ท้ายแผงข้างเสมอ
+      // หัวข้อที่ย้ายได้ตามลำดับเดิม ปุ่มบันทึกชีวิต วิธีเล่น และพัก อยู่ท้ายแผงข้างเสมอ
       const colSec = el.querySelector('details.sec.k-col');
       MOV = (colSec ? [colSec] : []).concat([...FOLD.querySelectorAll(':scope > details.sec')]);
       const btns = FOLD.querySelector('.sidebtns'); FOLD.remove(); if (btns) el.append(btns);
@@ -675,16 +674,7 @@
   $('modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.hasAttribute('data-close')) close(); });
   const head = t => h('div', { class: 'head' }, h('h3', { style: 'margin:0' }, t), h('button', { class: 'btn small', 'data-close': true }, 'ปิด'));
 
-  function map() {
-    const s = S, t = s.t;
-    const file = t < 12 ? 'map_gresland_year0' : t < 48 ? 'map_gresland_long_winter' : 'map_gresland_veil';
-    const pct = (x, y) => 'left:' + (100 * x / 320) + '%;top:' + (100 * y / 240) + '%';
-    const labs = t < 12 ? Object.values(G.STATES).map(st => h('span', { class: 'lab', style: pct(st.x, st.y) }, st.n)) : [];
-    modal([head(s.place === 'sea' ? 'ทะเลตะวันออกเฉียงใต้ของเกรสแลนด์' : t < 12 ? 'เกรสแลนด์ในปีที่ 0' : 'เกรสแลนด์ใต้หน้าหนาว'),
-      h('p', { style: 'color:var(--dim);font-size:.88rem;margin:.3rem 0 .6rem' }, 'จุดแดงคือที่ที่คุณอยู่ตอนนี้: ' + s.spawnL + (t < 12 ? ' · ดาวทองคือมหานครหลวง เส้นประคือพรมแดนของรัฐ' : ' · ไม่มีใครเฝ้าพรมแดนแล้ว')),
-      h('div', { class: 'mapwrap' }, h('img', { class: 'px', src: 'assets/maps/' + file + '.png', alt: 'แผนที่เกรสแลนด์' }), labs,
-        h('span', { class: 'cap', style: pct(G.CAPITAL.x, G.CAPITAL.y) }, '★'), h('span', { class: 'me', style: pct(s.spawnX, s.spawnY) }))]);
-  }
+  // ระบบแผนที่ถูกตัดออก 23 ธ.ค. ตามที่ Non สั่ง เพื่อให้เพิ่มสถานที่ใหม่ได้โดยไม่ต้องมีพิกัดบนแผนที่
 
   function log() {
     const s = S;
@@ -844,25 +834,19 @@
   /* ---------------------------------------------------------------- พงศาวดารผู้รอดชีวิต: ทุกชีวิตที่จบลงบนเครื่องนี้ */
   function chronicle() {
     const L = META.legacy || [];
-    const pct = (x, y) => 'left:' + (100 * x / 320) + '%;top:' + (100 * y / 240) + '%';
     const ST = { done: 'สำเร็จ', lost: 'ปล่อยไป', open: 'ยังไม่สำเร็จ' };
-    const lis = L.map((r, i) => h('li', { 'data-i': i },
-      h('small', null, (r.kinN || '') + (r.gen > 1 ? ' · รุ่นที่ ' + r.gen : '') + (r.placeN ? ' · ' + r.placeN : '')),
+    // พงศาวดารเป็นรายชื่ออย่างเดียว ตั้งแต่ตัดระบบแผนที่ออก (23 ธ.ค.) · สีหน้าชื่อบอกว่าชีวิตจบแบบไหน
+    const lis = L.map(r => h('li', { class: r.cause === 'unity' ? 'unity' : r.kind === 'fate' ? 'fate' : 'gone' },
+      h('small', null, (r.kinN || '') + (r.gen > 1 ? ' · รุ่นที่ ' + r.gen : '') + (r.placeN ? ' · ' + r.placeN : '') + (r.spawnL ? ' · ' + r.spawnL : '')),
       h('div', null, r.name + (r.title ? ' · ' + r.title : '')),
       h('div', { style: 'color:var(--dim)' }, (r.endN || '') + ' · ปีที่ ' + r.endY + ' · อายุ ' + r.age + ' ปี' + (r.home ? ' · ' + r.home : '')),
       r.dream ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ความปรารถนา: ' + r.dream.n + ' (' + (ST[r.dream.status] || '') + ')') : null));
-    const pins = L.map((r, i) => r.x != null && r.y != null ? h('button', { class: 'pin' + (r.cause === 'unity' ? ' unity' : r.kind === 'fate' ? ' fate' : ''), style: pct(r.x, r.y), title: r.name + ' · ' + (r.endN || ''), 'aria-label': r.name, onclick: () => sel(i) }) : null);
-    function sel(i) {
-      pins.forEach((p, j) => p && p.classList.toggle('on', j === i));
-      lis.forEach((l, j) => l.classList.toggle('on', j === i));
-      lis[i].scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' });
-    }
     modal(h('div', { class: 'chron' }, head('พงศาวดารผู้รอดชีวิต'),
       h('p', { style: 'color:var(--dim);font-size:.88rem;margin:.3rem 0' }, L.length ? 'ทุกชีวิตที่จบลงบนเครื่องนี้ อยู่ในโลกเดียวกัน ชีวิตต่อไปของคุณอาจเดินไปเจอบ้าน หลุม หรือเรื่องเล่าที่พวกเขาทิ้งไว้' : 'ยังไม่มีชีวิตไหนจบลงบนเครื่องนี้'),
       L.length ? [h('div', { class: 'legend' }, h('span', null, h('i', { style: 'background:#cf5b4b' }), 'จากไป'), h('span', null, h('i', { style: 'background:var(--mana)' }), 'ชะตาอื่น'), h('span', null, h('i', { style: 'background:var(--gold)' }), 'อยู่ถึงคืนแสงแรก')),
-        h('div', { class: 'mapwrap' }, h('img', { class: 'px', src: 'assets/maps/map_gresland_year0.png', alt: 'แผนที่เกรสแลนด์ พร้อมหมุดที่ที่แต่ละชีวิตจบลง' }), pins),
         h('ul', { class: 'log' }, lis)] : null));
   }
+
 
   /* ---------------------------------------------------------------- เสียง (js/audio.js) */
   const SN = window.SND || { scene() { }, mood() { }, sfx() { }, cue() { }, set() { }, vol: {} };

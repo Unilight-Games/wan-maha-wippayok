@@ -33,6 +33,9 @@
   G.cu = cu; G.bld = bld;
   /* ระดับชุมชน (22 ธ.ค. ตามที่ Non สั่ง): ต้องผ่านทั้งจำนวนคน สิ่งปลูกสร้าง และความไว้ใจ ข้อไหนไม่ถึงก็หยุดที่ขั้นนั้น */
   G.pop = s => 1 + G.compsAlive(s).length + s.group.size;
+  // อยู่ฝั่งตะวันออกใกล้แกรนด์ฟอลไหม ดูจากป้าย east ของสถานที่หรือจุดเริ่ม (23 ธ.ค. เลิกใช้พิกัดแผนที่ ตามที่ Non สั่งให้ตัดระบบแผนที่ออก
+  // สถานที่ใหม่จึงต้องมีแค่ชื่อกับจุดเริ่ม ไม่ต้องมีพิกัด)
+  G.nearEast = s => { const P = G.PLACES[s.place]; if (!P) return false; if (P.east) return true; const sp = (P.spawns || []).find(x => x.l === s.spawnL); return !!(sp && sp.east); };
   G.homeTier = s => {
     if (!s.home) return -1;
     const pop = G.pop(s), b = Object.keys(s.home.b).length, tr = s.group.trust;
