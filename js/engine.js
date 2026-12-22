@@ -759,7 +759,7 @@
       if (m1 > m0) res.notes.push('ใจคุณสั่น การทอยประสาทสัมผัส จูงใจ และความรู้เสียเปรียบ ถ้าสติหมด ใจจะแตก');
       else if (m1 < m0) res.notes.push('ใจคุณนิ่งลงอีกครั้ง');
     }
-    if (res.fg && (res.fg.g + res.fg.o + res.fg.p) >= 2) res.forage = { focus: G.FOCUS[s.focus] ? G.FOCUS[s.focus].n : G.FOCUS.mix.n, g: res.fg.g, o: res.fg.o, p: res.fg.p, conv: res.fgc || 0, got: res.fgy || {}, used: res.use || {} };
+    if (res.fg && (res.fg.g + res.fg.o + res.fg.p) >= 2) res.forage = { tasks: res.fgf || {}, g: res.fg.g, o: res.fg.o, p: res.fg.p, conv: res.fgc || 0, got: res.fgy || {}, used: res.use || {} };
     const merge = L => { const m = {}, order = []; for (const c of L) { if (!(c.k in m)) order.push(c.k); m[c.k] = (m[c.k] || 0) + c.d; } return order.filter(k => m[k]).map(k => ({ k, d: m[k] })); };
     res.yearChips = merge(res.chips.slice(evN)); res.chips = merge(res.chips.slice(0, evN));
     { const cnt = {}, order = []; for (const n of res.notes || []) { if (!(n in cnt)) order.push(n); cnt[n] = (cnt[n] || 0) + 1; } res.notes = order.map(n => cnt[n] > 1 ? n + ' (' + cnt[n] + ' ครั้งในปีนี้)' : n); }
@@ -1125,7 +1125,8 @@
       + (cu(s, 'name', 'dead') || cu(s, 'name', 'light') ? 5 : 0) + (cu(s, 'mark', 'flute') ? 6 : 0) - (cu(s, 'oath', 'noask') ? 5 : 0)), 0, 100);
     const belong = clamp(G.compsAlive(s).length * 15 + s.group.trust * 6 + (s.home ? 20 : s.caravan ? 12 : 0) + 4 * T + Object.keys(s.cult || {}).length * 6 + (s.pet && s.pet.alive ? 8 : 0) + (s.leader ? 10 : 0) + (cu(s, 'name', 'new') ? 5 : 0) + (cu(s, 'mark', 'candle') ? 6 : 0), 0, 100);
     // ในนิคม ความปลอดภัยมาจากนิคมเป็นหลัก สุขภาพผสมกับสุขภาพของนิคม และบทบาทในนิคมทำให้รู้สึกมีที่ทาง
-    const C = s.col, safeV = C ? clamp(C.safe - (s.flags.marked ? 15 : 0) - (s.flags.huntedbykin ? 20 : 0) + (G.magic && G.magic.dailyOn(s, 'ward') ? 10 : 0), 0, 100) : safe;
+    // ความปลอดภัยใช้ค่าเดียวกับที่ตัดสินโอกาสถูกบุก (G.safety ใน acts.js ตั้งแต่ 23 ธ.ค.) ค่าเดิมเหลือไว้เมื่อโหลดไม่ครบ
+    const C = s.col, safeV = G.safety ? G.safety(s).v : C ? clamp(C.safe - (s.flags.marked ? 15 : 0) - (s.flags.huntedbykin ? 20 : 0) + (G.magic && G.magic.dailyOn(s, 'ward') ? 10 : 0), 0, 100) : safe;
     const healthV = C ? Math.round(.7 * health + .3 * C.health) : health, belongV = C ? clamp(belong + (C.role !== 'folk' ? 10 : 0) + Math.round((C.order - 50) / 5), 0, 100) : belong;
     const parts = { food, warm, safe: safeV, health: healthV, mind: mindq, belong: belongV };
     const total = Math.round((food * 1.2 + warm * 1.1 + safeV + healthV + mindq + belongV * 0.9) / 6.2);
@@ -1200,7 +1201,10 @@
      ทอย 2d6 + ประสาทสัมผัสหรือกำลัง · 10 ขึ้นไปได้ดี · 7 ถึง 9 พอได้ · ต่ำกว่านั้นมือเปล่า
      หกคู่ หรือได้ดีแล้วโชคเข้าข้าง เจอของหายาก · หนึ่งคู่ อาจเจอเรื่องร้ายระหว่างทาง */
   function forage(s, res) {
-    const st = s.pc.st, F = G.FOCUS[s.focus] ? s.focus : 'mix', winter = s.t < 408 && s.place !== 'sea';
+    // งานของฤดูนี้ (23 ธ.ค. ตามที่ Non สั่ง): ไม่มีให้กดเลือกแล้ว ตัวละครสุ่มงานเองตามโอกาสจาก G.workOdds ซึ่งให้ของที่ขาดมาก่อน
+    const odds = G.workOdds(s), F = pickOdds(s, odds), fk = F === 'light' ? 'candle' : F;
+    s.focus = F; res.fgf = res.fgf || {}; res.fgf[F] = (res.fgf[F] || 0) + 1;
+    const st = s.pc.st, winter = s.t < 408 && s.place !== 'sea';
     const dd = [d6(s), d6(s)]; if (G.wound(s)) { dd.push(d6(s)); dd.sort((a, b) => a - b); }
     const nat = dd[0] === 6 && dd[1] === 6 ? 'hi' : dd[0] === 1 && dd[1] === 1 ? 'lo' : '';
     const roll = dd[0] + dd[1] + Math.max(st.PER, st.STR) + (has(s, 'forage') ? 1 : 0) + (cu(s, 'food', 'work') ? 1 : 0)
@@ -1230,7 +1234,7 @@
       if (ad(s, 'peat') && fFuel && s.place === 'plain') y.fuel += 1;
       if (ad(s, 'ruinwood') && fFuel && town) y.fuel += 1;
       if (ad(s, 'sunlore') && s.t >= 408 && s.t % 12 >= 3 && s.t % 12 < 9) y.food += 1;
-      if (T >= 2) { const k = F === 'mix' ? 'food' : F === 'light' ? 'candle' : F; y[k] += 1; } // หมู่บ้านขึ้นไปแบ่งงานกันทำ
+      if (T >= 2) y[fk] += 1; // หมู่บ้านขึ้นไปแบ่งงานกันทำ
     }
     if (g === 2) {
       if (has(s, 'herbs') && F !== 'med') y.med += 1;
@@ -1256,8 +1260,14 @@
     let gb = Math.floor(Math.sqrt(gsz * .7)) + (s.group.trust >= 3 && gsz >= 2 ? 1 : 0);
     if (G.colony) G.colony.forage(s, y, g, F);
     if (s.group.trust <= -2) gb = Math.floor(gb / 2);
-    const gk = F === 'mix' ? (s.t % 6 < 3 ? 'food' : 'fuel') : F === 'light' ? 'candle' : F;
-    y[gk] += F === 'mix' && gk === 'fuel' ? Math.ceil(gb / 2) : gb;
+    // แรงของคนในกลุ่มกระจายไปตามโอกาสเดียวกันทีละคน ของที่ขาดจึงได้แรงมากกว่า · คนที่ไปหาสมุนไพรเจอยาครึ่งหนึ่งของครั้ง
+    let tallow = F === 'light' ? y.candle : 0;
+    for (let i = 0; i < gb; i++) {
+      const k = pickOdds(s, odds);
+      if (k === 'light') { y.candle += 1; tallow += 1; }
+      else if (k === 'med') { if (ri(s, 2) === 0) y.med += 1; }
+      else y[k] += 1;
+    }
     // ป่ารอบบ้านบางลงทุกหกปีที่อยู่ที่เดิม (สูงสุดสองขั้น) เว้นป่าดำ หรือรู้วิธีหาเชื้อเพลิงอย่างอื่น
     if (s.home && s.place !== 'blackforest' && !ad(s, 'coal') && !ad(s, 'peat') && y.fuel > 0) {
       const dep = Math.min(2, Math.floor((s.t - (s.home.founded || s.t)) / 72));
@@ -1266,10 +1276,10 @@
     // เทียนจากไขสัตว์ใช้เสบียง 1 ต่อเทียน 1 เว้นแต่รู้วิธีที่ไม่ต้องใช้
     // แก้ 23 ธ.ค. (Non แจ้งว่าเปลี่ยนงานแล้วเสียของที่ไม่ได้อยู่ในงานหลัก): เดิมหลอมจากเสบียงในคลังได้จนหมด รวมเทียนที่คนในกลุ่มทำด้วย
     // ทำให้ราวหนึ่งในสิบสองของฤดูที่ทำเทียนกินเสบียงจนไม่เหลือให้ทุกคนกินในรอบเดียวกัน ตอนนี้กันเสบียงที่ต้องกินในรอบนี้ไว้ก่อนเสมอ
-    if (F === 'light' && !freeLight && y.candle > 0) {
-      const keep = G.needs(s).food, can = Math.max(0, Math.min(y.candle, s.res.food + y.food - keep));
-      if (can < y.candle && !s.yh.lc) { s.yh.lc = 1; res.notes.push('เสบียงเหลือไม่พอให้หลอมไขเป็นเทียนทั้งหมด คุณกันส่วนที่ทุกคนต้องกินไว้ก่อน'); }
-      y.candle = can; y.food -= can; res.fgc = (res.fgc || 0) + can;
+    if (tallow > 0 && !freeLight) {
+      const keep = G.needs(s).food, can = Math.max(0, Math.min(tallow, s.res.food + y.food - keep));
+      if (can < tallow && !s.yh.lc) { s.yh.lc = 1; res.notes.push('เสบียงเหลือไม่พอให้หลอมไขเป็นเทียนทั้งหมด คุณกันส่วนที่ทุกคนต้องกินไว้ก่อน'); }
+      y.candle -= tallow - can; y.food -= can; res.fgc = (res.fgc || 0) + can;
     }
     for (const k of Object.keys(y)) if (y[k]) { const b0 = s.res[k] || 0; s.res[k] = Math.max(0, b0 + y[k]); chip(res, k, y[k]); res.fgy = res.fgy || {}; res.fgy[k] = (res.fgy[k] || 0) + (s.res[k] - b0); }
     res.fg = res.fg || { g: 0, o: 0, p: 0 }; res.fg[['p', 'o', 'g'][g]] += 1;
@@ -1278,7 +1288,7 @@
       if (L.length) { const f = pick(s, L); res.notes.push('ของที่หาเจอ: ' + f.t); applyFx(s, f.fx, res); }
     } else if (nat === 'lo' && ri(s, 2) === 0) {
       // เรื่องร้ายที่ทำของหลุดมือ (haul) เอาไปจากของที่หามาได้ในฤดูนี้ ไม่แตะของในคลังที่ไม่ได้เกี่ยวกับงานหลัก (แก้ 23 ธ.ค.)
-      const top = Object.keys(y).filter(k => y[k] > 0).sort((a, b) => y[b] - y[a] || (b === gk) - (a === gk))[0];
+      const top = Object.keys(y).filter(k => y[k] > 0).sort((a, b) => y[b] - y[a] || (b === fk) - (a === fk))[0];
       const haulOf = f => f.haul === 'top' ? top : f.haul;
       const L = G.MISHAPS.filter(f => { try { if (f.haul) { const k = haulOf(f); if (!k || !(y[k] > 0)) return false; } return f.w(s); } catch (e) { return false; } });
       if (L.length) {
@@ -1309,6 +1319,34 @@
       return { food: need, fuel: fneed, candle: cneed, mouths };
     } finally { s.t = t0; }
   };
+
+  /* โอกาสของงานแต่ละอย่างเมื่อออกหาของ (23 ธ.ค. ตามที่ Non สั่ง แทนการกดเลือกงานหลัก)
+     อาหารกับเชื้อเพลิงมาก่อน ยิ่งเหลือใช้ได้น้อยฤดู ยิ่งมีโอกาสสูง เมื่อทั้งสองอย่างเหลือพอใช้เกินฤดูครึ่ง โอกาสของเทียน ยา และของแลกค่อย ๆ เพิ่มขึ้น
+     ของชนิดไหนเต็มที่เก็บแล้ว หรือมีมากแล้ว โอกาสจะลดลง ของในคลังจึงไม่พอกพูนไปทางเดียว · คืนค่าเป็นสัดส่วนที่รวมกันได้ 1 */
+  const WORK = ['food', 'fuel', 'light', 'salv', 'med'];
+  G.WORK = WORK;
+  G.workOdds = function (s) {
+    const N = G.needs(s), N3 = G.needs(s, s.t + 3), cap = G.cap(s);
+    const nf = Math.max(1, N.food), nu = Math.max(1, N.fuel, N3.fuel);
+    const cf = s.res.food / nf, cu = s.res.fuel / nu, FULL = 4, SAFE = 1.5;
+    const lack = c => Math.max(0, Math.min(1, (FULL - c) / FULL));
+    const w = { food: .25 + 3 * lack(cf), fuel: .25 + 3 * lack(cu) };
+    if (cap.food && s.res.food >= cap.food) w.food = .05;
+    if (cap.fuel && s.res.fuel >= cap.fuel) w.fuel = .05;
+    const comfort = Math.max(0, Math.min(1, (Math.min(cf, cu) - SAFE) / (FULL - SAFE)));
+    const nc = Math.max(N.candle || 0, N3.candle || 0), town = s.place === 'capital' || s.place === 'port';
+    const o = {
+      light: (nc ? 1 + 2 * lack(s.res.candle / nc) : .15) * (cap.candle && s.res.candle >= cap.candle ? .1 : 1),
+      salv: (.5 + (town ? .3 : 0)) * Math.max(0, 1 - s.res.salv / 6),
+      med: (.4 + (s.pc.hp <= s.pc.hpMax / 2 || G.wound(s) ? 1.5 : 0)) * Math.max(0, 1 - s.res.med / 4)
+    };
+    const os = o.light + o.salv + o.med, sc = .05 + 1.3 * comfort;
+    for (const k in o) w[k] = os > 0 ? sc * o[k] / os : 0;
+    let t = 0; for (const k of WORK) t += w[k];
+    const r = {}; for (const k of WORK) r[k] = w[k] / t;
+    return r;
+  };
+  function pickOdds(s, odds) { let x = R(s), last = 'food'; for (const k of WORK) { if (!(odds[k] > 0)) continue; last = k; x -= odds[k]; if (x < 0) return k; } return last; }
 
   function upkeep(s, res) {
     s.yh = s.yh || {};

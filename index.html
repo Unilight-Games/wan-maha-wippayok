@@ -154,11 +154,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .res img{width:20px;height:20px;display:block;margin:0 auto}
 .res b{font-size:.95rem}
 .res small{display:block;font-size:.62rem;color:var(--dim);line-height:1.2}
-.line2{display:flex;gap:.8rem;font-family:var(--ui);font-size:.82rem;align-items:center;margin:.2rem 0}
+.line2{display:flex;flex-wrap:wrap;gap:.2rem .8rem;font-family:var(--ui);font-size:.82rem;align-items:center;margin:.2rem 0}
 .line2 img{width:18px;height:18px;vertical-align:-4px}
 .fever{font-family:var(--ui);font-size:.82rem;color:var(--mana)}
 .focus{margin:.45rem 0 .2rem;font-family:var(--ui);font-size:.8rem;border:1px solid var(--line);background:#100e14;padding:.35rem .5rem}
 .focus label{display:block;color:var(--gold);letter-spacing:.08em;font-size:.72rem;font-weight:600;margin-bottom:.2rem}
+.lowsafe{color:#e0907e}
+.wbar{display:flex;height:.55rem;border:1px solid #3e3946;background:#0b0a0d;margin:.25rem 0 .3rem;overflow:hidden}
+.wbar i{display:block;height:100%}
+.wlist{display:flex;flex-wrap:wrap;gap:.15rem .6rem;color:var(--ink);font-size:.74rem}
+.wlist span{display:inline-flex;align-items:center;gap:.25rem}
+.wlist i{display:inline-block;width:.55rem;height:.55rem}
+.w-food{background:#c9a25a}.w-fuel{background:#b5643e}.w-light{background:#f1e9c8}.w-salv{background:#7f8a96}.w-med{background:#6fae7c}
 .focus select{width:100%;font:inherit;background:#1a1720;color:var(--ink);border:1px solid #4a4552;padding:.25rem .3rem;border-radius:2px}
 .focus small{display:block;color:var(--dim);font-size:.7rem;margin-top:.2rem;line-height:1.35}
 .res b small{display:inline;font-size:.66rem;color:var(--faint)}
@@ -453,9 +460,15 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
 .colb .qp .fill{height:100%;background:var(--gold)}
 .colb .qp.low .fill{background:var(--blood)}
 @media (min-width:861px){
-  #play{max-width:1560px;height:100vh;height:100dvh;box-sizing:border-box;padding:.6rem .8rem;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr);gap:.7rem;align-items:stretch;overflow:hidden}
+  #play{max-width:none;height:100vh;height:100dvh;box-sizing:border-box;padding:.6rem .8rem;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr);gap:.7rem;align-items:stretch;overflow:hidden}
   #play main{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:.7rem;min-height:0}
   #play .artcol{display:flex;flex-direction:column;gap:.4rem;min-height:0}
+  /* ที่ว่างใต้ภาพฉากใช้วางหัวข้อของแผงข้าง (23 ธ.ค. ตามที่ Non สั่งไม่ให้มีที่ว่างมาก) */
+  #play .artfold{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:.1rem}
+  #play .artfold>.inner{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:.35rem .75rem .6rem;font-size:.92rem}
+  #play .artfold:not(.on){display:none}
+  #artFoldIn .fold{display:block}
+  #artFoldIn details.sec:first-child{border-top:0}
   #play .storyf{margin-top:0;min-height:0;display:flex;flex-direction:column}
   #play .storyf>.inner{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #side{position:static;min-height:0;overflow-y:auto;overscroll-behavior:contain}
@@ -465,6 +478,16 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
   body.noart #play .artcol{display:none}
   #story h3{font-size:1.3rem}
 }
+/* หน้าจบบนจอกว้าง: ภาพซ้ายเต็มความสูง เรื่องขวาเลื่อนในกรอบตัวเอง ไม่เหลือขอบว่างสองข้าง (23 ธ.ค.) */
+@media (min-width:861px){
+  #ending{max-width:none;height:100vh;height:100dvh;box-sizing:border-box;padding:.6rem .8rem;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:.8rem;overflow:hidden}
+  #ending>.frame{margin:0;min-height:0}
+  #ending>.frame.blood>.inner{height:100%}
+  #ending .scene{margin:0;aspect-ratio:auto;height:100%}
+  #ending .scene img{object-fit:cover}
+  #ending>.frame:not(.blood){display:flex;flex-direction:column}
+  #ending>.frame:not(.blood)>.inner{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
 @media (min-width:861px) and (max-height:760px){
   #story{padding:.75rem 1rem 1rem}
   #story .txt{margin:.45rem 0 .7rem}
@@ -472,10 +495,16 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
   .choice{padding:.45rem .65rem}
 }
 @media (max-width:860px){
+  #play .artfold{display:none}
   .scene{aspect-ratio:auto;height:22vh;max-height:190px}
   .scene img{object-fit:cover}
   body.noart #play .artcol{display:none}
 }
+.recent{margin-top:1rem;border-top:1px solid var(--line);padding-top:.55rem;font-family:var(--ui);font-size:.8rem;color:var(--dim)}
+.recent h4{margin:0 0 .35rem;font-size:.74rem;letter-spacing:.08em;color:var(--gold);font-weight:600}
+.recent li{list-style:none;margin:0 0 .45rem;line-height:1.5}
+.recent ul{margin:0;padding:0}
+.recent b{color:var(--ink);font-weight:500}
 .endstory{margin:.6rem 0 .4rem;white-space:pre-line;line-height:1.75}
 .endstory p{margin:0 0 .7rem}
 </style>
@@ -509,6 +538,7 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
     <div class="artcol">
       <div class="frame"><div class="inner scene"><img class="px" id="art" alt=""><span class="when" id="when"></span></div></div>
       <div class="actline" id="actline"></div>
+      <div class="frame artfold" id="artFold"><div class="inner" id="artFoldIn"></div></div>
     </div>
     <div class="frame storyf"><div class="inner" id="story" aria-live="polite"></div></div>
   </main>
@@ -537,49 +567,49 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
 
 <div class="modal hidden" id="modal"><div class="win frame"><div class="inner" id="modalIn"></div></div></div>
 
-<script src="js/data.js?v=20261223b"></script>
-<script src="js/data_adapt.js?v=20261223b"></script>
-<script src="js/data_rarity.js?v=20261223b"></script>
-<script src="js/events.js?v=20261223b"></script>
-<script src="js/events_chains.js?v=20261223b"></script>
-<script src="js/events_systems.js?v=20261223b"></script>
-<script src="js/events_round1.js?v=20261223b"></script>
-<script src="js/events_round2.js?v=20261223b"></script>
-<script src="js/events_eras.js?v=20261223b"></script>
-<script src="js/events_prose.js?v=20261223b"></script>
-<script src="js/events_prose2.js?v=20261223b"></script>
-<script src="js/events_survive.js?v=20261223b"></script>
-<script src="js/events_survive2.js?v=20261223b"></script>
-<script src="js/events_survive3.js?v=20261223b"></script>
-<script src="js/events_caravan.js?v=20261223b"></script>
-<script src="js/events_relief.js?v=20261223b"></script>
-<script src="js/events_openings.js?v=20261223b"></script>
-<script src="js/events_openings2.js?v=20261223b"></script>
-<script src="js/events_family_rimmen.js?v=20261223b"></script>
-<script src="js/events_family_nightelf.js?v=20261223b"></script>
-<script src="js/events_family_orc.js?v=20261223b"></script>
-<script src="js/events_family_beast.js?v=20261223b"></script>
-<script src="js/events_family_cross.js?v=20261223b"></script>
-<script src="js/events_dreams.js?v=20261223b"></script>
-<script src="js/events_dreams2.js?v=20261223b"></script>
-<script src="js/events_bonds.js?v=20261223b"></script>
-<script src="js/events_smiler.js?v=20261223b"></script>
-<script src="js/events_legacy.js?v=20261223b"></script>
-<script src="js/scene_light.js?v=20261223b"></script>
-<script src="js/events_finale.js?v=20261223b"></script>
-<script src="js/events_choices.js?v=20261223b"></script>
-<script src="js/events_magic.js?v=20261223b"></script>
-<script src="js/events_secrets.js?v=20261223b"></script>
-<script src="js/events_colony.js?v=20261223b"></script>
-<script src="js/events_hunt.js?v=20261223b"></script>
-<script src="js/engine.js?v=20261223b"></script>
-<script src="js/magic.js?v=20261223b"></script>
-<script src="js/colony.js?v=20261223b"></script>
-<script src="js/acts.js?v=20261223b"></script>
-<script src="js/systems.js?v=20261223b"></script>
-<script src="js/audio.js?v=20261223b"></script>
-<script src="js/tips.js?v=20261223b"></script>
-<script src="js/lifebook.js?v=20261223b"></script>
-<script src="js/ui.js?v=20261223b"></script>
+<script src="js/data.js?v=20261223c"></script>
+<script src="js/data_adapt.js?v=20261223c"></script>
+<script src="js/data_rarity.js?v=20261223c"></script>
+<script src="js/events.js?v=20261223c"></script>
+<script src="js/events_chains.js?v=20261223c"></script>
+<script src="js/events_systems.js?v=20261223c"></script>
+<script src="js/events_round1.js?v=20261223c"></script>
+<script src="js/events_round2.js?v=20261223c"></script>
+<script src="js/events_eras.js?v=20261223c"></script>
+<script src="js/events_prose.js?v=20261223c"></script>
+<script src="js/events_prose2.js?v=20261223c"></script>
+<script src="js/events_survive.js?v=20261223c"></script>
+<script src="js/events_survive2.js?v=20261223c"></script>
+<script src="js/events_survive3.js?v=20261223c"></script>
+<script src="js/events_caravan.js?v=20261223c"></script>
+<script src="js/events_relief.js?v=20261223c"></script>
+<script src="js/events_openings.js?v=20261223c"></script>
+<script src="js/events_openings2.js?v=20261223c"></script>
+<script src="js/events_family_rimmen.js?v=20261223c"></script>
+<script src="js/events_family_nightelf.js?v=20261223c"></script>
+<script src="js/events_family_orc.js?v=20261223c"></script>
+<script src="js/events_family_beast.js?v=20261223c"></script>
+<script src="js/events_family_cross.js?v=20261223c"></script>
+<script src="js/events_dreams.js?v=20261223c"></script>
+<script src="js/events_dreams2.js?v=20261223c"></script>
+<script src="js/events_bonds.js?v=20261223c"></script>
+<script src="js/events_smiler.js?v=20261223c"></script>
+<script src="js/events_legacy.js?v=20261223c"></script>
+<script src="js/scene_light.js?v=20261223c"></script>
+<script src="js/events_finale.js?v=20261223c"></script>
+<script src="js/events_choices.js?v=20261223c"></script>
+<script src="js/events_magic.js?v=20261223c"></script>
+<script src="js/events_secrets.js?v=20261223c"></script>
+<script src="js/events_colony.js?v=20261223c"></script>
+<script src="js/events_hunt.js?v=20261223c"></script>
+<script src="js/engine.js?v=20261223c"></script>
+<script src="js/magic.js?v=20261223c"></script>
+<script src="js/colony.js?v=20261223c"></script>
+<script src="js/acts.js?v=20261223c"></script>
+<script src="js/systems.js?v=20261223c"></script>
+<script src="js/audio.js?v=20261223c"></script>
+<script src="js/tips.js?v=20261223c"></script>
+<script src="js/lifebook.js?v=20261223c"></script>
+<script src="js/ui.js?v=20261223c"></script>
 </body>
 </html>

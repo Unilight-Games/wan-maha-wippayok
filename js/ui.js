@@ -187,7 +187,7 @@
       h('ol', { class: 'howto' },
         h('li', null, 'แต่ละหน้าคือเรื่องหนึ่งที่เกิดกับคุณ อ่านแล้วเลือกทางที่จะทำ โดยกดที่ทางเลือกหรือกดเลข 1 ถึง 9 บนแป้นพิมพ์'),
         h('li', null, 'ทางเลือกที่มี ', icon('u_dice', 'inl'), ' ต้องทอยลูกเต๋า แถบ ', bar(42, 42, 16), ' บอกโอกาส สีเขียวคือสำเร็จ สีเหลืองคือสำเร็จแต่มีราคา สีแดงคือล้มเหลว และตัวเลขหลังแถบคือโอกาสที่คุณจะผ่าน'),
-        h('li', null, 'ทุกสามเดือน กลุ่มของคุณจะออกหาของ แล้วกินเสบียง เผาเชื้อเพลิง และใช้เทียนในช่วงที่ฟ้ามืด แถบข้างบอกไว้ล่วงหน้าว่ารอบหน้าต้องใช้เท่าไร ของที่มีไม่พอจะขึ้นเป็นสีแดง'),
+        h('li', null, 'ทุกสามเดือน กลุ่มของคุณจะออกหาของ แล้วกินเสบียง เผาเชื้อเพลิง และใช้เทียนในช่วงที่ฟ้ามืด แถบข้างบอกไว้ล่วงหน้าว่ารอบหน้าต้องใช้เท่าไร ของที่มีไม่พอจะขึ้นเป็นสีแดง ตัวละครเลือกงานตอนออกหาของเอง โดยสุ่มตามโอกาสที่ให้ของที่ขาดมาก่อน ดูโอกาสได้ในหัวข้องานและคู่ครอง'),
         h('li', null, 'ชี้เมาส์ที่ไอคอนหรือค่าใดก็ได้เพื่อดูว่ามันคืออะไร บนมือถือให้แตะที่ไอคอน หรือแตะค้างบนป้ายในทางเลือก'),
         h('li', null, 'ทางเลือกในเรื่องไม่มีทางไหนที่ตายแน่ ผลที่หนักที่สุดทำให้บาดเจ็บจนเหลือเลือดหนึ่ง ความตายมาจากความหิว ความหนาว ไข้มานา และอายุ ถ้ามีคนข้างกายที่ยังอยู่ คุณเลือกเดินต่อเป็นคนนั้นได้'),
         h('li', null, 'แผงด้านข้างพับเก็บได้ทีละส่วน กดที่หัวข้อเพื่อเปิดหรือพับ ปุ่ม ▣ มุมขวาบนซ่อนภาพฉากเพื่อให้เรื่องมีที่มากขึ้น'),
@@ -205,11 +205,13 @@
       h('h4', null, 'นิคม'),
       h('ul', { class: 'legend' }, ['cgrain', 'cheat', 'csafe', 'chealth', 'corder'].map(row)),
       h('h4', null, 'สิ่งที่ติดตัวไปตลอดชีวิต'),
-      h('ul', { class: 'legend' }, ['dream', 'lessons', 'focus', 'fam'].map(row))]);
+      h('ul', { class: 'legend' }, ['dream', 'lessons', 'fam'].map(row)),
+      h('h4', null, 'การออกหาของและความปลอดภัย'),
+      h('ul', { class: 'legend' }, ['focus', 'safety'].map(row))]);
   }
   $('helpBtn').onclick = e => { e.stopPropagation(); help(); };
   // ซ่อนภาพฉากเพื่อให้เรื่องได้ที่มากขึ้น จำไว้ในเครื่อง
-  $('artBtn').onclick = e => { e.stopPropagation(); META.noart = !META.noart; document.body.classList.toggle('noart', META.noart); $('artBtn').classList.toggle('off', META.noart); store(MKEY, META); };
+  $('artBtn').onclick = e => { e.stopPropagation(); META.noart = !META.noart; document.body.classList.toggle('noart', META.noart); $('artBtn').classList.toggle('off', META.noart); store(MKEY, META); if (S && !$('play').classList.contains('hidden')) side(); };
   $('artBtn').classList.toggle('off', !!META.noart);
   $('bHelp').onclick = help;
   // ป้ายแนะนำในชีวิตแรก ปิดแล้วไม่ขึ้นอีก
@@ -249,17 +251,18 @@
       bar('san' + (M ? ' warn' : ''), 'san', 'สติ', pc.san, pc.sanMax, M ? 'ตอนนี้: ใจสั่น' : ''),
       res,
       h('div', { class: 'line2' }, h('span', tip('size', 'รวมคุณกับคนข้างกายแล้ว ' + G.pop(s) + ' คน'), icon('i07_people'), (s.col ? ' คนในนิคม ' : ' คนในกลุ่ม ') + s.group.size + ' · รวม ' + G.pop(s)),
-        h('span', tip('trust', s.leader ? 'ตอนนี้คุณเป็นหัวหน้า' : ''), icon('i06_trust'), ' ความไว้ใจ ' + sign(s.group.trust))),
+        h('span', tip('trust', s.leader ? 'ตอนนี้คุณเป็นหัวหน้า' : ''), icon('i06_trust'), ' ความไว้ใจ ' + sign(s.group.trust)),
+        safeSpan(s)),
       need,
       condEl ? sec('cond', 'สภาพตอนนี้', condEl, condEl.children.length + ' อย่าง') : null,
       s.col && C ? sec('col', 'นิคม' + (s.home ? ' · ' + s.home.name : ''), colBlock(s), C.ROLES[s.col.role].n) : null,
       h('button', { class: 'btn small toggle', style: 'margin-top:.5rem', 'aria-expanded': open ? 'true' : 'false', onclick: () => { $('side').classList.toggle('open'); side(); } }, open ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียดทั้งหมด'),
-      h('div', { class: 'fold' },
+      (FOLD = h('div', { class: 'fold' },
         sec('stats', 'ค่าประจำตัว', stats),
         sec('mana', 'มานาและไข้มานา', h('div', { class: 'mana' }, h('span', tip('arc', null, { class: 'arcl' }), icon('i11_arcana'), G.ARC[pc.arc]), manaLine(s), fever), pc.fever ? 'ไข้มานา ' + G.FEVER_STAGE[pc.fever] : ''),
         sec('qol', 'คุณภาพชีวิต', qolBlock(s), q.total + ' · ' + q.label),
         sec('dream', 'ความปรารถนา', dreamBlock(s)),
-        sec('work', 'งานหลักและคู่ครอง', focusBlock(s), (G.FOCUS[s.focus] || G.FOCUS.mix).n),
+        sec('work', 'งานและคู่ครอง', focusBlock(s), 'เน้น' + G.FOCUS[topWork(s)].n),
         sec('magic', 'เวท', magicBlock(s)),
         sec('home', s.col ? 'บ้านและธรรมเนียม' : 'บ้าน ชุมชน และธรรมเนียม', homeBlock(s)),
         sec('skills', 'ทักษะและการปรับตัว', skills(s), (s.pc.sk || []).length + ' ทักษะ · บทเรียน ' + (s.lessons || 0)),
@@ -270,15 +273,43 @@
           h('button', { class: 'btn small', onclick: map }, 'แผนที่'),
           h('button', { class: 'btn small', onclick: log }, 'บันทึกชีวิต'),
           h('button', { class: 'btn small', onclick: help }, 'วิธีเล่น'),
-          h('button', { class: 'btn small', onclick: () => { save(); title(); } }, 'พัก')))].filter(Boolean));
+          h('button', { class: 'btn small', onclick: () => { save(); title(); } }, 'พัก'))))].filter(Boolean));
+    // จอกว้าง: หัวข้อที่พับได้ไปอยู่ในที่ว่างใต้ภาพฉาก แผงข้างเหลือแต่ของที่ต้องเห็นตลอด (23 ธ.ค.) · นิคมไปด้วยเมื่อแผงข้างล้น
+    const af = $('artFold'), afi = $('artFoldIn'), wide = WIDE.matches && !document.body.classList.contains('noart');
+    afi.textContent = ''; MOV = [];
+    if (wide) {
+      // หัวข้อที่ย้ายได้ตามลำดับเดิม ปุ่มแผนที่ บันทึกชีวิต วิธีเล่น และพัก อยู่ท้ายแผงข้างเสมอ
+      const colSec = el.querySelector('details.sec.k-col');
+      MOV = (colSec ? [colSec] : []).concat([...FOLD.querySelectorAll(':scope > details.sec')]);
+      const btns = FOLD.querySelector('.sidebtns'); FOLD.remove(); if (btns) el.append(btns);
+      af.classList.add('on'); balance();
+    } else af.classList.remove('on');
   }
+  /* แบ่งหัวข้อระหว่างแผงข้างกับที่ว่างใต้ภาพฉาก: เติมแผงข้างจนเต็มพอดี ที่เหลือไปอยู่ใต้ภาพ (23 ธ.ค.)
+     คิดใหม่ทุกครั้งที่เปิดหรือพับหัวข้อ และเมื่อขนาดหน้าต่างเปลี่ยน ทั้งสองที่จึงไม่ว่างและไม่ล้นเกินจำเป็น */
+  let MOV = [];
+  function balance() {
+    const af = $('artFold'), afi = $('artFoldIn'), sd = $('side'), el = $('sideIn');
+    if (!af.classList.contains('on') || !MOV.length) return;
+    const btns = el.querySelector(':scope > .sidebtns');
+    for (const d of MOV) {
+      el.insertBefore(d, btns || null);
+      if (sd.scrollHeight > sd.clientHeight + 1) afi.append(d); // ไม่พอที่ ไปอยู่ใต้ภาพ หัวข้อถัดไปที่เล็กกว่าอาจยังลงแผงข้างได้
+    }
+    af.classList.toggle('on', afi.children.length > 0);
+  }
+  let balT = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(balT); balT = requestAnimationFrame(balance); });
+  const WIDE = window.matchMedia('(min-width: 861px)');
+  let FOLD = null;
+  try { WIDE.addEventListener('change', () => { if (S && S.phase !== 'over' && !$('play').classList.contains('hidden')) render(); }); } catch (e) { }
   // ส่วนที่พับเก็บได้ในแผงด้านข้าง (22 ธ.ค. ตามที่ Non สั่งให้เล่นได้ในจอเดียว) จำไว้ในเครื่องว่าส่วนไหนเปิดอยู่
-  const FOLD_DEF = { cond: true, col: true, stats: false, mana: false, qol: false, dream: false, work: false, magic: false, home: false, skills: false, comps: true };
+  const FOLD_DEF = { cond: true, col: true, stats: false, mana: false, qol: true, dream: false, work: true, magic: false, home: false, skills: false, comps: true };
   function sec(k, title, body, extra) {
     const L = [].concat(body).filter(Boolean); if (!L.length) return null;
     const f = META.fold || {}, isOpen = k in f ? !!f[k] : !!FOLD_DEF[k];
-    const d = h('details', { class: 'sec', open: isOpen }, h('summary', null, h('span', null, title), extra ? h('small', null, extra) : null), L);
-    d.addEventListener('toggle', () => { META.fold = META.fold || {}; if (META.fold[k] === d.open) return; META.fold[k] = d.open; store(MKEY, META); });
+    const d = h('details', { class: 'sec k-' + k, open: isOpen }, h('summary', null, h('span', null, title), extra ? h('small', null, extra) : null), L);
+    d.addEventListener('toggle', () => { cancelAnimationFrame(balT); balT = requestAnimationFrame(balance); META.fold = META.fold || {}; if (META.fold[k] === d.open) return; META.fold[k] = d.open; store(MKEY, META); });
     return d;
   }
   // นิคม: ยุ้งฉาง กองฟืน ความปลอดภัย สุขภาพ ระเบียบ และนโยบายที่ผู้นำตั้งได้
@@ -335,12 +366,22 @@
     return h('div', { class: 'namebox' }, h('small', null, live.length > 1 ? 'ตั้งชื่อลูกทั้งสองคน' : 'ตั้งชื่อลูก'), rows, h('small', { class: 'hint' }, 'เปลี่ยนภายหลังได้ที่ปุ่ม ✎ ข้างชื่อในรายชื่อคนข้างกาย'));
   }
 
-  // งานหลักของปี: ตั้งได้ตลอด ใช้กับการออกหาของทุกสามเดือน
+  // ความปลอดภัยของค่ายหรือชุมชน (23 ธ.ค. ตามที่ Non สั่ง): ค่าเดียวกับที่ตัดสินโอกาสถูกบุกในรอบดูแลกลุ่ม
+  function safeSpan(s) {
+    if (!G.safety) return null;
+    const f = G.safety(s), p = G.acts ? G.acts.rate(s) : 0, lo = f.v < 30;
+    const more = ['ตอนนี้: ซ่อนตัว ' + f.hide + ' · ป้องกัน ' + f.def, p > 0 ? 'โอกาสถูกบุกในรอบดูแลกลุ่มครั้งหน้า ' + Math.max(1, Math.round(p * 100)) + '%' : 'ตอนนี้ไม่มีใครตามมาบุก'];
+    return h('span', tip('safety', more, { class: lo ? 'lowsafe' : '' }), icon('q_safe'), ' ปลอดภัย ' + f.v);
+  }
+  // งานเมื่อออกหาของ (23 ธ.ค. ตามที่ Non สั่ง): ไม่มีให้กดเลือกแล้ว แสดงโอกาสของแต่ละงานในการออกหาของครั้งหน้า
+  const topWork = s => { const o = G.workOdds(s); return G.WORK.slice().sort((a, b) => o[b] - o[a])[0]; };
   function focusBlock(s) {
-    const F = G.FOCUS[s.focus] ? s.focus : 'mix';
-    const sel = h('select', { 'aria-label': 'งานหลักของปี', onchange: e => { G.setFocus(S, e.target.value); save(); side(); } },
-      Object.keys(G.FOCUS).map(k => { const o = h('option', { value: k }, G.FOCUS[k].n); if (k === F) o.selected = true; return o; }));
-    return h('div', null, h('div', { class: 'focus' }, h('label', tip('focus'), icon('u_focus'), 'งานหลักของปี'), sel, h('small', null, G.FOCUS[F].d)), famBlock(s));
+    const o = G.workOdds(s), ks = G.WORK.slice().sort((a, b) => o[b] - o[a]);
+    const bar = h('div', { class: 'wbar', role: 'img', 'aria-label': ks.map(k => G.FOCUS[k].n + ' ' + Math.round(o[k] * 100) + '%').join(' · ') },
+      ks.map(k => o[k] >= .005 ? h('i', { class: 'w-' + k, style: 'width:' + (o[k] * 100).toFixed(1) + '%' }) : null));
+    const rows = h('div', { class: 'wlist' }, ks.filter(k => o[k] >= .005).map(k => h('span', { 'data-tiph': G.FOCUS[k].n, 'data-tip': G.FOCUS[k].d }, h('i', { class: 'w-' + k }), G.FOCUS[k].n + ' ' + (o[k] < .01 ? 'ไม่ถึง 1' : Math.round(o[k] * 100)) + '%')));
+    return h('div', null, h('div', { class: 'focus' }, h('label', tip('focus'), icon('u_focus'), 'โอกาสของงานในการออกหาของครั้งหน้า'), bar, rows,
+      h('small', null, 'ตัวละครเลือกงานเองจากสิ่งที่ขาด อาหารกับเชื้อเพลิงมาก่อน เมื่อมีพอแล้วจึงไปหาของอย่างอื่น')), famBlock(s));
   }
   // คู่ครองและลูก: ผู้เล่นเลือกเองว่าจะมองหาคู่ไหม และเมื่อมีคู่แล้วจะมีลูกไหม
   function famBlock(s) {
@@ -487,7 +528,26 @@
     kids.push(list);
     const wrap = h('div', { class: 'fade' }, kids);
     st.append(wrap);
+    fillRecent(st, wrap);
     save();
+  }
+  /* ที่ว่างใต้ทางเลือก (23 ธ.ค. ตามที่ Non สั่งไม่ให้มีที่ว่างมาก): ใส่เรื่องที่ผ่านมาล่าสุดทีละปีจนเต็มกรอบพอดี ไม่ทำให้กรอบต้องเลื่อน
+     เดิมเรื่องเหล่านี้อ่านได้แค่ในหน้าต่างบันทึกชีวิต */
+  function fillRecent(st, wrap, skip) {
+    if (!WIDE.matches || !S || (S.log || []).length <= (skip || 0)) return;
+    requestAnimationFrame(() => {
+      if (!wrap.isConnected) return;
+      const box = h('div', { class: 'recent' }, h('h4', null, 'เรื่องที่ผ่านมา')), ul = h('ul');
+      box.append(ul); wrap.append(box);
+      if (st.scrollHeight > st.clientHeight) { box.remove(); return; }
+      const L = S.log.slice().reverse().slice(skip || 0, (skip || 0) + 40);
+      for (const x of L) {
+        const li = h('li', null, h('small', null, 'ปีที่ ' + Math.floor(x.t / 12) + ' · '), h('b', null, x.title), ' → ' + x.choice + (x.text ? ' · ' + String(x.text).split('\n')[0] : ''));
+        ul.append(li);
+        if (st.scrollHeight > st.clientHeight) { li.remove(); break; }
+      }
+      if (!ul.children.length) box.remove();
+    });
   }
   function setArt(a) { const img = $('art'); const src = 'assets/scenes/' + a + '.png'; if (img.getAttribute('src') !== src) img.src = src; }
 
@@ -526,18 +586,19 @@
     const evRow = row(r.chips, 'จากทางเลือกนี้'); if (evRow) kids.push(evRow);
     const yr = row(r.yearChips, r.forage ? 'ตลอดปี' : 'ระหว่างนั้น'); if (yr) kids.push(yr);
     if (r.forage) {
-      // แยกให้เห็นว่าของที่ได้มาจากงานหลักเท่าไร และกินกับใช้ไปเท่าไร (23 ธ.ค. หลัง Non แจ้งว่าเปลี่ยนงานแล้วเหมือนเสียของที่ไม่ได้อยู่ในงานหลัก)
+      // แยกให้เห็นว่าของที่ได้มาจากการออกหาของเท่าไร และกินกับใช้ไปเท่าไร (23 ธ.ค. หลัง Non แจ้งว่าเปลี่ยนงานแล้วเหมือนเสียของที่ไม่ได้อยู่ในงานหลัก)
       const RK = ['food', 'fuel', 'candle', 'med', 'salv'], F = r.forage;
       const got = RK.filter(k => F.got && F.got[k]).map(k => G.RES_TH[k] + ' ' + sign(F.got[k])).join(' ');
       const used = RK.filter(k => F.used && F.used[k]).map(k => G.RES_TH[k] + ' ' + F.used[k]).join(' ');
-      kids.push(h('div', { class: 'forage' }, 'ออกหาของปีนี้ (งานหลัก: ' + F.focus + ') · ได้ดี ' + F.g + ' · พอได้ ' + F.o + ' · มือเปล่า ' + F.p + (F.conv ? ' · หลอมเสบียงเป็นเทียน ' + F.conv + ' ส่วน' : '')));
+      const tasks = G.WORK.filter(k => F.tasks && F.tasks[k]).map(k => G.FOCUS[k].n + ' ' + F.tasks[k] + ' ครั้ง').join(' · ');
+      kids.push(h('div', { class: 'forage' }, 'ออกหาของปีนี้' + (tasks ? ' (' + tasks + ')' : '') + ' · ได้ดี ' + F.g + ' · พอได้ ' + F.o + ' · มือเปล่า ' + F.p + (F.conv ? ' · หลอมเสบียงเป็นเทียน ' + F.conv + ' ส่วน' : '')));
       kids.push(h('div', { class: 'forage' }, 'หามาได้ ' + (got || 'ไม่ได้อะไรเลย') + ' · กินและใช้ในรอบดูแลกลุ่ม ' + (used || 'ไม่ได้ใช้อะไร') + ' · ส่วนต่างอื่นในแถว "ตลอดปี" มาจากเรื่องระหว่างปี'));
     }
     if (r.notes && r.notes.length) kids.push(h('ul', { class: 'notes' }, r.notes.map(n => h('li', null, n))));
     const nb = namingBox(r); if (nb) kids.push(nb);
     for (const a of r.adapt || []) kids.push(h('div', { class: 'adaptbox' }, h('small', null, a.kind === 'way' ? 'วิถีใหม่ที่คุณยึดไว้' : 'การปรับตัวใหม่'), h('b', null, a.n), h('p', null, a.story), h('div', { class: 'fx' }, a.fx)));
     kids.push(h('button', { class: 'btn main', id: 'bNext', onclick: next }, S.pendingEnd ? 'ดูจุดจบ' : 'ต่อไป'));
-    st.append(h('div', { class: 'fade' }, kids));
+    const rw = h('div', { class: 'fade' }, kids); st.append(rw); fillRecent(st, rw, 1);
     setTimeout(() => { const b = $('bNext'); if (b) b.focus({ preventScroll: true }); }, 30);
   }
 
