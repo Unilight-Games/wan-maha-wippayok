@@ -186,8 +186,10 @@
     // ปมลับ
     const hasParent = !!G.parentComp(s);
     const sec = pick(s, G.SECRETS.filter(x => (!x.need || (x.need === 'parent' && hasParent)) && (!x.kin || x.kin.includes(kinId)) &&
-      (!x.not || !x.not.includes(cd.id)) && (!x.place || x.place.includes(s.place))));
+      (!x.not || !x.not.includes(cd.id)) && (!x.only || x.only.includes(cd.id)) && (!x.place || x.place.includes(s.place)) &&
+      (!x.age || pc.age >= x.age) && (!x.arc || pc.arc >= x.arc)));
     s.secret = sec.id; s.secretT = sec.t;
+    if (sec.arcUp) pc.arc = Math.min(4, pc.arc + sec.arcUp);
     if (sec.id === 2) pc.arc = Math.min(4, pc.arc + 1);
     if (sec.id === 5) s.res.food += 3;
     if (sec.id === 11) pc.arc = 0;
@@ -206,6 +208,9 @@
     setEnd(s);
     s.unlockedAtBirth = unlocked;
     if (G.magic) G.magic.init(s);
+    // ปมลับย้อนกลับมา: ผลตอนเกิดที่ต้องรอระบบเวท และนัดเหตุการณ์ของปมไว้ตั้งแต่เกิด (22 ธ.ค.)
+    if (sec.fx) applyFx(s, sec.fx, null);
+    if (sec.pay) { s.sched.push({ id: sec.pay[0], t: sec.pay[1] + ri(s, sec.pay[2] - sec.pay[1] + 1), sp: 1 }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); }
     if (G.sys && G.sys.born) G.sys.born(s, meta);
     return s;
   };
@@ -414,14 +419,16 @@
       const it = s.sched.shift(), e = G.event(it.id, s);
       if (!e) continue;
       if (s.place === 'sea' && e.L === 'A' && e.id !== 'A10') continue;
-      if (s.place === 'sea' && e.L !== 'A' && e.id[0] !== 'W') continue; // เรื่องบนฝั่งที่ค้างอยู่ไม่ตามขึ้นแพ
+      // เหตุการณ์ของปมลับที่ยังเกิดไม่ได้ (อยู่บนแพ หรือเงื่อนไขยังไม่ครบ) เลื่อนออกไปทีละปี ไม่ทิ้งไป
+      const later = () => { if (it.sp && (it.n || 0) < 10) { s.sched.push({ id: it.id, t: s.t + 12, sp: 1, n: (it.n || 0) + 1 }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); } };
+      if (s.place === 'sea' && e.L !== 'A' && e.id[0] !== 'W') { later(); continue; } // เรื่องบนฝั่งที่ค้างอยู่ไม่ตามขึ้นแพ
       if (e.L === 'A' && s.news && s.news[e.id]) { s.used[e.id] = 1; s.lessons += 1; if (G.NEWS[e.id]) s.newsq = (s.newsq || []).concat(G.fmt(s, val(s, G.NEWS[e.id]))); continue; }
       if (e.L === 'A' && e.need) { let ok = true; try { ok = !!e.need(s); } catch (err) { ok = false; } if (!ok) continue; }
       if (e.L !== 'A') {
         if (s.used[e.id]) continue;
-        if (e.pl && !e.pl.includes(s.place)) continue;
+        if (e.pl && !e.pl.includes(s.place)) { later(); continue; }
         let okNeed = true; try { okNeed = !e.need || !!e.need(s); } catch (err) { okNeed = false; }
-        if (!okNeed) continue;
+        if (!okNeed) { later(); continue; }
       }
       s.cur = it.id; s.chainFrom = it.from || null; s.fromSched = true; s.phase = 'event'; return;
     }
@@ -1441,6 +1448,8 @@
     const flags = {}; for (const k of KEEP) if (s.flags[k]) flags[k] = 1;
     if (smiled) { flags.huntedbykin = 1; flags.lockedsmiler = 1; s.lockedName = prev.name; }
     s.flags = flags;
+    // ปมลับเป็นของคนก่อน ทายาทไม่รับช่วงปมและเหตุการณ์ที่นัดไว้ของปมนั้น
+    s.secret = 0; s.sched = s.sched.filter(x => !x.sp);
     const K = G.KINS[c.kin] || G.KINS.rimmen;
     const st = {}; for (const k of ['STR', 'AGI', 'VIT', 'PER', 'INF', 'INT']) st[k] = K.st[k] || 0;
     st[pick(s, ['STR', 'AGI', 'VIT', 'PER', 'INF', 'INT'])] += 1;
