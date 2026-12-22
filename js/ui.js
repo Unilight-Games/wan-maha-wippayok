@@ -11,7 +11,9 @@
   function load(k) { try { const x = localStorage.getItem(k); return x ? JSON.parse(x) : null; } catch (e) { return null; } }
   function drop(k) { try { localStorage.removeItem(k); } catch (e) { } }
   const m = load(MKEY); if (m) META = Object.assign(META, m);
-  const save = () => { if (S) store(KEY, S); };
+  // ดูฉากคืนแสงแรกในลักซอนเนียได้ทันที (ต่อท้ายลิงก์ด้วย ?preview=light) ให้ Non ตรวจบทที่แก้ โหมดนี้ไม่บันทึกอะไรลงเครื่อง
+  const PREVIEW = /[?&]preview=light\b/.test(location.search);
+  const save = () => { if (S && !PREVIEW) store(KEY, S); };
 
   /* ---------------------------------------------------------------- สร้างธาตุ */
   function h(tag, attrs, ...kids) {
@@ -541,7 +543,7 @@
   /* ---------------------------------------------------------------- จบ */
   function ending() {
     const s = S, e = s.end, box = $('ending');
-    if (!s.recorded) {
+    if (!s.recorded && !PREVIEW) {
       META.recent = [s.seen.slice()].concat(META.recent || []).slice(0, 3);
       META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, score: e.score, gen: s.gen, d: Date.now() }].concat(META.lives).slice(0, 40);
       const rec = (s.legRecs || [])[(s.legRecs || []).length - 1];
@@ -911,5 +913,11 @@
     .observe(document.body, { childList: true, subtree: true, characterData: true });
   tagTree(document.body);
 
-  title();
+  if (PREVIEW) {
+    S = G.newLife((Math.random() * 4294967296) >>> 0, META, {}); G.begin(S);
+    S.t = 744; S.act = G.actAt(744); S.act3 = 3; S.flags.followers = 1; if (S.place === 'sea') S.place = 'capital';
+    S.sched = []; S.cur = 'A30'; S.phase = 'event'; S.fromSched = true;
+    S.heirIntro = 'โหมดดูฉาก: นี่คือฉากคืนแสงแรกในลักซอนเนียจากแท็บบทฉากแสงแรก ตัวละครสุ่มใหม่ทุกครั้งที่เปิดลิงก์ และโหมดนี้ไม่บันทึกอะไรลงเครื่อง';
+    show('play'); render();
+  } else title();
 })();
