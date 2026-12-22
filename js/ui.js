@@ -558,6 +558,7 @@
         h('div', { class: 'kicker', style: 'font-family:var(--ui);color:var(--gold);letter-spacing:.12em;font-size:.82rem' }, e.kind === 'fate' ? 'ชะตา' : 'จุดจบ'),
         h('h2', null, s.pc.name),
         h('div', { class: 'cause' }, e.t),
+        e.story ? h('div', { class: 'endstory' }, e.story.split('\n\n').map(x => h('p', null, x))) : null,
         h('div', { class: 'titlebadge' }, 'ฉายา: ' + e.title),
         h('div', { class: 'lines' }, e.lines.filter((x, i) => i !== 1).map(x => h('p', null, x))),
         h('div', { class: 'divider' }),
@@ -669,7 +670,7 @@
     cin.adv = go; cinAfter(5200, go);
   }
   function cinEpi() {
-    const paras = G.sys.epilogue(cin.s);
+    const paras = (cin.s.end && cin.s.end.story ? [cin.s.end.story] : []).concat(G.sys.epilogue(cin.s));
     if (!paras.length) return cinStage(2);
     $('chint').textContent = 'แตะเพื่อไปต่อ';
     let i = 0;

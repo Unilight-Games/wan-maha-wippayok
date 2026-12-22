@@ -1509,7 +1509,9 @@
     }
     const lostPeople = s.comps.filter(c => !c.alive).map(c => G.tagName(c.rel, c.name));
     if (lostPeople.length) lines.push('คนที่คุณเสียไประหว่างทาง: ' + lostPeople.join(' · '));
-    s.end = { kind: isFate ? 'fate' : 'death', id: isFate ? o.fate : o.cause, t: D.t, art: D.art, frame, lines, y, age: s.pc.age };
+    // คำบรรยายฉากจบ (22 ธ.ค. ตามที่ Non จะเขียนเองในแท็บ "เขียนฉากจบ") แสดงในหน้าจบและเปิดบทส่งท้าย
+    const story = isFate && D.story ? G.fmt(s, typeof D.story === 'function' ? D.story(s) : D.story) : '';
+    s.end = { kind: isFate ? 'fate' : 'death', id: isFate ? o.fate : o.cause, t: D.t, art: D.art, frame, lines, y, age: s.pc.age, story };
  const qh = (s.qh || []).map(x => x.v); s.end.qavg = qh.length ? Math.round(qh.reduce((a, b) => a + b, 0) / qh.length) : 0; s.end.qpeak = qh.length ? Math.max(...qh) : 0; s.end.qh = qh.slice(-40);
     if (s.home) s.end.lines.push((s.leader ? 'คุณเป็นหัวหน้าของ' : 'คุณอยู่ที่') + s.home.name + (Object.keys(s.cult || {}).length ? ' · ธรรมเนียมที่คุณทิ้งไว้: ' + Object.keys(s.cult).map(a => G.CULTURE[a].o[s.cult[a]].n).join(' · ') : ''));
     const L = s.led;
