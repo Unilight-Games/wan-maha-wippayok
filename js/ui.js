@@ -29,7 +29,9 @@
   }
   const icon = (n, cls) => h('img', { class: 'px' + (cls ? ' ' + cls : ''), src: 'assets/icons/' + n + '.png', alt: '' });
   const RES_IC = { food: 'i01_ration', fuel: 'i03_fuel', med: 'i04_medicine', candle: 'i05_candle', salv: 'i12_salvage', hp: 'i09_health', san: 'i10_sanity', trust: 'i06_trust', size: 'i07_people', arc: 'i11_arcana' };
-  const CHIP_TH = Object.assign({}, G.RES_TH, { hp: 'เลือด', san: 'สติ', trust: 'ความไว้ใจ', size: 'คนในกลุ่ม', arc: 'อาคานา' });
+  const CHIP_TH = Object.assign({}, G.RES_TH, { hp: 'เลือด', san: 'สติ', trust: 'ความไว้ใจ', size: 'คนในกลุ่ม', arc: 'อาคานา',
+    cgrain: 'ยุ้งของนิคม', cheat: 'กองฟืนของนิคม', csafe: 'ความปลอดภัยของนิคม', chealth: 'สุขภาพของนิคม', corder: 'ระเบียบของนิคม' });
+  Object.assign(RES_IC, { cgrain: 'i01_ration', cheat: 'i03_fuel', csafe: 'q_safe', chealth: 'q_health', corder: 'q_belong' });
   const TIER_TH = { ok: 'สำเร็จ', mix: 'สำเร็จแต่มีราคา', bad: 'ล้มเหลว' };
   const STAT_IC = { STR: 's_str', AGI: 's_agi', VIT: 's_vit', PER: 's_per', INF: 's_inf', INT: 's_int' };
   const QOL_IC = { food: 'q_food', warm: 'q_warm', safe: 'q_safe', health: 'q_health', mind: 'q_mind', belong: 'q_belong' };
@@ -43,11 +45,20 @@
   // เดือนของรอบดูแลกลุ่มครั้งถัดไป (ทุกสามเดือน ตรงกับ passTime ใน engine.js)
   const nextUp = s => { let m = (Math.floor(s.t / 3) + 1) * 3; while (m <= (s.lastUp || 0)) m += 3; return m; };
 
+  document.body.classList.toggle('noart', !!META.noart);
   function show(id) {
     for (const s of ['title', 'birth', 'play', 'ending', 'cinema', 'intro']) $(s).classList.toggle('hidden', s !== id);
+    document.body.classList.toggle('playing', id === 'play');
     window.scrollTo(0, 0);
   }
-  const when = s => 'ปีที่ ' + Math.floor(s.t / 12) + (s.t < 12 ? ' เดือนที่ ' + (s.t % 12 + 1) : '') + ' หลังวันฟ้าดับ' + (s.act ? ' · ' + G.ACT_N[s.act] : '');
+  const when = s => 'ปีที่ ' + Math.floor(s.t / 12) + (s.t < 12 ? ' เดือนที่ ' + (s.t % 12 + 1) : '') + ' หลังวันฟ้าดับ';
+  // องก์ใหญ่สามองก์กับช่วงย่อยของยุค แสดงใต้ภาพฉาก
+  function actLine(s) {
+    const el = $('actline'); if (!el) return;
+    const a = G.act3(s.t), sub = G.ACT3_SUB[s.act] || '';
+    el.textContent = '';
+    el.append(h('b', tip('act', a === 3 ? (G.isKin(s, 'rimmen') ? 'คุณเป็นมนุษย์ คนล่ามนุษย์ตามหาคุณ' : 'คุณไม่ใช่มนุษย์ แต่ต้องเลือกว่าจะอยู่ข้างไหน') : ''), 'องก์ที่ ' + a + ' · ' + G.ACT3_N[a]), ...(sub ? [sub] : []));
+  }
 
   /* ---------------------------------------------------------------- หน้าแรก */
   function title() {
@@ -176,20 +187,28 @@
         h('li', null, 'ทางเลือกที่มี ', icon('u_dice', 'inl'), ' ต้องทอยลูกเต๋า แถบ ', bar(42, 42, 16), ' บอกโอกาส สีเขียวคือสำเร็จ สีเหลืองคือสำเร็จแต่มีราคา สีแดงคือล้มเหลว และตัวเลขหลังแถบคือโอกาสที่คุณจะผ่าน'),
         h('li', null, 'ทุกสามเดือน กลุ่มของคุณจะออกหาของ แล้วกินเสบียง เผาเชื้อเพลิง และใช้เทียนในช่วงที่ฟ้ามืด แถบข้างบอกไว้ล่วงหน้าว่ารอบหน้าต้องใช้เท่าไร ของที่มีไม่พอจะขึ้นเป็นสีแดง'),
         h('li', null, 'ชี้เมาส์ที่ไอคอนหรือค่าใดก็ได้เพื่อดูว่ามันคืออะไร บนมือถือให้แตะที่ไอคอน หรือแตะค้างบนป้ายในทางเลือก'),
-        h('li', null, 'ความตายมาถึงได้ทุกเมื่อ ถ้ามีคนข้างกายที่ยังอยู่ คุณเลือกเดินต่อเป็นคนนั้นได้'),
+        h('li', null, 'ทางเลือกในเรื่องไม่มีทางไหนที่ตายแน่ ผลที่หนักที่สุดทำให้บาดเจ็บจนเหลือเลือดหนึ่ง ความตายมาจากความหิว ความหนาว ไข้มานา และอายุ ถ้ามีคนข้างกายที่ยังอยู่ คุณเลือกเดินต่อเป็นคนนั้นได้'),
+        h('li', null, 'แผงด้านข้างพับเก็บได้ทีละส่วน กดที่หัวข้อเพื่อเปิดหรือพับ ปุ่ม ▣ มุมขวาบนซ่อนภาพฉากเพื่อให้เรื่องมีที่มากขึ้น'),
         h('li', null, 'เกมบันทึกให้เองทุกครั้งที่คุณเลือก ปุ่มพักจะพาคุณกลับไปหน้าแรก และกดเล่นชีวิตเดิมต่อได้ภายหลัง')),
+      h('h4', null, 'สามองก์ของเรื่อง'),
+      h('ul', { class: 'legend' }, ['act'].map(row)),
       h('h4', null, 'ร่างกาย ใจ และของในมือ'),
-      h('ul', { class: 'legend' }, ['hp', 'san', 'fever', 'food', 'fuel', 'med', 'candle', 'salv', 'size', 'trust'].map(row)),
+      h('ul', { class: 'legend' }, ['hp', 'fw', 'san', 'fever', 'food', 'fuel', 'med', 'candle', 'salv', 'size', 'trust'].map(row)),
       h('h4', null, 'ค่าความสามารถที่ใช้ทอย'),
       h('ul', { class: 'legend' }, ['roll', 'adv', 'dis', 'STR', 'AGI', 'VIT', 'PER', 'INF', 'INT'].map(row)),
       h('h4', null, 'อาคานาและเวท'),
       h('ul', { class: 'legend' }, ['arc', 'magic', 'daily', 'spelluse', 'silver', 'jammer'].map(row)),
       h('h4', null, 'คุณภาพชีวิต'),
       h('ul', { class: 'legend' }, ['qol', 'q_food', 'q_warm', 'q_safe', 'q_health', 'q_mind', 'q_belong'].map(row)),
+      h('h4', null, 'นิคม'),
+      h('ul', { class: 'legend' }, ['cgrain', 'cheat', 'csafe', 'chealth', 'corder'].map(row)),
       h('h4', null, 'สิ่งที่ติดตัวไปตลอดชีวิต'),
       h('ul', { class: 'legend' }, ['dream', 'lessons', 'focus', 'fam'].map(row))]);
   }
   $('helpBtn').onclick = e => { e.stopPropagation(); help(); };
+  // ซ่อนภาพฉากเพื่อให้เรื่องได้ที่มากขึ้น จำไว้ในเครื่อง
+  $('artBtn').onclick = e => { e.stopPropagation(); META.noart = !META.noart; document.body.classList.toggle('noart', META.noart); $('artBtn').classList.toggle('off', META.noart); store(MKEY, META); };
+  $('artBtn').classList.toggle('off', !!META.noart);
   $('bHelp').onclick = help;
   // ป้ายแนะนำในชีวิตแรก ปิดแล้วไม่ขึ้นอีก
   function hint() {
@@ -219,35 +238,65 @@
     const need = h('div', tip('need', use.map(([k, n]) => G.RES_TH[k] + ' ' + n + (low[k] ? ' (ตอนนี้มีไม่พอ)' : '')).join(' · '), { class: 'need' }),
       h('span', null, 'อีก ' + mo + ' เดือนจะถึงรอบดูแลกลุ่ม ต้องใช้'), use.map(([k, n]) => h('span', { class: 'nq' + (low[k] ? ' low' : '') }, icon(RES_IC[k]), String(n))));
     const stats = h('div', { class: 'srow' }, Object.keys(STAT_IC).map(k => h('div', tip(k, null, { class: 'sc' }), h('span', null, icon(STAT_IC[k]), h('b', null, sign(pc.st[k] || 0))), h('small', null, G.STAT_TH[k]))));
+    const C = G.colony, q = G.qol(s), condEl = cond(s);
     el.append(...[
       h('div', { class: 'who' }, pc.name),
       h('div', { class: 'meta' }, (pc.blood && G.BLOOD[pc.blood] ? G.BLOOD[pc.blood].n : G.KINS[pc.kin].n) + (pc.sub ? ' สาย' + pc.sub : '') + ' · อายุ ' + pc.age),
       h('div', { class: 'meta' }, G.placeName(s) + ' · ' + s.spawnL + (s.gen > 1 ? ' · รุ่นที่ ' + s.gen : '')),
-      bar('hp' + (W ? ' warn' : ''), 'hp', 'เลือด', pc.hp, pc.hpMax, W ? 'ตอนนี้: ' + G.WOUND_TH[W] : ''),
+      bar('hp' + (W ? ' warn' : ''), 'hp', 'เลือด', pc.hp, pc.hpMax, [W ? 'ตอนนี้: ' + G.WOUND_TH[W] : '', pc.fw > 0 ? 'แผลสด อีก ' + pc.fw + ' เดือนจึงเริ่มฟื้นเลือดเอง' : '']),
       bar('san' + (M ? ' warn' : ''), 'san', 'สติ', pc.san, pc.sanMax, M ? 'ตอนนี้: ใจสั่น' : ''),
-      h('div', { class: 'mana' }, h('span', tip('arc', null, { class: 'arcl' }), icon('i11_arcana'), G.ARC[pc.arc]), manaLine(s), fever),
-      stats,
       res,
-      h('div', { class: 'line2' }, h('span', tip('size', 'รวมคุณกับคนข้างกายแล้ว ' + G.pop(s) + ' คน'), icon('i07_people'), ' คนในกลุ่ม ' + s.group.size + ' · รวม ' + G.pop(s)),
+      h('div', { class: 'line2' }, h('span', tip('size', 'รวมคุณกับคนข้างกายแล้ว ' + G.pop(s) + ' คน'), icon('i07_people'), (s.col ? ' คนในนิคม ' : ' คนในกลุ่ม ') + s.group.size + ' · รวม ' + G.pop(s)),
         h('span', tip('trust', s.leader ? 'ตอนนี้คุณเป็นหัวหน้า' : ''), icon('i06_trust'), ' ความไว้ใจ ' + sign(s.group.trust))),
       need,
-      dreamBlock(s),
-      qolBlock(s),
-      cond(s),
-      h('button', { class: 'btn small toggle', style: 'margin-top:.5rem', 'aria-expanded': open ? 'true' : 'false', onclick: () => { $('side').classList.toggle('open'); side(); } }, open ? 'ซ่อนรายละเอียด' : 'ดูงานหลัก บ้าน ทักษะ และคนข้างกาย'),
+      condEl ? sec('cond', 'สภาพตอนนี้', condEl, condEl.children.length + ' อย่าง') : null,
+      s.col && C ? sec('col', 'นิคม' + (s.home ? ' · ' + s.home.name : ''), colBlock(s), C.ROLES[s.col.role].n) : null,
+      h('button', { class: 'btn small toggle', style: 'margin-top:.5rem', 'aria-expanded': open ? 'true' : 'false', onclick: () => { $('side').classList.toggle('open'); side(); } }, open ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียดทั้งหมด'),
       h('div', { class: 'fold' },
-        focusBlock(s),
-        magicBlock(s),
-        homeBlock(s),
-        skills(s),
-        h('h4', null, 'คนข้างกาย'),
+        sec('stats', 'ค่าประจำตัว', stats),
+        sec('mana', 'มานาและไข้มานา', h('div', { class: 'mana' }, h('span', tip('arc', null, { class: 'arcl' }), icon('i11_arcana'), G.ARC[pc.arc]), manaLine(s), fever), pc.fever ? 'ไข้มานา ' + G.FEVER_STAGE[pc.fever] : ''),
+        sec('qol', 'คุณภาพชีวิต', qolBlock(s), q.total + ' · ' + q.label),
+        sec('dream', 'ความปรารถนา', dreamBlock(s)),
+        sec('work', 'งานหลักและคู่ครอง', focusBlock(s), (G.FOCUS[s.focus] || G.FOCUS.mix).n),
+        sec('magic', 'เวท', magicBlock(s)),
+        sec('home', s.col ? 'บ้านและธรรมเนียม' : 'บ้าน ชุมชน และธรรมเนียม', homeBlock(s)),
+        sec('skills', 'ทักษะและการปรับตัว', skills(s), (s.pc.sk || []).length + ' ทักษะ · บทเรียน ' + (s.lessons || 0)),
+        sec('comps', 'คนข้างกาย', [
         h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ' }[c.how] || 'ตาย'))))
-          .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร'))),
+          .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร')))]),
         h('div', { class: 'sidebtns' },
           h('button', { class: 'btn small', onclick: map }, 'แผนที่'),
           h('button', { class: 'btn small', onclick: log }, 'บันทึกชีวิต'),
           h('button', { class: 'btn small', onclick: help }, 'วิธีเล่น'),
           h('button', { class: 'btn small', onclick: () => { save(); title(); } }, 'พัก')))].filter(Boolean));
+  }
+  // ส่วนที่พับเก็บได้ในแผงด้านข้าง (22 ธ.ค. ตามที่ Non สั่งให้เล่นได้ในจอเดียว) จำไว้ในเครื่องว่าส่วนไหนเปิดอยู่
+  const FOLD_DEF = { cond: true, col: true, stats: false, mana: false, qol: false, dream: false, work: false, magic: false, home: false, skills: false, comps: true };
+  function sec(k, title, body, extra) {
+    const L = [].concat(body).filter(Boolean); if (!L.length) return null;
+    const f = META.fold || {}, isOpen = k in f ? !!f[k] : !!FOLD_DEF[k];
+    const d = h('details', { class: 'sec', open: isOpen }, h('summary', null, h('span', null, title), extra ? h('small', null, extra) : null), L);
+    d.addEventListener('toggle', () => { META.fold = META.fold || {}; if (META.fold[k] === d.open) return; META.fold[k] = d.open; store(MKEY, META); });
+    return d;
+  }
+  // นิคม: ยุ้งฉาง กองฟืน ความปลอดภัย สุขภาพ ระเบียบ และนโยบายที่ผู้นำตั้งได้
+  function colBlock(s) {
+    const C = G.colony; if (!C || !s.col) return null;
+    const c = s.col, P = G.pop(s), gs = C.seasons(s), hs = C.heatSeasons(s), hn = C.heatNeed(s), lead = c.role === 'leader';
+    const mini = (k, lab, v) => h('div', tip('c' + k, 'ตอนนี้ ' + v + ' จาก 100', { class: 'qp' + (v < 30 ? ' low' : '') }), icon(k === 'order' ? 'q_belong' : 'q_' + k), h('span', null, lab), h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + v + '%' })));
+    const pol = k => {
+      const sel = h('select', { 'aria-label': k === 'ration' ? 'ส่วนแบ่งอาหาร' : k === 'labor' ? 'แรงงานของนิคม' : 'ประตูนิคม', disabled: !lead, onchange: e => { S.col[k] = e.target.value; save(); side(); } },
+        Object.keys(C.POL[k]).map(v => { const o = h('option', { value: v }, C.POL[k][v]); if (c[k] === v) o.selected = true; return o; }));
+      return h('div', { class: 'polrow' }, sel, h('small', null, C.POL_FX[c[k]]));
+    };
+    return h('div', { class: 'colb' },
+      h('div', { class: 'meta' }, 'คนในนิคม ' + P + ' คน · คุณเป็น' + C.ROLES[c.role].n),
+      h('div', { class: 'cstore' },
+        h('span', tip('cgrain', ['ยุ้งของนิคมพอให้ทุกคนกินอีก ' + gs.toFixed(1) + ' รอบดูแลกลุ่ม', 'เก็บได้ไม่เกิน ' + C.granaryCap(s)], { class: gs < 1 ? 'low' : '' }), icon('i01_ration'), 'ยุ้ง ' + c.grain, h('small', null, 'พอ ' + gs.toFixed(1) + ' รอบ')),
+        h('span', tip('cheat', hn ? 'กองฟืนของนิคมพอใช้อีก ' + hs.toFixed(1) + ' รอบดูแลกลุ่ม' : 'ครึ่งปีที่อุ่นยังไม่ต้องใช้ฟืน', { class: hn && hs < 1 ? 'low' : '' }), icon('i03_fuel'), 'ฟืน ' + c.heat, h('small', null, hn ? 'พอ ' + hs.toFixed(1) + ' รอบ' : 'ยังไม่ต้องใช้'))),
+      h('div', { class: 'qparts' }, mini('safe', 'ปลอดภัย', c.safe), mini('health', 'สุขภาพ', c.health), mini('order', 'ระเบียบ', c.order)),
+      lead ? null : h('small', { class: 'meta' }, 'สภานิคมเป็นคนตั้งนโยบาย คุณดูได้แต่เปลี่ยนไม่ได้'),
+      pol('ration'), pol('labor'), pol('gate'));
   }
 
   // ตั้งชื่อลูกเอง (22 ธ.ค. ตามที่ Non สั่ง): ช่องพิมพ์ในแถวของลูกคนนั้น ไม่ใช้กล่อง prompt ของเบราว์เซอร์
@@ -376,7 +425,8 @@
   function cond(s) {
     const L = [], w = G.wound(s);
     if (w === 1) L.push(['bad', 'บาดเจ็บ', 'การทอยกำลัง คล่องแคล่ว และทนทานจะเสียเปรียบ และคุณจะออกหาของได้น้อยลง']);
-    if (w === 2) L.push(['bad', 'บาดเจ็บหนัก', 'ทุกการทอยจะเสียเปรียบ ถ้าเลือดหมด คุณจะล้มลงที่ขอบเหว']);
+    if (w === 2) L.push(['bad', 'บาดเจ็บหนัก', 'ทุกการทอยจะเสียเปรียบ ถ้าต้องหิวหรือหนาวในตอนนี้ เลือดที่เหลืออยู่อาจหมดได้']);
+    if (s.pc.fw > 0) L.push(['bad', 'แผลสด อีก ' + s.pc.fw + ' เดือน', 'ร่างกายยังไม่ฟื้นเลือดเอง ยาช่วยได้']);
     if (G.shaken(s)) L.push(['bad', 'ใจสั่น', 'การทอยประสาทสัมผัส จูงใจ และความรู้จะเสียเปรียบ ถ้าสติหมด ใจของคุณจะแตก']);
     if (s.breaks) L.push(['mind', 'ใจแตก ' + s.breaks + ' ใน 4', s.breaks >= 3 ? 'ครั้งหน้าคุณจะไม่กลับมา' : 'ครบ 4 ครั้งคือสูญเสียตัวตน']);
     for (const id of s.der || []) L.push(['mind', G.DERANG[id].n, G.DERANG[id].fx]);
@@ -391,7 +441,7 @@
   /* ---------------------------------------------------------------- อีเวนต์และผล */
   function render() {
     side();
-    $('when').textContent = when(S);
+    $('when').textContent = when(S); actLine(S);
     if (S.phase === 'result') return result();
     const v = G.view(S), st = $('story');
     setArt(v.art);
@@ -449,6 +499,7 @@
   function nowOf(k) {
     const s = S;
     if (k === 'hp') return s.pc.hp + '/' + s.pc.hpMax; if (k === 'san') return s.pc.san + '/' + s.pc.sanMax;
+    if (k[0] === 'c' && s.col && ['cgrain', 'cheat', 'csafe', 'chealth', 'corder'].includes(k)) { const c = s.col, C = G.colony; return k === 'cgrain' ? c.grain + ' (พอ ' + C.seasons(s).toFixed(1) + ' รอบ)' : k === 'cheat' ? String(c.heat) : String(c[k.slice(1)]) + '/100'; }
     if (k === 'size') return s.group.size + ' คน'; if (k === 'trust') return sign(s.group.trust); if (k === 'arc') return G.ARC[s.pc.arc];
     return s.res[k] != null ? String(s.res[k]) : '';
   }
@@ -457,6 +508,7 @@
     const r = S.lastResult, st = $('story');
     st.textContent = '';
     const kids = [h('h3', null, r.title), h('div', { style: 'color:var(--dim);font-size:.92rem;margin:.2rem 0 .5rem' }, 'คุณเลือก: ' + r.choice)];
+    if (r.act) kids.unshift(h('div', { class: 'actcard' }, h('small', null, 'เริ่มองก์ใหม่'), h('b', null, 'องก์ที่ ' + r.act + ' · ' + G.ACT3_N[r.act])));
     if (r.roll) {
       const d = r.roll, dice = d.dice.map((x, i) => h('span', { class: 'die' + (i >= 2 ? ' drop' : '') }, x));
       kids.push(h('div', tip('roll', null, { class: 'roll' }), dice, d.adv ? h('span', tip('adv', null, { class: 'tag adv' }), icon('u_adv'), 'ได้เปรียบ เก็บสองลูกสูง') : d.dis ? h('span', tip('dis', null, { class: 'tag lock' }), icon('u_dis'), 'เสียเปรียบเพราะ' + d.disWhy.join(' และ') + ' เก็บสองลูกต่ำ') : null,

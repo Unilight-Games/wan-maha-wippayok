@@ -422,6 +422,59 @@ img.inl{width:16px;height:16px;vertical-align:-3px}
 .tag.spell.over{color:#e8a092;border-color:#7c2b2b}
 .spellres{display:inline-flex;align-items:center;gap:.35rem;font-family:var(--ui);font-size:.8rem;color:#c9b8f2;margin:.1rem 0 .3rem}
 .spellres img{width:16px;height:16px}
+
+/* เล่นในจอเดียว (22 ธ.ค. ตามที่ Non สั่ง): บนจอคอมไม่ต้องเลื่อนหน้า ภาพฉากอยู่ซ้าย เรื่องอยู่ขวา
+   เรื่องที่ยาวเกินจอเลื่อนในกรอบของมันเอง แผงด้านข้างเลื่อนในตัวเอง และพับส่วนที่ไม่ได้ใช้เก็บได้ */
+.storyf{margin-top:.6rem}
+.actline{font-family:var(--ui);font-size:.82rem;color:var(--dim);line-height:1.5;padding:.15rem .2rem}
+.actline b{display:block;color:var(--gold);font-size:.95rem;font-weight:600;letter-spacing:.02em}
+.actcard{border:1px solid #5a4a2c;background:linear-gradient(90deg,#231d14,#16131b);padding:.55rem .8rem;margin:.1rem 0 .8rem;font-family:var(--ui)}
+.actcard small{display:block;color:var(--dim);font-size:.75rem;letter-spacing:.08em}
+.actcard b{display:block;color:var(--gold);font-size:1.15rem;font-weight:600}
+details.sec{border-top:1px solid #2c2833;margin-top:.2rem;padding-top:.1rem}
+details.sec>summary{cursor:pointer;list-style:none;font-family:var(--ui);font-size:.8rem;line-height:1.35;color:var(--gold);letter-spacing:.04em;padding:.12rem 0;display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:'▸';display:inline-block;width:.9rem;color:var(--dim);transition:transform .15s}
+details.sec[open]>summary::before{transform:rotate(90deg)}
+details.sec>summary span{flex:1}
+details.sec>summary small{color:var(--dim);font-size:.72rem;letter-spacing:0}
+details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outline:none}
+.hpfw{font-size:.7rem;color:#e0a08f;font-family:var(--ui);margin:-.15rem 0 .2rem 1.6rem}
+.colb .cstore{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin:.35rem 0;font-family:var(--ui);font-size:.8rem}
+.colb .cstore span{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap}
+.colb .cstore small{color:var(--dim);font-size:.7rem}
+.colb .cstore .low{color:#e0a08f}
+.colb .polrow{margin:.3rem 0}
+.colb .polrow select{width:100%;font:inherit;font-size:.82rem;background:#1a1720;color:var(--ink);border:1px solid #4a4552;padding:.2rem .3rem;border-radius:2px}
+.colb .polrow select:disabled{opacity:.7}
+.colb .polrow small{display:block;color:var(--dim);font-size:.7rem;line-height:1.45;margin-top:.1rem}
+.colb .qp .track{height:6px;background:#2a2630}
+.colb .qp .fill{height:100%;background:var(--gold)}
+.colb .qp.low .fill{background:var(--blood)}
+@media (min-width:861px){
+  #play{max-width:1560px;height:100vh;height:100dvh;box-sizing:border-box;padding:.6rem .8rem;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr);gap:.7rem;align-items:stretch;overflow:hidden}
+  #play main{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:.7rem;min-height:0}
+  #play .artcol{display:flex;flex-direction:column;gap:.4rem;min-height:0}
+  #play .storyf{margin-top:0;min-height:0;display:flex;flex-direction:column}
+  #play .storyf>.inner{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #side{position:static;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #side .who{padding-right:8rem}
+  #snd{flex-direction:row}
+  body.noart #play main{grid-template-columns:minmax(0,1fr)}
+  body.noart #play .artcol{display:none}
+  #story h3{font-size:1.3rem}
+}
+@media (min-width:861px) and (max-height:760px){
+  #story{padding:.75rem 1rem 1rem}
+  #story .txt{margin:.45rem 0 .7rem}
+  .choices{gap:.4rem}
+  .choice{padding:.45rem .65rem}
+}
+@media (max-width:860px){
+  .scene{aspect-ratio:auto;height:22vh;max-height:190px}
+  .scene img{object-fit:cover}
+  body.noart #play .artcol{display:none}
+}
 </style>
 </head>
 <body>
@@ -450,8 +503,11 @@ img.inl{width:16px;height:16px;vertical-align:-3px}
 
 <section id="play" class="hidden">
   <main>
-    <div class="frame"><div class="inner scene"><img class="px" id="art" alt=""><span class="when" id="when"></span></div></div>
-    <div class="frame" style="margin-top:.6rem"><div class="inner" id="story" aria-live="polite"></div></div>
+    <div class="artcol">
+      <div class="frame"><div class="inner scene"><img class="px" id="art" alt=""><span class="when" id="when"></span></div></div>
+      <div class="actline" id="actline"></div>
+    </div>
+    <div class="frame storyf"><div class="inner" id="story" aria-live="polite"></div></div>
   </main>
   <aside id="side" class="frame"><div class="inner" id="sideIn"></div></aside>
 </section>
@@ -466,7 +522,7 @@ img.inl{width:16px;height:16px;vertical-align:-3px}
   <div class="ictl"><button class="btn small" id="iSkip">ข้าม</button></div>
 </section>
 
-<div id="snd"><button class="sb" id="helpBtn" aria-label="วิธีเล่น">?</button><button class="sb" id="sndBtn" aria-label="ตั้งค่าเสียง" title="เสียง">♪</button><div class="sp hidden" id="sndPanel"></div></div>
+<div id="snd"><button class="sb" id="artBtn" aria-label="ซ่อนหรือแสดงภาพฉาก" title="ซ่อนหรือแสดงภาพฉาก">▣</button><button class="sb" id="helpBtn" aria-label="วิธีเล่น">?</button><button class="sb" id="sndBtn" aria-label="ตั้งค่าเสียง" title="เสียง">♪</button><div class="sp hidden" id="sndPanel"></div></div>
 
 <section id="cinema" class="hidden" aria-live="polite">
   <img class="cbg px" id="cbg" alt="">
@@ -510,8 +566,12 @@ img.inl{width:16px;height:16px;vertical-align:-3px}
 <script src="js/events_choices.js"></script>
 <script src="js/events_magic.js"></script>
 <script src="js/events_secrets.js"></script>
+<script src="js/events_colony.js"></script>
+<script src="js/events_hunt.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/magic.js"></script>
+<script src="js/colony.js"></script>
+<script src="js/acts.js"></script>
 <script src="js/systems.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/tips.js"></script>
