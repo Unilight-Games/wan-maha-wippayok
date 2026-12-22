@@ -1224,7 +1224,8 @@
     const town = s.place === 'capital' || s.place === 'port', T = Math.max(0, G.homeTier(s));
     const freeLight = ad(s, 'tallow') || (ad(s, 'lampoil') && (s.place === 'port' || s.place === 'sea'));
     // งานหลักเอนผลไปทางเดียว แต่ยังได้อย่างอื่นติดมือเมื่อออกไปได้ดี
-    if (F === 'food') { y.food = [0, 2, 3][g]; y.fuel = g === 2 ? 1 : 0; }
+    // ล่าได้ดีในยุคหิมะ ไขสัตว์ทำเทียนได้หนึ่งเล่มครึ่งหนึ่งของครั้ง (แทนแหล่งเทียนของงานทำทุกอย่างพอประมาณที่เลิกไป 23 ธ.ค.)
+    if (F === 'food') { y.food = [0, 2, 3][g]; y.fuel = g === 2 ? 1 : 0; if (g === 2 && s.t < 408 && ri(s, 2) === 0) y.candle += 1; }
     else if (F === 'fuel') { y.fuel = [0, 2, 3][g]; y.food = g === 2 ? 1 : 0; }
     else if (F === 'light') { y.candle = [0, 1, 2][g]; y.food = g === 2 ? 1 : 0; }
     else if (F === 'salv') { y.salv = [0, 1, 2][g]; y.fuel = g >= 1 ? 1 : 0; }
@@ -1349,6 +1350,8 @@
     };
     const os = o.light + o.salv + o.med, sc = .05 + 1.3 * comfort;
     for (const k in o) w[k] = os > 0 ? sc * o[k] / os : 0;
+    // ยุคมืดที่เทียนเหลือไม่พอรอบหน้า ได้แรงส่วนหนึ่งแม้อาหารกับเชื้อเพลิงยังไม่พอ (23 ธ.ค. หลังพบว่าขาดเทียนครึ่งหนึ่งของฤดู)
+    if (nc && !(cap.candle && s.res.candle >= cap.candle)) w.light += .3 * Math.max(0, Math.min(1, 1 - s.res.candle / nc));
     let t = 0; for (const k of WORK) t += w[k];
     const r = {}; for (const k of WORK) r[k] = w[k] / t;
     return r;
@@ -1369,7 +1372,7 @@
       res.notes.push('เสบียงไม่พอ ทุกคนหิว');
       if (s.group.size > 0 && !s.col) { const lost = Math.min(s.group.size, miss * 2); s.group.size -= lost; if (lost) res.notes.push('มีคน ' + lost + ' คนจากไปหรือไม่ตื่นขึ้นมาอีก'); }
       if (ad(s, 'hungerbody') && !s.yh.hb) { s.yh.hb = 1; res.notes.push('กระเพาะที่ชินกับความหิวพาคุณผ่านช่วงที่ไม่มีอะไรกินไปได้โดยไม่ล้มลง'); }
-      else if (ad(s, 'barkbread') && ri(s, 2) === 0) res.notes.push('ขนมปังเปลือกต้นสนทำให้ท้องไม่ว่างพอจะผ่านช่วงนั้นไปได้');
+      else if (ad(s, 'barkbread') && ri(s, 2) === 0) res.notes.push('ขนมปังเปลือกสนทำให้ท้องไม่ว่างพอจะผ่านช่วงนั้นไปได้');
       else { hurt(s, 1, 'starve', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'starve')); }
     }
     const fneed = G.needs(s).fuel; // คิดหลังคนที่หิวจากไปแล้ว จำนวนคนมีผลกับฟืน
@@ -1407,6 +1410,8 @@
     if (s.res.food > cap.food) { chip(res, 'food', cap.food - s.res.food); s.res.food = cap.food; res.notes.push(s.home ? 'เสบียงเกินที่เก็บได้ ส่วนที่เกินเน่าหรือถูกสัตว์คุ้ยกิน' : 'เสบียงเกินกว่าที่ทุกคนแบกไหว ต้องทิ้งส่วนที่เกินไว้'); }
     if (s.res.candle > cap.candle) { chip(res, 'candle', cap.candle - s.res.candle); s.res.candle = cap.candle; }
     if (s.res.fuel > cap.fuel) { chip(res, 'fuel', cap.fuel - s.res.fuel); s.res.fuel = cap.fuel; res.notes.push(s.home ? 'ฟืนเกินที่กองได้ ส่วนที่เกินเปียกหิมะจนใช้ไม่ได้' : 'ฟืนเกินกว่าที่ทุกคนแบกไหว ต้องทิ้งส่วนที่เกินไว้'); }
+    // ของแลกที่กองไว้เกินแปดชิ้นสึกหรอ ผุ หรือถูกใช้ซ่อมที่พักไปทีละน้อย ของแลกจึงไม่พอกพูน (23 ธ.ค.)
+    if (s.res.salv > 8) { const d = Math.ceil((s.res.salv - 8) / 5); s.res.salv -= d; chip(res, 'salv', -d); if (!s.yh.sw) { s.yh.sw = 1; res.notes.push('ของแลกที่กองไว้นานผุไปบางชิ้น บางชิ้นถูกรื้อไปซ่อมที่พัก'); } }
     const fresh = (s.pc.fw || 0) > 0;
     if (fresh) s.pc.fw = Math.max(0, s.pc.fw - (has(s, 'medic') || bld(s, 'healer') ? 6 : 3)); // คนที่ปฐมพยาบาลเป็นหรือมีเรือนหมอ แผลสมานเร็วเป็นสองเท่า
     if (s.pc.hp <= s.pc.hpMax / 2 && s.res.med > 0) { s.res.med -= 1; s.pc.hp = Math.min(s.pc.hpMax, s.pc.hp + 2); s.pc.fw = Math.max(0, (s.pc.fw || 0) - 3); chip(res, 'med', -1); chip(res, 'hp', 2); }
@@ -1569,7 +1574,11 @@
     const lostPeople = s.comps.filter(c => !c.alive).map(c => G.tagName(c.rel, c.name));
     if (lostPeople.length) lines.push('คนที่คุณเสียไประหว่างทาง: ' + lostPeople.join(' · '));
     // คำบรรยายฉากจบ (22 ธ.ค. ตามที่ Non จะเขียนเองในแท็บ "เขียนฉากจบ") แสดงในหน้าจบและเปิดบทส่งท้าย
-    const story = isFate && D.story ? G.fmt(s, typeof D.story === 'function' ? D.story(s) : D.story) : '';
+    let story = isFate && D.story ? G.fmt(s, typeof D.story === 'function' ? D.story(s) : D.story) : '';
+    // คำบรรยายเขียนจากชีวิตที่ตั้งธรรมเนียมไว้ ชีวิตที่ไม่เคยตั้งธรรมเนียมเลยจึงข้ามย่อหน้าที่พูดถึงธรรมเนียม
+    if (story && !Object.keys(s.cult || {}).length) story = story.split(/\n\n+/).filter(x => !/^ธรรมเนียม/.test(x.trim())).join('\n\n');
+    // คำบรรยายของ Non เขียนบรรทัดปิดใหม่แล้ว จึงตัดบรรทัดปิดเดิมออก เหลือแค่ท่อนที่เล่าเรื่องเฉพาะตัวของชีวิตนั้น (ก่อนหน้านั้น คุณเคย...)
+    if (story && lines[2] && D.w && lines[2].startsWith(D.w)) { const rest = lines[2].slice(D.w.length).trim(); if (rest) lines[2] = rest; else lines.splice(2, 1); }
     s.end = { kind: isFate ? 'fate' : 'death', id: isFate ? o.fate : o.cause, t: D.t, art: D.art, frame, lines, y, age: s.pc.age, story };
  const qh = (s.qh || []).map(x => x.v); s.end.qavg = qh.length ? Math.round(qh.reduce((a, b) => a + b, 0) / qh.length) : 0; s.end.qpeak = qh.length ? Math.max(...qh) : 0; s.end.qh = qh.slice(-40);
     if (s.home) s.end.lines.push((s.leader ? 'คุณเป็นหัวหน้าของ' : 'คุณอยู่ที่') + s.home.name + (Object.keys(s.cult || {}).length ? ' · ธรรมเนียมที่คุณทิ้งไว้: ' + Object.keys(s.cult).map(a => G.CULTURE[a].o[s.cult[a]].n).join(' · ') : ''));

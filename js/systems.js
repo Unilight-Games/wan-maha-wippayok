@@ -395,7 +395,10 @@
   S.epilogue = s => {
     const E = G.EPI; if (!E) return [];
     const out = [];
+    // มีคำบรรยายฉากจบที่ Non เขียน: ใช้แทนชิ้นที่ใช้ร่วม (gen) แล้ววางบรรทัดเฉพาะตัวไว้ก่อนย่อหน้าสุดท้ายของคำบรรยาย
+    const story = s.end && s.end.story ? String(s.end.story).split(/\n\n+/).map(x => x.trim()).filter(Boolean) : null;
     for (const blk of E) {
+      if (story && blk.gen) continue;
       let ok = true; try { ok = !blk.when || blk.when(s); } catch (e) { ok = false; }
       if (!ok) continue;
       let t = ''; try { t = typeof blk.t === 'function' ? blk.t(s) : blk.t; } catch (e) { t = ''; }
@@ -403,6 +406,7 @@
       if (t) out.push(G.fmt(s, t));
       if (blk.stop) break;
     }
+    if (story) { const last = story.length > 1 ? story.pop() : null; return story.concat(out, last ? [last] : []); }
     return out;
   };
   // ม้วนเรื่องตอนท้าย: ทุกปีที่ผ่านมา ทุกรุ่น

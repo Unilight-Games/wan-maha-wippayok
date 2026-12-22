@@ -481,7 +481,7 @@
     if (S.heirIntro) { kids.push(h('div', { class: 'banner' }, S.heirIntro)); delete S.heirIntro; }
     if (v.news) kids.push(h('div', { class: 'news' }, h('small', null, 'ข่าวที่มาถึงระหว่างนั้น'), ...v.news.map(n => h('p', null, n))));
     if (v.from) kids.push(h('div', { class: 'chainfrom' }, 'เรื่องต่อจาก: ' + v.from));
-    kids.push(h('h3', null, v.title), h('div', { class: 'txt' }, v.text));
+    kids.push(h('h3', null, v.title), h('div', { class: 'txt' }, paras(v.text)));
     const list = h('div', { class: 'choices' });
     let n = 0;
     for (const c of v.choices) {
@@ -519,10 +519,24 @@
   }
   /* ที่ว่างใต้ทางเลือก (23 ธ.ค. ตามที่ Non สั่งไม่ให้มีที่ว่างมาก): ใส่เรื่องที่ผ่านมาล่าสุดทีละปีจนเต็มกรอบพอดี ไม่ทำให้กรอบต้องเลื่อน
      เดิมเรื่องเหล่านี้อ่านได้แค่ในหน้าต่างบันทึกชีวิต */
+  function fitStory(st) {
+    if (st.scrollHeight <= st.clientHeight + 1) return;
+    const cur = parseFloat(st.style.fontSize) || 0; st.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(st).fontSize) || 16;
+    if (cur) st.style.fontSize = cur + 'px';
+    for (let f = cur ? cur / base - .03 : .97; f >= .84 && st.scrollHeight > st.clientHeight + 1; f -= .03) st.style.fontSize = (base * f).toFixed(2) + 'px';
+  }
   function fillRecent(st, wrap, skip) {
-    if (!WIDE.matches || !S || (S.log || []).length <= (skip || 0)) return;
+    st.style.fontSize = '';
+    if (!WIDE.matches || !S) return;
     requestAnimationFrame(() => {
       if (!wrap.isConnected) return;
+      /* เรื่องยาวที่ยังล้นกรอบแม้ใช้กติกาจอเตี้ยแล้ว (ทดสอบ 23 ธ.ค. ล้นได้ถึงราว 70 จุดที่ 1536×703): ย่อตัวอักษรของกรอบเรื่องทีละน้อยจนพอดี
+         ไม่ต่ำกว่า 84% ของขนาดเดิม ทางเลือกทุกทางจึงอยู่ในจอโดยไม่ต้องเลื่อน */
+      fitStory(st);
+      // ฟอนต์จากเว็บโหลดเสร็จทีหลังได้ ตัวอักษรจึงกว้างขึ้นหลังย่อไปแล้ว ย่อซ้ำอีกครั้งเมื่อฟอนต์พร้อม
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (wrap.isConnected) fitStory(st); });
+      if ((S.log || []).length <= (skip || 0)) return;
       const box = h('div', { class: 'recent' }, h('h4', null, 'เรื่องที่ผ่านมา')), ul = h('ul');
       box.append(ul); wrap.append(box);
       if (st.scrollHeight > st.clientHeight) { box.remove(); return; }
@@ -535,6 +549,8 @@
       if (!ul.children.length) box.remove();
     });
   }
+  // ย่อหน้าของเรื่องเป็น <p> ทีละย่อหน้า ช่องว่างระหว่างย่อหน้าจึงปรับตามขนาดจอได้ (23 ธ.ค.)
+  const paras = t => String(t == null ? '' : t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => h('p', null, x));
   function setArt(a) { const img = $('art'); const src = 'assets/scenes/' + a + '.png'; if (img.getAttribute('src') !== src) img.src = src; }
 
   function pick(i, m) {
@@ -564,7 +580,7 @@
         h('span', tip(r.tier, d.crit === 'hi' ? 'สองลูกที่เก็บไว้เป็น 6 ทั้งคู่' : d.crit === 'lo' ? 'สองลูกที่เก็บไว้เป็น 1 ทั้งคู่ คุณจึงเสียสติเพิ่มหนึ่งแต้ม' : '', { class: 'tier ' + r.tier }), d.crit === 'hi' ? 'สำเร็จงดงาม' : d.crit === 'lo' ? 'พลาดซ้ำซ้อน' : TIER_TH[r.tier])));
     }
     if (r.spell && G.magic && G.magic.SPELLS[r.spell]) kids.push(h('div', { class: 'spellres' }, icon('u_spell'), 'คุณใช้เวท' + G.magic.SPELLS[r.spell].n));
-    kids.push(h('div', { class: 'txt' }, r.text));
+    kids.push(h('div', { class: 'txt' }, paras(r.text)));
     // ชิปแยกสองแถว: ผลของทางเลือกนี้ กับสิ่งที่เกิดตลอดปี (ออกหาของ กิน เผาฟืน คนย้ายเข้า)
     const row = (L, label) => { const sum = {}; for (const c of L || []) sum[c.k] = (sum[c.k] || 0) + c.d;
       const cs = Object.keys(sum).filter(k => sum[k]).map(k => h('span', tip(k, 'ตอนนี้: ' + nowOf(k), { class: 'chip ' + (sum[k] > 0 ? 'up' : 'down') }), icon(RES_IC[k]), CHIP_TH[k] + ' ' + (sum[k] > 0 ? '+' : '') + sum[k]));
@@ -674,7 +690,10 @@
   function dlText(file, text) {
     try {
       const url = URL.createObjectURL(new Blob(['\ufeff' + text.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }));
-      const a = h('a', { href: url, download: file, style: 'display:none' }); document.body.append(a); a.click(); a.remove();
+      // ตัวเกมบนเดสก์ท็อป (Electron) ทิ้งชื่อไฟล์ภาษาไทยแล้วตั้งชื่อว่า download จึงส่งชื่อเป็นรหัสฐานสิบหก ให้ main.js แปลงกลับ (23 ธ.ค. ทดสอบแล้ว)
+      const desk = /Electron\//.test(navigator.userAgent || '');
+      const name = desk ? 'wmvyhex_' + [...new TextEncoder().encode(file.replace(/\.txt$/, ''))].map(b => b.toString(16).padStart(2, '0')).join('') + '.txt' : file;
+      const a = h('a', { href: url, download: name, style: 'display:none' }); document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000); return true;
     } catch (e) { return false; }
   }
@@ -744,7 +763,7 @@
     cin.adv = go; cinAfter(5200, go);
   }
   function cinEpi() {
-    const paras = (cin.s.end && cin.s.end.story ? [cin.s.end.story] : []).concat(G.sys.epilogue(cin.s));
+    const paras = G.sys.epilogue(cin.s); // คำบรรยายฉากจบ (ถ้ามี) อยู่ในบทส่งท้ายแล้ว
     if (!paras.length) return cinStage(2);
     $('chint').textContent = 'แตะเพื่อไปต่อ';
     let i = 0;
@@ -806,7 +825,7 @@
     $('cinema').classList.remove('lit'); $('cinema').classList.add('dim');
     const newLife = () => { $('cinema').classList.add('hidden'); cin = null; startLife(); };
     const el = h('div', { class: 'cin-logo' }, h('h1', null, 'วันมหาวิปโยค'),
-      h('p', { class: 's' }, e.id === 'unity' ? 'จากวันฟ้าดับ จนถึงคืนแสงแรกของลักซอนเนีย' : 'เรื่องของ' + s.pc.name + ' จบลงในปีที่ ' + e.y + ' หลังวันฟ้าดับ'),
+      h('p', { class: 's' }, e.id === 'unity' ? 'จากวันฟ้าดับ สู่คืนแสงแรกของลักซอนเนีย' : 'เรื่องของ' + s.pc.name + ' จบลงในปีที่ ' + e.y + ' หลังวันฟ้าดับ'),
       h('div', { class: 'row' },
         h('button', { class: 'btn main', onclick: newLife }, 'เกิดใหม่'),
         h('button', { class: 'btn', onclick: () => saveBook(G.lifeBook(s)) }, 'บันทึกประวัติตัวละคร'),
