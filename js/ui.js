@@ -552,7 +552,9 @@
     const s = S, e = s.end, box = $('ending');
     if (!s.recorded && !PREVIEW) {
       META.recent = [s.seen.slice()].concat(META.recent || []).slice(0, 3);
-      META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, score: e.score, gen: s.gen, d: Date.now() }].concat(META.lives).slice(0, 40);
+      let book = ''; try { book = G.lifeBook(s).text; } catch (err) { book = ''; }
+      META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, score: e.score, gen: s.gen, d: Date.now(), book }].concat(META.lives).slice(0, 40);
+      META.lives.forEach((x, i) => { if (i >= 20 && x.book) delete x.book; }); // เก็บประวัติเต็มไว้แค่ยี่สิบชีวิตล่าสุด
       const rec = (s.legRecs || [])[(s.legRecs || []).length - 1];
       if (rec) META.legacy = [rec].concat((META.legacy || []).filter(r => r.d !== rec.d)).slice(0, 60);
       store(MKEY, META); s.recorded = 1;
@@ -585,6 +587,7 @@
         h('div', { style: 'display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem' },
           h('button', { class: 'btn main', onclick: cinema }, heirs.length ? 'ปิดฉากสายเลือดนี้' : 'ปิดฉากเรื่องนี้'),
           h('button', { class: 'btn', onclick: () => { drop(KEY); startLife(); } }, 'เกิดใหม่เป็นคนอื่น'),
+          h('button', { class: 'btn', onclick: () => saveBook(G.lifeBook(S)) }, 'บันทึกประวัติตัวละคร'),
           h('button', { class: 'btn', onclick: log }, 'อ่านบันทึกชีวิตนี้'),
           h('button', { class: 'btn', onclick: () => { drop(KEY); S = null; title(); } }, 'หน้าแรก')))));
     show('ending'); save();
@@ -628,6 +631,29 @@
       h('ul', { class: 'log' }, s.log.slice().reverse().map(x => h('li', null, h('small', null, 'ปีที่ ' + Math.floor(x.t / 12) + ' เดือนที่ ' + (x.t % 12 + 1) + ' · ' + x.title), h('div', null, '→ ' + x.choice), h('div', { style: 'color:var(--dim)' }, x.text))))]);
   }
 
+  /* ประวัติสำคัญของตัวละคร (23 ธ.ค. ตามที่ Non สั่ง): กดแล้วได้ไฟล์ข้อความทันที และเปิดหน้าต่างให้อ่านหรือคัดลอก
+     ในที่ที่เบราว์เซอร์ไม่ยอมดาวน์โหลด ปุ่มคัดลอกยังใช้ได้ · ตัวเกมบน Windows ถามที่เก็บไฟล์ก่อนบันทึก */
+  function dlText(file, text) {
+    try {
+      const url = URL.createObjectURL(new Blob(['\ufeff' + text.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }));
+      const a = h('a', { href: url, download: file, style: 'display:none' }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000); return true;
+    } catch (e) { return false; }
+  }
+  function copyText(text, btn) {
+    const done = ok => { btn.textContent = ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้ ให้เลือกข้อความเอง'; setTimeout(() => { btn.textContent = 'คัดลอกข้อความ'; }, 2500); };
+    const old = () => { const t = h('textarea', { style: 'position:fixed;left:-9999px' }); t.value = text; document.body.append(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } t.remove(); done(ok); };
+    try { navigator.clipboard.writeText(text).then(() => done(true), old); } catch (e) { old(); }
+  }
+  function saveBook(B) {
+    const ok = dlText(B.file, B.text);
+    const cp = h('button', { class: 'btn small' }, 'คัดลอกข้อความ'); cp.onclick = () => copyText(B.text, cp);
+    modal([head('ประวัติสำคัญของ' + B.name),
+      h('p', { style: 'color:var(--dim);font-size:.88rem;margin:.3rem 0 .5rem' }, (ok ? 'บันทึกเป็นไฟล์ ' + B.file + ' แล้ว' : 'เบราว์เซอร์นี้บันทึกไฟล์ให้ไม่ได้') + ' ถ้าไม่เห็นไฟล์ ให้กดคัดลอกข้อความแล้ววางในโปรแกรมที่ใช้เขียน'),
+      h('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem' }, h('button', { class: 'btn small', onclick: () => dlText(B.file, B.text) }, 'บันทึกไฟล์อีกครั้ง'), cp),
+      h('div', { class: 'bookv' }, B.text)]);
+  }
+
   function history() {
     const clr = h('button', { class: 'btn small danger', style: 'margin-top:.8rem' }, 'ล้างประวัติทุกชีวิต');
     clr.dataset.txt = 'ล้างประวัติทุกชีวิต';
@@ -635,7 +661,8 @@
       META.lives = []; META.recent = []; META.legacy = []; store(MKEY, META); close(); title(); note('ล้างประวัติชีวิตที่ผ่านมาและพงศาวดารแล้ว');
     });
     modal([head('ชีวิตที่ผ่านมา'), h('ul', { class: 'log' }, META.lives.map(x => h('li', null, h('small', null, x.kin + (x.gen > 1 ? ' · รุ่นที่ ' + x.gen : '') + ' · คะแนน ' + x.score),
-      h('div', null, x.name + ' · ' + x.title), h('div', { style: 'color:var(--dim)' }, x.end + ' · ปีที่ ' + x.y + ' · อายุ ' + x.age + ' ปี')))), clr]);
+      h('div', null, x.name + ' · ' + x.title), h('div', { style: 'color:var(--dim)' }, x.end + ' · ปีที่ ' + x.y + ' · อายุ ' + x.age + ' ปี'),
+      x.book ? h('button', { class: 'btn small', style: 'margin-top:.3rem', onclick: () => saveBook({ name: x.name, file: G.lifeBookFile(x.name, x.y), text: x.book }) }, 'บันทึกประวัติตัวละคร') : null))), clr]);
   }
 
   /* ---------------------------------------------------------------- ฉากปิด (22 ธ.ค. ตามที่ Non สั่ง)
@@ -744,6 +771,7 @@
       h('p', { class: 's' }, e.id === 'unity' ? 'จากวันฟ้าดับ จนถึงคืนแสงแรกของลักซอนเนีย' : 'เรื่องของ' + s.pc.name + ' จบลงในปีที่ ' + e.y + ' หลังวันฟ้าดับ'),
       h('div', { class: 'row' },
         h('button', { class: 'btn main', onclick: newLife }, 'เกิดใหม่'),
+        h('button', { class: 'btn', onclick: () => saveBook(G.lifeBook(s)) }, 'บันทึกประวัติตัวละคร'),
         h('button', { class: 'btn', onclick: chronicle }, 'พงศาวดารผู้รอดชีวิต'),
         h('button', { class: 'btn', onclick: () => { cin = null; S = null; title(); } }, 'หน้าแรก')));
     $('cstage').append(el);
