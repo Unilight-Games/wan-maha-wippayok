@@ -274,41 +274,28 @@
           h('button', { class: 'btn small', onclick: help }, 'วิธีเล่น'),
           h('button', { class: 'btn small', onclick: () => { save(); title(); } }, 'พัก'))))].filter(Boolean));
     // จอกว้าง: หัวข้อที่พับได้ไปอยู่ในที่ว่างใต้ภาพฉาก แผงข้างเหลือแต่ของที่ต้องเห็นตลอด (23 ธ.ค.) · นิคมไปด้วยเมื่อแผงข้างล้น
+    // จอกว้าง: ตำแหน่งของหัวข้อตายตัว (23 ธ.ค. ตามที่ Non สั่ง ไม่ให้หัวข้อย้ายไปมา)
+    // แผงขวา = ตัวละคร: ค่าหลัก ของที่มี สภาพตอนนี้ ค่าประจำตัว มานา เวท ทักษะ และปุ่ม
+    // ใต้ภาพฉาก = ค่ายและชีวิต: นิคม บ้านและธรรมเนียม คนข้างกาย งานและคู่ครอง คุณภาพชีวิต ความปรารถนา
     const af = $('artFold'), afi = $('artFoldIn'), wide = WIDE.matches && !document.body.classList.contains('noart');
-    afi.textContent = ''; MOV = [];
+    afi.textContent = '';
     if (wide) {
-      // หัวข้อที่ย้ายได้ตามลำดับเดิม ปุ่มบันทึกชีวิต วิธีเล่น และพัก อยู่ท้ายแผงข้างเสมอ
-      const colSec = el.querySelector('details.sec.k-col');
-      MOV = (colSec ? [colSec] : []).concat([...FOLD.querySelectorAll(':scope > details.sec')]);
-      const btns = FOLD.querySelector('.sidebtns'); FOLD.remove(); if (btns) el.append(btns);
-      af.classList.add('on'); balance();
+      for (const k of LEFT_SECS) { const d = el.querySelector('details.sec.k-' + k); if (d) afi.append(d); }
+      const btns = FOLD.querySelector('.sidebtns'); FOLD.after(...FOLD.children); FOLD.remove(); if (btns) el.append(btns);
+      af.classList.add('on');
     } else af.classList.remove('on');
   }
-  /* แบ่งหัวข้อระหว่างแผงข้างกับที่ว่างใต้ภาพฉาก: เติมแผงข้างจนเต็มพอดี ที่เหลือไปอยู่ใต้ภาพ (23 ธ.ค.)
-     คิดใหม่ทุกครั้งที่เปิดหรือพับหัวข้อ และเมื่อขนาดหน้าต่างเปลี่ยน ทั้งสองที่จึงไม่ว่างและไม่ล้นเกินจำเป็น */
-  let MOV = [];
-  function balance() {
-    const af = $('artFold'), afi = $('artFoldIn'), sd = $('side'), el = $('sideIn');
-    if (!af.classList.contains('on') || !MOV.length) return;
-    const btns = el.querySelector(':scope > .sidebtns');
-    for (const d of MOV) {
-      el.insertBefore(d, btns || null);
-      if (sd.scrollHeight > sd.clientHeight + 1) afi.append(d); // ไม่พอที่ ไปอยู่ใต้ภาพ หัวข้อถัดไปที่เล็กกว่าอาจยังลงแผงข้างได้
-    }
-    af.classList.toggle('on', afi.children.length > 0);
-  }
-  let balT = 0;
-  window.addEventListener('resize', () => { cancelAnimationFrame(balT); balT = requestAnimationFrame(balance); });
+  const LEFT_SECS = ['col', 'home', 'comps', 'work', 'qol', 'dream'];
   const WIDE = window.matchMedia('(min-width: 861px)');
   let FOLD = null;
   try { WIDE.addEventListener('change', () => { if (S && S.phase !== 'over' && !$('play').classList.contains('hidden')) render(); }); } catch (e) { }
   // ส่วนที่พับเก็บได้ในแผงด้านข้าง (22 ธ.ค. ตามที่ Non สั่งให้เล่นได้ในจอเดียว) จำไว้ในเครื่องว่าส่วนไหนเปิดอยู่
-  const FOLD_DEF = { cond: true, col: true, stats: false, mana: false, qol: true, dream: false, work: true, magic: false, home: false, skills: false, comps: true };
+  const FOLD_DEF = { cond: true, col: true, stats: true, mana: true, qol: true, dream: true, work: true, magic: false, home: false, skills: true, comps: true };
   function sec(k, title, body, extra) {
     const L = [].concat(body).filter(Boolean); if (!L.length) return null;
     const f = META.fold || {}, isOpen = k in f ? !!f[k] : !!FOLD_DEF[k];
     const d = h('details', { class: 'sec k-' + k, open: isOpen }, h('summary', null, h('span', null, title), extra ? h('small', null, extra) : null), L);
-    d.addEventListener('toggle', () => { cancelAnimationFrame(balT); balT = requestAnimationFrame(balance); META.fold = META.fold || {}; if (META.fold[k] === d.open) return; META.fold[k] = d.open; store(MKEY, META); });
+    d.addEventListener('toggle', () => { META.fold = META.fold || {}; if (META.fold[k] === d.open) return; META.fold[k] = d.open; store(MKEY, META); });
     return d;
   }
   // นิคม: ยุ้งฉาง กองฟืน ความปลอดภัย สุขภาพ ระเบียบ และนโยบายที่ผู้นำตั้งได้
