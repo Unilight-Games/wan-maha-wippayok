@@ -521,7 +521,8 @@
       out.push({ kind: 'caravan', id: 'here', carts, cost: 0 });
     }
     // แลกของ: ต้องมีคนให้แลก
-    if (s.place !== 'sea' && (G.homeTier(s) >= 1 || s.caravan || s.place === 'capital' || s.place === 'port' || s.group.size >= 4)) for (const tr of tradeOffers(s)) out.push(tr);
+    // แลกได้ครั้งเดียวต่อการพัก และนับเป็นหนึ่งในสามอย่าง (23 ธ.ค. Non แจ้งว่าแลกบ่อยไปและกดซ้ำได้)
+    if (!s.yTrades && s.place !== 'sea' && (G.homeTier(s) >= 1 || s.caravan || s.place === 'capital' || s.place === 'port' || s.group.size >= 4)) for (const tr of tradeOffers(s)) out.push(tr);
     if (s.home) {
       let b = 0;
       for (const id of Object.keys(G.BUILDINGS)) {
@@ -556,7 +557,10 @@
     const spare = { food: s.res.food - 2 * need, fuel: s.res.fuel - 4, candle: s.res.candle - 4, salv: s.res.salv, med: s.res.med - 2 };
     const want = { candle: lightNeed ? 4 - s.res.candle : -9, fuel: 6 - s.res.fuel, food: 3 * need - s.res.food, med: 2 - s.res.med, salv: -1 };
     const good = ad(s, 'tradetongue') || !!s.caravan;
-    const L = G.TRADES.map(tr => { const n = good && tr.n >= 2 ? tr.n - 1 : tr.n, m = good && tr.n < 2 ? tr.m + 1 : tr.m; return { kind: 'trade', give: tr.give, n, get: tr.get, m, cost: 0, rcost: tr.give + '-' + n, sc: want[tr.get] }; })
+    // ภาษาการค้าหรือพ่อค้าในคาราวานให้ราคาดีขึ้นได้เฉพาะเมื่อยังขาดทุนเล็กน้อยตามค่าของ G.TRADE_V ทุกการแลกจึงได้ค่าน้อยกว่าที่ให้ไป แลกวนกลับมาไม่มีทางได้กำไร
+    // (เดิมแลกเสบียง 3 เป็นของแลก 1 เป็นเทียน 2 เป็นเสบียง 6 ได้)
+    const V = G.TRADE_V, fair = (n, m, give, get) => m * V[get] <= .95 * n * V[give];
+    const L = G.TRADES.map(tr => { let n = tr.n, m = tr.m; if (good) { if (fair(n, m + 1, tr.give, tr.get)) m += 1; else if (n > 1 && fair(n - 1, m, tr.give, tr.get)) n -= 1; } return { kind: 'trade', give: tr.give, n, get: tr.get, m, cost: 0, rcost: tr.give + '-' + n, sc: want[tr.get] }; })
       .filter(o => spare[o.give] >= o.n && o.sc > 0).sort((a, b) => b.sc - a.sc);
     const out = [], got = {};
     for (const o of L) { if (got[o.get]) continue; got[o.get] = 1; out.push(o); if (out.length >= 2) break; }
@@ -566,7 +570,7 @@
   function buildY(s) {
     const of = offers(s), tc = G.compsAlive(s).filter(c => (c.sk || []).some(x => !has(s, x)));
     return { id: 'Y', L: 'Y', title: 'พักทบทวน', art: s.act === 1 ? 'g03_cave_shelter' : 'g04_snow_camp', v: [], dt: 0,
-      text: 'คุณได้หยุดพักและทบทวนว่าอะไรพาคุณรอดมาได้ ตอนนี้มีบทเรียน ' + s.lessons + ' แต้ม จากทุกครั้งที่ต้องเสี่ยงและทุกเหตุการณ์ใหญ่ที่ผ่านมาได้ การพักครั้งนี้เรียนหรือสร้างได้อีก ' + (G.Y_MAX - (s.yBought || 0)) + ' อย่าง' +
+      text: 'คุณได้หยุดพักและทบทวนว่าอะไรพาคุณรอดมาได้ ตอนนี้มีบทเรียน ' + s.lessons + ' แต้ม จากทุกครั้งที่ต้องเสี่ยงและทุกเหตุการณ์ใหญ่ที่ผ่านมาได้ การพักครั้งนี้เรียน สร้าง หรือแลกของได้อีก ' + (G.Y_MAX - (s.yBought || 0)) + ' อย่าง แลกของได้ครั้งเดียว' +
         (tc.length ? ' ' + G.andList(tc.map(G.callName)) + ' ยังมีเรื่องที่สอนคุณได้' : ''),
       ch: of.map(o => {
         if (o.kind === 'found') return { t: 'ตั้งรกรากที่' + s.spawnL + ' · ทำให้สร้างบ้านและตั้งธรรมเนียมได้ แต่ถ้าย้ายไปที่อื่น บ้านจะถูกทิ้ง', buy: o };
@@ -710,10 +714,10 @@
     let out;
     if (c.buy) {
       out = applyBuy(s, c.buy); res.tier = 'res';
-      if (!['keep', 'trade', 'route', 'caravan'].includes(c.buy.kind)) s.yBought = (s.yBought || 0) + 1;
-      if (c.buy.kind === 'trade') s.yTrades = (s.yTrades || 0) + 1;
+      if (!['keep', 'route', 'caravan'].includes(c.buy.kind)) s.yBought = (s.yBought || 0) + 1;
+      if (c.buy.kind === 'trade') s.yTrades = 1;
       // พักครั้งหนึ่งเรียนหรือสร้างได้ไม่เกิน 3 อย่าง
-      if (c.buy.kind !== 'keep' && !['settle', 'caravan', 'route'].includes(c.buy.kind) && s.yBought < G.Y_MAX && (s.yTrades || 0) < 4 && offers(s).some(o => s.lessons >= o.cost && (!o.rcost || canPay(s, o.rcost)))) s.ynext = true;
+      if (c.buy.kind !== 'keep' && !['settle', 'caravan', 'route'].includes(c.buy.kind) && s.yBought < G.Y_MAX && offers(s).some(o => s.lessons >= o.cost && (!o.rcost || canPay(s, o.rcost)))) s.ynext = true;
       else if (c.buy.kind !== 'keep' && !['caravan', 'route', 'settle'].includes(c.buy.kind) && s.yBought >= G.Y_MAX) res.notes = (res.notes || []).concat('การพักครั้งนี้ใช้ครบ ' + G.Y_MAX + ' อย่างแล้ว');
     }
     else if (c.s) {

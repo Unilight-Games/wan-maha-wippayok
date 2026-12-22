@@ -64,6 +64,8 @@
   G.BUILDINGS.filter.need = s => s.flags.stonetest || G.hasSkill(s, 'learned') || G.hasAd(s, 'stonetest');
 
   /* การแลกของตอนพักทบทวน · ต้องมีคนให้แลก (ค่ายขึ้นไป คาราวาน หรือในเมือง) */
+  // ค่าของแต่ละอย่างเทียบเป็นเสบียง ใช้ตรวจว่าการแลกทุกแบบได้ค่าน้อยกว่าที่ให้ไป (23 ธ.ค.)
+  G.TRADE_V = { food: 1, fuel: 1.2, candle: 2.5, salv: 3, med: 5 };
   G.TRADES = [
     { give: 'food', n: 3, get: 'candle', m: 1 }, { give: 'food', n: 2, get: 'fuel', m: 1 },
     { give: 'fuel', n: 3, get: 'food', m: 2 }, { give: 'salv', n: 1, get: 'candle', m: 1 },
