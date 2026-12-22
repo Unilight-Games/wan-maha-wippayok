@@ -525,7 +525,14 @@
       return cs.length ? h('div', { class: 'chips' }, h('span', { class: 'chiplab' }, label), cs) : null; };
     const evRow = row(r.chips, 'จากทางเลือกนี้'); if (evRow) kids.push(evRow);
     const yr = row(r.yearChips, r.forage ? 'ตลอดปี' : 'ระหว่างนั้น'); if (yr) kids.push(yr);
-    if (r.forage) kids.push(h('div', { class: 'forage' }, 'ออกหาของปีนี้ (งานหลัก: ' + r.forage.focus + ') · ได้ดี ' + r.forage.g + ' · พอได้ ' + r.forage.o + ' · มือเปล่า ' + r.forage.p + ' · รวมกิน ใช้ฟืน และของที่เสียไปแล้ว'));
+    if (r.forage) {
+      // แยกให้เห็นว่าของที่ได้มาจากงานหลักเท่าไร และกินกับใช้ไปเท่าไร (23 ธ.ค. หลัง Non แจ้งว่าเปลี่ยนงานแล้วเหมือนเสียของที่ไม่ได้อยู่ในงานหลัก)
+      const RK = ['food', 'fuel', 'candle', 'med', 'salv'], F = r.forage;
+      const got = RK.filter(k => F.got && F.got[k]).map(k => G.RES_TH[k] + ' ' + sign(F.got[k])).join(' ');
+      const used = RK.filter(k => F.used && F.used[k]).map(k => G.RES_TH[k] + ' ' + F.used[k]).join(' ');
+      kids.push(h('div', { class: 'forage' }, 'ออกหาของปีนี้ (งานหลัก: ' + F.focus + ') · ได้ดี ' + F.g + ' · พอได้ ' + F.o + ' · มือเปล่า ' + F.p + (F.conv ? ' · หลอมเสบียงเป็นเทียน ' + F.conv + ' ส่วน' : '')));
+      kids.push(h('div', { class: 'forage' }, 'หามาได้ ' + (got || 'ไม่ได้อะไรเลย') + ' · กินและใช้ในรอบดูแลกลุ่ม ' + (used || 'ไม่ได้ใช้อะไร') + ' · ส่วนต่างอื่นในแถว "ตลอดปี" มาจากเรื่องระหว่างปี'));
+    }
     if (r.notes && r.notes.length) kids.push(h('ul', { class: 'notes' }, r.notes.map(n => h('li', null, n))));
     const nb = namingBox(r); if (nb) kids.push(nb);
     for (const a of r.adapt || []) kids.push(h('div', { class: 'adaptbox' }, h('small', null, a.kind === 'way' ? 'วิถีใหม่ที่คุณยึดไว้' : 'การปรับตัวใหม่'), h('b', null, a.n), h('p', null, a.story), h('div', { class: 'fx' }, a.fx)));

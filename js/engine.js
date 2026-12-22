@@ -759,7 +759,7 @@
       if (m1 > m0) res.notes.push('ใจคุณสั่น การทอยประสาทสัมผัส จูงใจ และความรู้เสียเปรียบ ถ้าสติหมด ใจจะแตก');
       else if (m1 < m0) res.notes.push('ใจคุณนิ่งลงอีกครั้ง');
     }
-    if (res.fg && (res.fg.g + res.fg.o + res.fg.p) >= 2) res.forage = { focus: G.FOCUS[s.focus] ? G.FOCUS[s.focus].n : G.FOCUS.mix.n, g: res.fg.g, o: res.fg.o, p: res.fg.p };
+    if (res.fg && (res.fg.g + res.fg.o + res.fg.p) >= 2) res.forage = { focus: G.FOCUS[s.focus] ? G.FOCUS[s.focus].n : G.FOCUS.mix.n, g: res.fg.g, o: res.fg.o, p: res.fg.p, conv: res.fgc || 0, got: res.fgy || {}, used: res.use || {} };
     const merge = L => { const m = {}, order = []; for (const c of L) { if (!(c.k in m)) order.push(c.k); m[c.k] = (m[c.k] || 0) + c.d; } return order.filter(k => m[k]).map(k => ({ k, d: m[k] })); };
     res.yearChips = merge(res.chips.slice(evN)); res.chips = merge(res.chips.slice(0, evN));
     { const cnt = {}, order = []; for (const n of res.notes || []) { if (!(n in cnt)) order.push(n); cnt[n] = (cnt[n] || 0) + 1; } res.notes = order.map(n => cnt[n] > 1 ? n + ' (' + cnt[n] + ' ครั้งในปีนี้)' : n); }
@@ -1264,15 +1264,28 @@
       if (dep) { y.fuel = Math.max(0, y.fuel - dep); if (!s.home.thin) { s.home.thin = 1; res.notes.push('ป่ารอบ{home}บางลงจนต้องเดินไกลขึ้นทุกปีกว่าจะได้ฟืน'); } }
     }
     // เทียนจากไขสัตว์ใช้เสบียง 1 ต่อเทียน 1 เว้นแต่รู้วิธีที่ไม่ต้องใช้
-    if (F === 'light' && !freeLight) { const can = Math.min(y.candle, s.res.food + y.food); y.candle = can; y.food -= can; }
-    for (const k of Object.keys(y)) if (y[k]) { s.res[k] = Math.max(0, (s.res[k] || 0) + y[k]); chip(res, k, y[k]); }
+    // แก้ 23 ธ.ค. (Non แจ้งว่าเปลี่ยนงานแล้วเสียของที่ไม่ได้อยู่ในงานหลัก): เดิมหลอมจากเสบียงในคลังได้จนหมด รวมเทียนที่คนในกลุ่มทำด้วย
+    // ทำให้ราวหนึ่งในสิบสองของฤดูที่ทำเทียนกินเสบียงจนไม่เหลือให้ทุกคนกินในรอบเดียวกัน ตอนนี้กันเสบียงที่ต้องกินในรอบนี้ไว้ก่อนเสมอ
+    if (F === 'light' && !freeLight && y.candle > 0) {
+      const keep = G.needs(s).food, can = Math.max(0, Math.min(y.candle, s.res.food + y.food - keep));
+      if (can < y.candle && !s.yh.lc) { s.yh.lc = 1; res.notes.push('เสบียงเหลือไม่พอให้หลอมไขเป็นเทียนทั้งหมด คุณกันส่วนที่ทุกคนต้องกินไว้ก่อน'); }
+      y.candle = can; y.food -= can; res.fgc = (res.fgc || 0) + can;
+    }
+    for (const k of Object.keys(y)) if (y[k]) { const b0 = s.res[k] || 0; s.res[k] = Math.max(0, b0 + y[k]); chip(res, k, y[k]); res.fgy = res.fgy || {}; res.fgy[k] = (res.fgy[k] || 0) + (s.res[k] - b0); }
     res.fg = res.fg || { g: 0, o: 0, p: 0 }; res.fg[['p', 'o', 'g'][g]] += 1;
     if (nat === 'hi' || (g === 2 && ri(s, 12) === 0)) {
       const L = G.FINDS.filter(f => { try { return f.w(s); } catch (e) { return false; } });
       if (L.length) { const f = pick(s, L); res.notes.push('ของที่หาเจอ: ' + f.t); applyFx(s, f.fx, res); }
     } else if (nat === 'lo' && ri(s, 2) === 0) {
-      const L = G.MISHAPS.filter(f => { try { return f.w(s); } catch (e) { return false; } });
-      if (L.length) { const f = pick(s, L); res.notes.push('ระหว่างออกหาของ: ' + f.t); applyFx(s, f.fx, res); }
+      // เรื่องร้ายที่ทำของหลุดมือ (haul) เอาไปจากของที่หามาได้ในฤดูนี้ ไม่แตะของในคลังที่ไม่ได้เกี่ยวกับงานหลัก (แก้ 23 ธ.ค.)
+      const top = Object.keys(y).filter(k => y[k] > 0).sort((a, b) => y[b] - y[a] || (b === gk) - (a === gk))[0];
+      const haulOf = f => f.haul === 'top' ? top : f.haul;
+      const L = G.MISHAPS.filter(f => { try { if (f.haul) { const k = haulOf(f); if (!k || !(y[k] > 0)) return false; } return f.w(s); } catch (e) { return false; } });
+      if (L.length) {
+        const f = pick(s, L); res.notes.push('ระหว่างออกหาของ: ' + f.t);
+        if (f.haul) { const k = haulOf(f), n = Math.min(s.res[k], f.half ? Math.ceil(y[k] / 2) : y[k]); if (n > 0) { s.res[k] -= n; chip(res, k, -n); } }
+        else applyFx(s, f.fx, res);
+      }
     }
   }
 
@@ -1304,9 +1317,10 @@
     if (G.acts) { G.acts.season(s, res); if (s.pendingEnd) return; }
     const N = G.needs(s), need = N.food, half = s.t % 6 < 3;
     const ok = { food: true, fuel: true };
-    if (s.res.food >= need) { s.res.food -= need; chip(res, 'food', -need); }
+    const used = (k, n) => { if (n > 0) { res.use = res.use || {}; res.use[k] = (res.use[k] || 0) + n; } };
+    if (s.res.food >= need) { s.res.food -= need; chip(res, 'food', -need); used('food', need); }
     else {
-      const miss = need - s.res.food; chip(res, 'food', -s.res.food); s.res.food = 0; ok.food = false; s.yh.starve = 1; s.lack = s.lack || {}; s.lack.food = s.t;
+      const miss = need - s.res.food; chip(res, 'food', -s.res.food); used('food', s.res.food); s.res.food = 0; ok.food = false; s.yh.starve = 1; s.lack = s.lack || {}; s.lack.food = s.t;
       res.notes.push('เสบียงไม่พอ ทุกคนหิว');
       if (s.group.size > 0 && !s.col) { const lost = Math.min(s.group.size, miss * 2); s.group.size -= lost; if (lost) res.notes.push('มีคน ' + lost + ' คนจากไปหรือไม่ตื่นขึ้นมาอีก'); }
       if (ad(s, 'hungerbody') && !s.yh.hb) { s.yh.hb = 1; res.notes.push('กระเพาะที่ชินกับความหิวพาคุณผ่านช่วงที่ไม่มีอะไรกินไปได้โดยไม่ล้มลง'); }
@@ -1315,9 +1329,9 @@
     }
     const fneed = G.needs(s).fuel; // คิดหลังคนที่หิวจากไปแล้ว จำนวนคนมีผลกับฟืน
     if (fneed > 0) {
-      if (s.res.fuel >= fneed) { s.res.fuel -= fneed; chip(res, 'fuel', -fneed); }
+      if (s.res.fuel >= fneed) { s.res.fuel -= fneed; chip(res, 'fuel', -fneed); used('fuel', fneed); }
       else {
-        chip(res, 'fuel', -s.res.fuel); s.res.fuel = 0; ok.fuel = false; s.yh.cold = 1; s.lack = s.lack || {}; s.lack.fuel = s.t; res.notes.push('เชื้อเพลิงหมด ความหนาวเข้ามาถึงกระดูก');
+        chip(res, 'fuel', -s.res.fuel); used('fuel', s.res.fuel); s.res.fuel = 0; ok.fuel = false; s.yh.cold = 1; s.lack = s.lack || {}; s.lack.fuel = s.t; res.notes.push('เชื้อเพลิงหมด ความหนาวเข้ามาถึงกระดูก');
         if (ad(s, 'snowcave') && !s.yh.sc && s.place !== 'sea') { s.yh.sc = 1; res.notes.push('คุณขุดถ้ำหิมะให้ทุกคนมุดเข้าไปนอน ไออุ่นจากตัวคนค้างอยู่ในโพรงจนเช้า'); ok.fuel = true; }
         else { hurt(s, 1, 'cold', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'cold')); }
       }
@@ -1326,7 +1340,7 @@
     if (s.act >= 2 && s.t < 408) {
       const cneed = N.candle;
       if (cneed) {
-        if (s.res.candle >= 1) { s.res.candle -= 1; chip(res, 'candle', -1); }
+        if (s.res.candle >= 1) { s.res.candle -= 1; chip(res, 'candle', -1); used('candle', 1); }
         else if (ad(s, 'resin') && (s.place === 'blackforest' || s.place === 'plain')) res.notes.push('ไม่มีเทียน คุณจุดไต้ยางสนแทน');
         else {
           // ขาดเทียน: มีไฟก็ได้แค่แสงสลัวจากกองไฟ ไม่มีไฟเลยคือความมืดทั้งหมด
