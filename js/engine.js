@@ -1120,7 +1120,7 @@
   function goSea(s, res) {
     if (s.home && s.home.place !== 'sea') leaveHome(s, res);
     s.place = 'sea'; const sp = G.PLACES.sea.spawns[0]; s.spawnL = sp.l; s.spawnX = sp.x; s.spawnY = sp.y;
-    s.seaFrom = s.t; s.home = null; foundHome(s, res);
+    s.seaFrom = s.t; s.seaGen = s.gen; s.home = null; foundHome(s, res);
     s.sched.push({ id: 'WR1', t: Math.max(s.t + 36, 12 * 34), from: 'ปีบนแพ' }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     s.downs = []; for (let y = s.t + 12; y < 12 * 37; y += 12) s.downs.push(y);
     res && res.notes.push('แพเหล็กแล่นพ้นปากอ่าวออกไปสู่ความเวิ้งว้าง คุณได้ละทิ้งผืนแผ่นดินเกรสแลนด์ไว้เบื้องหลังแล้ว และบนท้องทะเลแห่งนี้กาลเวลาเคลื่อนผ่านไปเร็วกว่าบนฝั่ง');
