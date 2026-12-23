@@ -15,7 +15,7 @@
   --serif:'Noto Serif Thai',serif; --ui:'Chakra Petch','Noto Serif Thai',sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.75}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:calc(17px * var(--fs, 1));line-height:1.75}
 body{min-height:100vh}
 img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -31,14 +31,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 .divider{height:16px;background:url(assets/ui/ui_divider.png) center/128px 16px no-repeat;image-rendering:pixelated;margin:.6rem 0;opacity:.9}
 
 /* หน้าแรก */
-#title{position:relative;min-height:100vh;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-#title .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
-#title .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,10,13,.15) 0%,rgba(11,10,13,.35) 45%,rgba(11,10,13,.96) 82%)}
-#title .box{position:relative;text-align:center;padding:0 1.2rem 9vh;max-width:640px}
-#title h1{font-weight:800;font-size:clamp(2.6rem,9vw,4.6rem);line-height:1.15;margin:0;letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 24px rgba(155,42,42,.5)}
-#title .sub{color:var(--dim);margin:.4rem 0 1.6rem}
-#title .row{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap}
-#title .note{margin-top:1.4rem;font-size:.8rem;color:var(--faint);font-family:var(--ui)}
+#title{position:relative;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+#title .bg,#title .chapel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#title .chapel{image-rendering:pixelated}
+#title.chapel-on .bg{display:none}
+#title .shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 58% 62% at 50% 42%,rgba(8,6,10,.52) 0%,rgba(8,6,10,.2) 62%,rgba(8,6,10,.78) 100%)}
+#title .box{position:relative;text-align:center;padding:6vh 1.2rem 4vh;max-width:720px;width:100%;transition:opacity .5s ease}
+#title.dousing .box{opacity:0;pointer-events:none}
+#title h1{font-weight:800;font-size:clamp(2.6rem,9vw,4.8rem);line-height:1.15;margin:0;letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 26px rgba(0,0,0,.9),0 0 22px rgba(230,150,60,.35)}
+@media (min-width:600px){#title h1{white-space:nowrap}}
+#title .rule{height:12px;width:min(420px,72%);margin:.35rem auto .7rem;background:url(assets/ui/ui_divider.png) center/100% 100% no-repeat;image-rendering:pixelated}
+#title .sub{color:#e8dfcf;margin:.2rem auto 1.3rem;max-width:620px;text-shadow:0 1px 3px #000,0 0 14px #000,0 0 26px #000}
+#title .menu{max-width:440px;margin:0 auto;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.5rem;background:rgba(12,10,14,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid rgba(214,180,120,.3);box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.6)}
+#title .menu .btn{width:100%;margin:0}
+#title .menu .btn.main{font-size:1.25rem;padding:.85rem}
+#title .menu2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+#title .menu2:empty{display:none}
+#title .menu2 .btn{padding:.6rem .5rem;font-size:.98rem}
+#title .menu #bDel{align-self:center;width:auto;margin-top:.15rem}
+#title .last{margin:1rem auto 0;font-family:var(--ui);font-size:.88rem;color:#e6dccb;max-width:560px;text-shadow:0 1px 3px #000,0 0 12px #000}
+#title .fsrow{display:flex;gap:.35rem;justify-content:center;align-items:center;margin-top:1rem;font-family:var(--ui);font-size:.82rem;color:#d9cfbd;text-shadow:0 1px 3px #000}
+#title .fsrow span{margin-right:.2rem}
+.fsb{font:inherit;font-family:var(--ui);font-size:.82rem;color:var(--ink);background:rgba(16,14,20,.75);border:1px solid #4a4250;padding:.18rem .65rem;cursor:pointer}
+.fsb[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:#231d14}
+#title .note{margin-top:1rem;font-size:.8rem;color:#b9ae9c;font-family:var(--ui);text-shadow:0 1px 3px #000}
 .btn.danger{border-color:#5a3a3a;color:#d9a29b}
 .btn.danger:hover,.btn.danger:focus-visible{border-color:var(--bad);color:#f0c0b8}
 .btn.danger.armed{background:#4a1414;border-color:var(--bad);color:#ffd9d2}
@@ -248,7 +264,7 @@ h4{font-family:var(--ui);font-size:.76rem;letter-spacing:.12em;color:var(--gold)
   #side.open .fold{display:block}
   .stats{grid-template-columns:repeat(3,1fr)}
   .facts{grid-template-columns:6.5rem 1fr}
-  body{font-size:16px}
+  body{font-size:calc(16px * var(--fs, 1))}
 }
 @media (min-width:861px){#side .toggle{display:none}}
 
@@ -348,6 +364,7 @@ h4{font-family:var(--ui);font-size:.76rem;letter-spacing:.12em;color:var(--gold)
 #snd .sp{position:absolute;right:0;top:2.7rem;width:15rem;background:#14121a;border:1px solid #4a4552;padding:.7rem .8rem;font-size:.85rem;box-shadow:0 6px 24px rgba(0,0,0,.6)}
 #snd .sp label{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.35rem 0;color:var(--dim)}
 #snd .sp input[type=range]{width:7.5rem;accent-color:var(--gold)}
+#snd #fsPanel{width:auto}
 #snd .sp .note{color:var(--faint);font-size:.72rem;margin-top:.4rem;line-height:1.5}
 
 /* ไอคอนค่าสถานะและคำอธิบายเมื่อชี้ (22 ธ.ค.) */
@@ -404,11 +421,12 @@ img.inl{width:16px;height:16px;vertical-align:-3px}
 .legend span{font-size:.86rem;color:var(--dim);line-height:1.55}
 #snd{display:flex;flex-direction:column;gap:.4rem;align-items:flex-end}
 #snd .sp{top:calc(100% + .4rem)}
-#snd #helpBtn{font-family:var(--ui);font-weight:700}
+#snd #helpBtn,#snd #fsBtn{font-family:var(--ui);font-weight:700}
+.fsp{display:flex;gap:.35rem;align-items:center;white-space:nowrap;font-family:var(--ui);font-size:.82rem}.fsp span{margin-right:.2rem;color:var(--dim)}
 @media (max-width:860px){
   #side:not(.open) .qparts{display:none}
   #snd{flex-direction:row}
-  #side .who{padding-right:5.6rem}
+  #side .who{padding-right:7.6rem}
   .btn.small{min-height:2.5rem}
   .sidebtns .btn{flex:1 1 40%}
   .focus select{min-height:2.4rem}
@@ -477,7 +495,7 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
   #play .storyf{margin-top:0;min-height:0;display:flex;flex-direction:column}
   #play .storyf>.inner{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   #side{position:static;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-  #side .who{padding-right:8rem}
+  #side .who{padding-right:10.6rem}
   #snd{flex-direction:row}
   body.noart #play main{grid-template-columns:minmax(0,1fr)}
   body.noart #play .artcol{display:none}
@@ -566,21 +584,26 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
 <body>
 
 <section id="title">
-  <img class="bg px" src="assets/scenes/n_title_d.png" alt="">
+  <img class="bg px" src="assets/scenes/n_chapel_lit.png" alt="">
   <div class="shade"></div>
   <div class="box">
     <h1>วันมหาวิปโยค</h1>
+    <div class="rule" aria-hidden="true"></div>
     <p class="sub">ในวันที่ท้องฟ้าเหนือเกรสแลนด์ดับมืดลงตลอดกาล คุณถือกำเนิดขึ้นเป็นใครก็ได้ในวันนั้น และมีเพียงชีวิตเดียวให้ดิ้นรนพาไปให้ไกลที่สุด</p>
-    <div class="row">
+    <div class="menu">
       <button class="btn main" id="bNew">เกิดใหม่</button>
-      <button class="btn hidden" id="bCont">เล่นชีวิตเดิมต่อ</button>
-      <button class="btn hidden" id="bHist">ชีวิตที่ผ่านมา</button>
-      <button class="btn hidden" id="bChron">พงศาวดารผู้รอดชีวิต</button>
-      <button class="btn hidden" id="bIntro">ดูบทนำ</button>
-      <button class="btn" id="bHelp">วิธีเล่น</button>
-      <button class="btn danger hidden" id="bDel">ลบเซฟ</button>
+      <div class="menu2">
+        <button class="btn hidden" id="bCont">เล่นชีวิตเดิมต่อ</button>
+        <button class="btn hidden" id="bHist">ชีวิตที่ผ่านมา</button>
+        <button class="btn hidden" id="bChron">พงศาวดารผู้รอดชีวิต</button>
+        <button class="btn hidden" id="bIntro">ดูบทนำ</button>
+        <button class="btn" id="bHelp">วิธีเล่น</button>
+      </div>
+      <button class="btn danger small hidden" id="bDel">ลบเซฟ</button>
     </div>
+    <p class="last hidden" id="tLast"></p>
     <p class="delnote hidden" id="delNote" role="status"></p>
+    <div class="fsrow" role="group" aria-label="ขนาดตัวอักษร"><span>ขนาดตัวอักษร</span><button class="fsb" data-fs="s">เล็ก</button><button class="fsb" data-fs="m">กลาง</button><button class="fsb" data-fs="l">ใหญ่</button></div>
     <p class="note">รุ่นทดลอง · ไม่ใช้ AI · บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น</p>
   </div>
 </section>
@@ -609,7 +632,7 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
   <div class="ictl"><button class="btn small" id="iSkip">ข้าม</button></div>
 </section>
 
-<div id="snd"><button class="sb" id="artBtn" aria-label="ซ่อนหรือแสดงภาพฉาก" title="ซ่อนหรือแสดงภาพฉาก">▣</button><button class="sb" id="helpBtn" aria-label="วิธีเล่น">?</button><button class="sb" id="sndBtn" aria-label="ตั้งค่าเสียง" title="เสียง">♪</button><div class="sp hidden" id="sndPanel"></div></div>
+<div id="snd"><button class="sb" id="artBtn" aria-label="ซ่อนหรือแสดงภาพฉาก" title="ซ่อนหรือแสดงภาพฉาก">▣</button><button class="sb" id="fsBtn" aria-label="ขนาดตัวอักษร" title="ขนาดตัวอักษร">ก</button><button class="sb" id="helpBtn" aria-label="วิธีเล่น">?</button><button class="sb" id="sndBtn" aria-label="ตั้งค่าเสียง" title="เสียง">♪</button><div class="sp hidden" id="sndPanel"></div><div class="sp hidden" id="fsPanel"><div class="fsp" role="group" aria-label="ขนาดตัวอักษร"><span>ขนาดตัวอักษร</span><button class="fsb" data-fs="s">เล็ก</button><button class="fsb" data-fs="m">กลาง</button><button class="fsb" data-fs="l">ใหญ่</button></div></div></div>
 
 <section id="cinema" class="hidden" aria-live="polite">
   <img class="cbg px" id="cbg" alt="">
@@ -621,57 +644,59 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
 
 <div class="modal hidden" id="modal"><div class="win frame"><div class="inner" id="modalIn"></div></div></div>
 
-<script src="js/data.js?v=20261223n"></script>
-<script src="js/data_places.js?v=20261223n"></script>
-<script src="js/data_adapt.js?v=20261223n"></script>
-<script src="js/data_rarity.js?v=20261223n"></script>
-<script src="js/events.js?v=20261223n"></script>
-<script src="js/events_chains.js?v=20261223n"></script>
-<script src="js/events_systems.js?v=20261223n"></script>
-<script src="js/events_round1.js?v=20261223n"></script>
-<script src="js/events_round2.js?v=20261223n"></script>
-<script src="js/events_eras.js?v=20261223n"></script>
-<script src="js/events_prose.js?v=20261223n"></script>
-<script src="js/events_prose2.js?v=20261223n"></script>
-<script src="js/events_survive.js?v=20261223n"></script>
-<script src="js/events_survive2.js?v=20261223n"></script>
-<script src="js/events_survive3.js?v=20261223n"></script>
-<script src="js/events_caravan.js?v=20261223n"></script>
-<script src="js/events_relief.js?v=20261223n"></script>
-<script src="js/events_openings.js?v=20261223n"></script>
-<script src="js/events_openings2.js?v=20261223n"></script>
-<script src="js/events_family_rimmen.js?v=20261223n"></script>
-<script src="js/events_family_nightelf.js?v=20261223n"></script>
-<script src="js/events_family_orc.js?v=20261223n"></script>
-<script src="js/events_family_beast.js?v=20261223n"></script>
-<script src="js/events_family_cross.js?v=20261223n"></script>
-<script src="js/events_dreams.js?v=20261223n"></script>
-<script src="js/events_dreams2.js?v=20261223n"></script>
-<script src="js/events_bonds.js?v=20261223n"></script>
-<script src="js/events_smiler.js?v=20261223n"></script>
-<script src="js/events_legacy.js?v=20261223n"></script>
-<script src="js/scene_light.js?v=20261223n"></script>
-<script src="js/events_finale.js?v=20261223n"></script>
-<script src="js/events_choices.js?v=20261223n"></script>
-<script src="js/events_magic.js?v=20261223n"></script>
-<script src="js/events_secrets.js?v=20261223n"></script>
-<script src="js/events_colony.js?v=20261223n"></script>
-<script src="js/events_hunt.js?v=20261223n"></script>
-<script src="js/events_places.js?v=20261223n"></script>
-<script src="js/engine.js?v=20261223n"></script>
-<script src="js/data_magic_text.js?v=20261223n"></script>
-<script src="js/magic.js?v=20261223n"></script>
-<script src="js/data_legacy.js?v=20261223n"></script>
-<script src="js/deeds.js?v=20261223n"></script>
-<script src="js/colony.js?v=20261223n"></script>
-<script src="js/data_raid.js?v=20261223n"></script>
-<script src="js/acts.js?v=20261223n"></script>
-<script src="js/systems.js?v=20261223n"></script>
-<script src="js/data_art.js?v=20261223n"></script>
-<script src="js/data_music.js?v=20261223n"></script>
-<script src="js/audio.js?v=20261223n"></script>
-<script src="js/tips.js?v=20261223n"></script>
-<script src="js/lifebook.js?v=20261223n"></script>
-<script src="js/ui.js?v=20261223n"></script>
+<script src="js/data.js?v=20261223o"></script>
+<script src="js/data_places.js?v=20261223o"></script>
+<script src="js/data_adapt.js?v=20261223o"></script>
+<script src="js/data_rarity.js?v=20261223o"></script>
+<script src="js/events.js?v=20261223o"></script>
+<script src="js/events_chains.js?v=20261223o"></script>
+<script src="js/events_systems.js?v=20261223o"></script>
+<script src="js/events_round1.js?v=20261223o"></script>
+<script src="js/events_round2.js?v=20261223o"></script>
+<script src="js/events_eras.js?v=20261223o"></script>
+<script src="js/events_prose.js?v=20261223o"></script>
+<script src="js/events_prose2.js?v=20261223o"></script>
+<script src="js/events_survive.js?v=20261223o"></script>
+<script src="js/events_survive2.js?v=20261223o"></script>
+<script src="js/events_survive3.js?v=20261223o"></script>
+<script src="js/events_caravan.js?v=20261223o"></script>
+<script src="js/events_relief.js?v=20261223o"></script>
+<script src="js/events_openings.js?v=20261223o"></script>
+<script src="js/events_openings2.js?v=20261223o"></script>
+<script src="js/events_family_rimmen.js?v=20261223o"></script>
+<script src="js/events_family_nightelf.js?v=20261223o"></script>
+<script src="js/events_family_orc.js?v=20261223o"></script>
+<script src="js/events_family_beast.js?v=20261223o"></script>
+<script src="js/events_family_cross.js?v=20261223o"></script>
+<script src="js/events_dreams.js?v=20261223o"></script>
+<script src="js/events_dreams2.js?v=20261223o"></script>
+<script src="js/events_bonds.js?v=20261223o"></script>
+<script src="js/events_smiler.js?v=20261223o"></script>
+<script src="js/events_legacy.js?v=20261223o"></script>
+<script src="js/scene_light.js?v=20261223o"></script>
+<script src="js/events_finale.js?v=20261223o"></script>
+<script src="js/events_choices.js?v=20261223o"></script>
+<script src="js/events_magic.js?v=20261223o"></script>
+<script src="js/events_secrets.js?v=20261223o"></script>
+<script src="js/events_colony.js?v=20261223o"></script>
+<script src="js/events_hunt.js?v=20261223o"></script>
+<script src="js/events_places.js?v=20261223o"></script>
+<script src="js/engine.js?v=20261223o"></script>
+<script src="js/data_magic_text.js?v=20261223o"></script>
+<script src="js/magic.js?v=20261223o"></script>
+<script src="js/data_legacy.js?v=20261223o"></script>
+<script src="js/deeds.js?v=20261223o"></script>
+<script src="js/colony.js?v=20261223o"></script>
+<script src="js/data_raid.js?v=20261223o"></script>
+<script src="js/acts.js?v=20261223o"></script>
+<script src="js/systems.js?v=20261223o"></script>
+<script src="js/data_art.js?v=20261223o"></script>
+<script src="js/data_music.js?v=20261223o"></script>
+<script src="js/audio.js?v=20261223o"></script>
+<script src="js/tips.js?v=20261223o"></script>
+<script src="js/lifebook.js?v=20261223o"></script>
+<script src="js/data_chapel.js?v=20261223o"></script>
+<script src="js/chapel.js?v=20261223o"></script>
+<script src="js/ui.js?v=20261223o"></script>
 </body>
 </html>

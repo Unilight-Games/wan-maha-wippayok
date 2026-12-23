@@ -7,7 +7,7 @@
   if (typeof window === 'undefined') return;
   const AC = window.AudioContext || window.webkitAudioContext;
   const SND = window.SND = { ready: false, on: true, vol: { music: .7, amb: .5, sfx: .8 } };
-  if (!AC) { SND.unlock = SND.scene = SND.mood = SND.sfx = SND.cue = () => {}; return; }
+  if (!AC) { SND.unlock = SND.scene = SND.mood = SND.sfx = SND.cue = SND.hush = () => {}; return; }
   let ctx = null, master, comp, bus = {}, rev, noiseW, noiseP, noiseB;
   let curMood = null, curScene = null, wantMood = 'title', wantScene = 't01_title';
   const R = Math.random, now = () => ctx.currentTime;
@@ -154,7 +154,8 @@
 
   /* ---------------------------------------------------------------- บรรยากาศตามภาพฉาก */
   const SCENE = {
-    snow: ['g04_snow_camp', 'g05_snowfield_wind', 'g07_mountain_pass', 't01_title'],
+    snow: ['g04_snow_camp', 'g05_snowfield_wind', 'g07_mountain_pass'],
+    chapel: ['t01_title'],
     ice: ['k04_frozen_sea'],
     forest: ['g02_forest_under_veil', 'x_forest_veil', 'x_forest_soft_light'],
     ruin: ['g01_ruined_street', 'g06_abandoned_village', 'g11_orphanage_night', 'k06_separatist_fortress', 'g12_desert_veil', 'g10_green_fog'],
@@ -183,6 +184,7 @@
     if (kind === 'forest') { wind(.24, 300, 1000); layer(noiseB, 'lowpass', 300, .5, .25); }
     if (kind === 'ruin') { wind(.3, 200, 700); layer(noiseB, 'lowpass', 180, .5, .3); }
     if (kind === 'cave') { layer(noiseB, 'lowpass', 140, .5, .35); }
+    if (kind === 'chapel') { layer(noiseB, 'lowpass', 150, .5, .2); } // ห้องภาวนาบนหน้าแรก: เสียงห้องเงียบ ๆ กับเสียงไส้เทียนปะทุเบา ๆ
     if (kind === 'fire') { layer(noiseB, 'lowpass', 220, .5, .35); }
     if (kind === 'river') { layer(noiseP, 'bandpass', 700, .5, .1); layer(noiseB, 'lowpass', 400, .5, .35); }
     if (kind === 'sea') { const s = layer(noiseP, 'lowpass', 600, .5, .5); A.swell = s; }
@@ -198,6 +200,7 @@
       if (kind === 'cave' && R() < .45) drip(t + R() * 1.5);
       if (kind === 'forest' && R() < .08) creak(t + R());
       if (kind === 'ruin' && R() < .05) clank(t + R());
+      if (kind === 'chapel' && R() < .35) crackle(t + R(), .012);
       if (kind === 'war' && R() < .12) boom(t + R() * 1.5, .3 + R() * .4);
       if (kind === 'fear' && R() < .1) whisper(t + R());
       if (kind === 'light' && R() < .07) pluck(84 + [0, 3, 7, 10][Math.floor(R() * 4)], t + R(), { amp: .03, box: true });
@@ -234,6 +237,10 @@
     birth: t => { [72, 76, 79, 84].forEach((m, i) => pluckTo(m, t + i * .18, .08, true)); },
     dream: t => { [67, 71, 74, 79, 83].forEach((m, i) => pluckTo(m, t + i * .12, .09, true)); },
     heart: t => heartTo(t, .35),
+    // เทียนดับ (23 ธ.ค.): ลมหายใจเป่า เสียงไส้ดับเบา ๆ และเล่มใหญ่บนแท่น
+    blow: t => sfxOut(t, g => { const s = ctx.createBufferSource(); s.buffer = noiseP; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(380, t); f.frequency.linearRampToValueAtTime(1300, t + .35); f.frequency.exponentialRampToValueAtTime(500, t + 1.1); const e = ctx.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(.2, t + .22); e.gain.exponentialRampToValueAtTime(0.0001, t + 1.25); s.connect(f); f.connect(e); e.connect(g); s.start(t); s.stop(t + 1.4); }),
+    snuff: t => sfxOut(t, g => { const s = ctx.createBufferSource(); s.buffer = noiseW; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .9; f.frequency.value = 900 + R() * 900; const e = ctx.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(.09 + R() * .04, t + .012); e.gain.exponentialRampToValueAtTime(0.0001, t + .16); s.connect(f); f.connect(e); e.connect(g); s.start(t); s.stop(t + .2); }),
+    snuffbig: t => sfxOut(t, g => { const s = ctx.createBufferSource(); s.buffer = noiseP; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(300, t + .35); const e = ctx.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(.2, t + .015); e.gain.exponentialRampToValueAtTime(0.0001, t + .45); s.connect(f); f.connect(e); e.connect(g); s.start(t); s.stop(t + .5); tomTo(g, t, 26, .06); }),
     swell: t => sfxOut(t, g => { const s = ctx.createBufferSource(); s.buffer = noiseP; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(200, t); f.frequency.exponentialRampToValueAtTime(2400, t + 5); const e = ctx.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(.22, t + 4.5); e.gain.exponentialRampToValueAtTime(0.0001, t + 6.5); s.connect(f); f.connect(e); e.connect(g); s.start(t); s.stop(t + 7); })
   };
   function tomTo(g, t, m, amp) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(mtof(m) * 2, t); o.frequency.exponentialRampToValueAtTime(mtof(m), t + .1); const e = ctx.createGain(); e.gain.setValueAtTime(amp, t); e.gain.exponentialRampToValueAtTime(0.0001, t + .4); o.connect(e); e.connect(g); o.start(t); o.stop(t + .5); }
@@ -258,6 +265,8 @@
   };
   SND.scene = art => { wantScene = art; if (ctx) apply(); };
   SND.mood = m => { wantMood = m; if (ctx) apply(); };
+  // เงียบทั้งดนตรีและบรรยากาศ (ตอนเทียนดับบนหน้าแรก) หน้าถัดไปเรียก scene กับ mood ใหม่เอง
+  SND.hush = () => { if (!ctx) return; wantMood = null; wantScene = null; curMood = null; curScene = null; stopSeq(); fileMood(null); stopAmb(); };
   SND.sfx = name => { if (!ctx || !SND.on || !FX[name]) return; try { FX[name](now() + .02); } catch (e) { } };
   SND.cue = name => {
     if (!ctx) return;

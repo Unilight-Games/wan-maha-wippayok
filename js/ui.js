@@ -73,11 +73,27 @@
     snd('t01_title', 'title');
     $('bDel').classList.toggle('hidden', !S);
     disarm($('bDel'), 'ลบเซฟ');
+    // ชีวิตล่าสุดบนหน้าแรก (23 ธ.ค.)
+    const L0 = META.lives[0];
+    $('tLast').textContent = L0 ? 'ชีวิตล่าสุด · ' + L0.name + ' เผ่า' + L0.kin + ' · ' + L0.end + (L0.y ? ' ในปีที่ ' + L0.y : '') : '';
+    $('tLast').classList.toggle('hidden', !L0);
+    $('title').classList.remove('dousing');
+    // ปุ่มรองเรียงสองคอลัมน์ ถ้าจำนวนเป็นเลขคี่ ปุ่มสุดท้ายกว้างเต็มแถว
+    const vis = [...document.querySelectorAll('#title .menu2 .btn')].filter(b => !b.classList.contains('hidden'));
+    vis.forEach((b, i) => { b.style.gridColumn = vis.length % 2 && i === vis.length - 1 ? '1 / -1' : ''; });
     show('title');
+    if (G.chapel) G.chapel.relight();
   }
   // ชีวิตใหม่เริ่มด้วยบทนำ: ครั้งแรกเล่นเต็ม ครั้งต่อไปเล่นฉบับสั้น
   function startLife() { S = G.newLife((Math.random() * 4294967296) >>> 0, META, {}); intro(S, !META.introSeen, birth); }
-  $('bNew').onclick = startLife;
+  // กดเกิดใหม่: เทียนทั้งห้องดับไล่เข้ามาหาแท่นกลางพร้อมเสียง แล้วจึงได้ตัวละคร (23 ธ.ค. Non สั่ง) กดอีกครั้งเพื่อข้าม
+  $('bNew').onclick = () => {
+    if (G.chapel && G.chapel.busy()) return G.chapel.skip();
+    $('title').classList.add('dousing'); if (SN.hush) SN.hush();
+    if (!(G.chapel && G.chapel.blowOut(startLife, sfx))) startLife();
+  };
+  $('title').addEventListener('click', e => { if (G.chapel && G.chapel.busy() && !e.target.closest('#bNew')) G.chapel.skip(); });
+  if (G.chapel) G.chapel.mount($('title'));
   $('bIntro').onclick = () => { const s = G.newLife((Math.random() * 4294967296) >>> 0, META, {}); intro(s, true, title); };
   $('bCont').onclick = () => { if (!S) return; resume(); };
   $('bHist').onclick = history;
@@ -189,7 +205,7 @@
         h('li', null, 'ทุกสามเดือน กลุ่มของคุณจะออกหาของ แล้วกินเสบียง เผาเชื้อเพลิง และใช้เทียนในช่วงที่ฟ้ามืด แถบข้างบอกไว้ล่วงหน้าว่ารอบหน้าต้องใช้เท่าไร ของที่มีไม่พอจะขึ้นเป็นสีแดง ตัวละครเลือกงานตอนออกหาของเอง โดยสุ่มตามโอกาสที่ให้ของที่ขาดมาก่อน ดูโอกาสได้ในหัวข้องานและคู่ครอง'),
         h('li', null, 'ชี้เมาส์ที่ไอคอนหรือค่าใดก็ได้เพื่อดูว่ามันคืออะไร บนมือถือให้แตะที่ไอคอน หรือแตะค้างบนป้ายในทางเลือก'),
         h('li', null, 'ทางเลือกในเรื่องไม่มีทางไหนที่ตายแน่ ผลที่หนักที่สุดทำให้บาดเจ็บจนเหลือเลือดหนึ่ง ความตายมาจากความหิว ความหนาว ไข้มานา และอายุ ถ้ามีคนข้างกายที่ยังอยู่ คุณเลือกเดินต่อเป็นคนนั้นได้'),
-        h('li', null, 'แผงด้านข้างพับเก็บได้ทีละส่วน กดที่หัวข้อเพื่อเปิดหรือพับ ปุ่ม ▣ มุมขวาบนซ่อนภาพฉากเพื่อให้เรื่องมีที่มากขึ้น'),
+        h('li', null, 'แผงด้านข้างพับเก็บได้ทีละส่วน กดที่หัวข้อเพื่อเปิดหรือพับ ปุ่ม ▣ มุมขวาบนซ่อนภาพฉากเพื่อให้เรื่องมีที่มากขึ้น ปุ่ม ก ปรับขนาดตัวอักษรได้สามขนาด คือ เล็ก กลาง และใหญ่'),
         h('li', null, 'เกมบันทึกให้เองทุกครั้งที่คุณเลือก ปุ่มพักจะพาคุณกลับไปหน้าแรก และกดเล่นชีวิตเดิมต่อได้ภายหลัง')),
       h('h4', null, 'ร่างกาย ใจ และของในมือ'),
       h('ul', { class: 'legend' }, ['hp', 'fw', 'san', 'fever', 'food', 'fuel', 'med', 'candle', 'salv', 'size', 'trust'].map(row)),
@@ -523,6 +539,8 @@
   function fitStory(st) {
     st.classList.remove('ovf');
     if (st.scrollHeight <= st.clientHeight + 1) return;
+    // ผู้เล่นเลือกขนาดตัวอักษรเล็กหรือใหญ่เอง: คงขนาดนั้นไว้ แล้วเลื่อนอ่านในกรอบแทน (Non อนุญาตให้เลื่อนอ่าน 23 ธ.ค.)
+    if ((META.fs || 'm') !== 'm') { st.classList.add('ovf'); return; }
     const cur = parseFloat(st.style.fontSize) || 0; st.style.fontSize = '';
     const base = parseFloat(getComputedStyle(st).fontSize) || 16;
     if (cur) st.style.fontSize = cur + 'px';
@@ -922,9 +940,22 @@
     p.append(h('label', null, 'เปิดเสียง', on), row('ดนตรี', 'music'), row('บรรยากาศ', 'amb'), row('เอฟเฟกต์', 'sfx'),
       h('div', { class: 'note' }, 'ดนตรีและเสียงทั้งหมดสร้างสดในเกม เสียงจะเริ่มหลังจากแตะหน้าจอหรือกดปุ่มครั้งแรก'));
   }
+  /* ขนาดตัวอักษร เล็ก กลาง ใหญ่ (23 ธ.ค. Non สั่ง) จำไว้ในเครื่อง ปรับได้ที่หน้าแรกและปุ่ม ก มุมขวาบน */
+  const FS = { s: .88, m: 1, l: 1.18 };
+  function applyFs() {
+    document.documentElement.style.setProperty('--fs', String(FS[META.fs] || 1));
+    document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fs === (META.fs || 'm'))));
+  }
+  function setFs(k) {
+    if (!FS[k]) return; META.fs = k; store(MKEY, META); applyFs();
+    if (S && !$('play').classList.contains('hidden')) render();
+  }
+  document.querySelectorAll('[data-fs]').forEach(b => { b.onclick = e => { e.stopPropagation(); setFs(b.dataset.fs); }; });
+  $('fsBtn').onclick = e => { e.stopPropagation(); $('sndPanel').classList.add('hidden'); $('fsPanel').classList.toggle('hidden'); };
+  applyFs();
   $('sndBtn').classList.toggle('off', !META.audio.on);
-  $('sndBtn').onclick = e => { e.stopPropagation(); const p = $('sndPanel'); if (p.classList.contains('hidden')) sndPanel(); p.classList.toggle('hidden'); };
-  document.addEventListener('click', e => { if (!e.target.closest('#snd')) $('sndPanel').classList.add('hidden'); });
+  $('sndBtn').onclick = e => { e.stopPropagation(); $('fsPanel').classList.add('hidden'); const p = $('sndPanel'); if (p.classList.contains('hidden')) sndPanel(); p.classList.toggle('hidden'); };
+  document.addEventListener('click', e => { if (!e.target.closest('#snd')) { $('sndPanel').classList.add('hidden'); $('fsPanel').classList.add('hidden'); } });
 
   /* ---------------------------------------------------------------- บทนำ (22 ธ.ค. ตามที่ Non สั่ง)
      ชื่อคนนับล้านร่วงลงมาเหมือนหิมะ ฟ้ามืดลง ชื่อดับทีละชื่อ จนเหลือชื่อเดียวคือตัวละครของรอบนี้ */
