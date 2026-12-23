@@ -404,6 +404,7 @@
     if (e.car && !s.caravan) return false;
     if (e.nocar && s.caravan) return false;
     if (e.leader && !s.leader) return false;
+    if (G.AGE_EV && s.pc.age < G.AGE_MIN && G.AGE_EV.has(e.id)) return false; // ต่อสู้ นำกลุ่ม หรือปกป้องคนอื่นได้ตั้งแต่อายุ 16 ปี (data_age.js)
     if (e.a && !e.a.includes(s.act)) return false;
     if (!e.a && e.L === 'C' && s.act >= 4) return false;
     if (e.pl && !G.plOk(e, s)) return false;
@@ -449,6 +450,7 @@
         if (e.pl && !G.plOk(e, s)) { later(); continue; }
         let okNeed = true; try { okNeed = !e.need || !!e.need(s); } catch (err) { okNeed = false; }
         if (!okNeed) { later(); continue; }
+        if (G.AGE_HOLD && s.pc.age < G.AGE_MIN && G.AGE_HOLD.has(e.id)) { s.sched.push(Object.assign({}, it, { t: s.t + 6 })); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); continue; } // รอจนอายุ 16 (data_age.js)
       }
       s.cur = it.id; s.chainFrom = it.from || null; s.fromSched = true; s.phase = 'event'; return;
     }
@@ -690,10 +692,12 @@
       }
       // เวท: ทางเลือกที่ต้องร่ายเอง (c.spell) ล็อกเมื่อร่ายไม่ได้
       if (!locked && c.spell && G.magic) { const w = G.magic.lockWhy(s, c.spell); if (w) { locked = true; why = w; } }
+      const al = G.AGE_CH && s.pc.age < G.AGE_MIN ? G.AGE_CH[e.id + ':' + i] : null, ageOnly = !!al && !locked;
+      if (al) { locked = true; why = 'ต้องอายุ 16 ปีขึ้นไป'; }
       const t = G.fmt(s, val(s, c.t)), base = !!(c.tag && G.advTags(s).has(c.tag));
       const mk = (tagOn, spell, viaSpell, m) => {
         const ri = c.s ? G.rollInfo(s, c.s, tagOn) : { mod: 0, adv: false, dis: false, cancel: false, why: [] };
-        return { i, m, t: m ? t + ' โดยใช้เวท' + G.magic.SPELLS[spell].n : t, locked, why, stat: c.s || null, mod: ri.mod, adv: ri.adv, dis: ri.dis, cancel: ri.cancel, disWhy: ri.why, advBy: tagOn ? (viaSpell ? G.magic.adv(s, spell) : G.tagSource(s, c.tag)) : '', cost: parseCost(c.cost), spell, viaSpell, risk: spell && G.magic ? G.magic.risk(s, spell) : null };
+        return { i, m, t: m ? t + ' โดยใช้เวท' + G.magic.SPELLS[spell].n : t, locked, why, age: ageOnly ? al : null, stat: c.s || null, mod: ri.mod, adv: ri.adv, dis: ri.dis, cancel: ri.cancel, disWhy: ri.why, advBy: tagOn ? (viaSpell ? G.magic.adv(s, spell) : G.tagSource(s, c.tag)) : '', cost: parseCost(c.cost), spell, viaSpell, risk: spell && G.magic ? G.magic.risk(s, spell) : null };
       };
       if (c.spell) { const via = !!(!locked && c.s && G.magic); return [mk(base || via, c.spell, via, false)]; } // ทางที่ร่ายเวทเองได้เปรียบจากเวทนั้น
       // ป้ายที่ไม่มีทักษะช่วย แต่มีเวทที่ตรงกัน: แยกเป็นอีกทางเลือกหนึ่งต่อท้าย ผู้เล่นเลือกทางเดิมโดยไม่ใช้เวทได้ (Non สั่ง 22 ธ.ค.)
@@ -701,6 +705,8 @@
       if (!locked && !base && c.tag && c.s && G.magic) { const sp = G.magic.spellFor(s, c.tag); if (sp) out.push(mk(true, sp, true, true)); }
       return out;
     }).filter(x => !(x.locked && (e.ch[x.i].hide || (e.ch[x.i].spell && !(s.mag && s.mag.sp.length))))); // ทางร่ายเวทซ่อนไว้สำหรับคนที่ไม่รู้เวทเลย // ทางเลือกที่ซ่อนเมื่อยังใช้ไม่ได้ (ไม่รบกวนผู้เล่นที่ไม่มีทางได้ใช้)
+    // ทางเลือกที่ล็อกเพราะอายุไม่ทำให้ไม่มีทางเลือกเหลือ: ปลดแบบนำกลุ่มก่อน แล้วจึงแบบปกป้อง แบบต่อสู้ไม่ปลด
+    if (choices.length && choices.every(x => x.locked)) for (const ty of ['L', 'P']) { const k = choices.filter(x => x.age === ty); if (k.length) { for (const x of k) { x.locked = false; x.why = ''; } G._ageFallback = (G._ageFallback || 0) + 1; break; } }
     let tx; try { tx = val(s, altText(s, e)); } catch (err) { tx = e.title; }
     return { id: e.id, title: G.fmt(s, val(s, e.title)), text: G.fmt(s, tx), art: G.artFor(s, (G.ART_MAP && G.ART_MAP[e.id]) || val(s, e.art) || G.PLACES[s.place].art), choices, from: s.chainFrom || null, chain: e.L === 'K' || e.L === 'O', news: s.newsq && s.newsq.length ? s.newsq.slice() : null };
   };

@@ -71,7 +71,10 @@
 
   // ข้อความตอนถูกบุกอยู่ใน js/data_raid.js (แท็บ "ข้อความตอนถูกบุก" ใน Google Sheet) สุ่มหนึ่งแบบต่อครั้ง
   function T(s, k, o) {
-    const L = ((G.RAID_TXT || {})[k] || []).filter(Boolean); if (!L.length) return '';
+    const RT = G.RAID_TXT || {}; let L = (RT[k] || []).filter(Boolean);
+    // ก่อนอายุ 16 ใช้แบบที่ตัวละครไม่ได้เป็นคนสู้ (data_age.js)
+    if (G.RAID_ADULT && G.RAID_ADULT[k] && s.pc.age < G.AGE_MIN) { const kid = (RT[k] || []).filter((x, i) => x && !G.RAID_ADULT[k].includes(i)); L = kid.length ? kid : (RT[k + '_young'] || []).filter(Boolean).length ? (RT[k + '_young'] || []).filter(Boolean) : L; }
+    if (!L.length) return '';
     o = o || {};
     return H().pick(s, L).replace(/\{n\}/g, o.n != null ? o.n : '').replace(/\{home\}/g, s.home ? s.home.name : 'ที่ซ่อน').replace(/\{beast\}/g, o.beast || 'สัตว์ร้าย');
   }

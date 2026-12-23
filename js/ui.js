@@ -838,7 +838,7 @@
     const roll = h('div', { class: 'cin-roll' },
       h('div', { class: 'rg' }, 'ทุกสิ่งที่คุณเจอมา', h('small', null, 'ตั้งแต่วันฟ้าดับ')),
       items.map(x => x.kind === 'gen' ? h('div', { class: 'rg' }, x.text, x.sub ? h('small', null, x.sub) : null)
-        : h('div', { class: 're ' + (x.tier || '') }, h('span', { class: 'y' }, 'ปีที่ ' + x.y), h('span', { class: 'n' }, x.title), x.choice ? h('span', { class: 'c' }, x.choice) : null)),
+        : h('div', { class: 're' + (x.tier ? ' t-' + x.tier : '') }, h('span', { class: 'y' }, 'ปีที่ ' + x.y), h('span', { class: 'n' }, x.title), x.choice ? h('span', { class: 'c' }, x.choice) : null)),
       h('div', { class: 'rend' }, gens > 1 ? 'ทั้งหมดนี้เกิดขึ้นใน ' + gens + ' ชั่วชีวิต' : 'ทั้งหมดนี้เกิดขึ้นในชีวิตเดียว'));
     const wrap = h('div', { class: 'cin-rollwrap' }, roll);
     $('cstage').append(wrap);
