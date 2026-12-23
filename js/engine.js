@@ -54,6 +54,10 @@
   };
   G.caravanTier = s => { const p = G.pop(s); return p < 6 ? 0 : p < 16 ? 1 : 2; };
   /* ที่เก็บของ: ของเกินจากนี้เน่า ถูกสัตว์คุ้ยกิน หรือแบกไปไม่ไหว */
+  // ข้อความผลของสิ่งปลูกสร้าง วิธีปรับตัว และขั้นของชุมชน เมื่ออยู่ในนิคมใช้ข้อความของนิคม (23 ธ.ค.)
+  G.bfx = (s, id) => (s && s.col && G.BFX_COL && G.BFX_COL[id]) || G.BUILDINGS[id].fx;
+  G.afx = (s, id) => (s && s.col && G.ADAPT_COL && G.ADAPT_COL[id]) || G.ADAPT[id].fx;
+  G.tierFx = (s, T) => { const t = G.TIER_FX[T] || ''; return s && s.col && G.COL_STORE_FX ? t.replace(/^ที่เก็บของมากขึ้น/, G.COL_STORE_FX) : t; };
   G.cap = s => {
     const comps = G.compsAlive(s), carriers = 1 + comps.filter(c => c.age >= 10).length + s.group.size;
     const mouths = G.mouths(s);
@@ -64,7 +68,7 @@
       // ฝากยุ้ง (23 ธ.ค. ตามที่ Non เคาะ): บ้านในนิคมเก็บเสบียงกับฟืนได้พอใช้สองฤดู ส่วนที่เกินเข้ายุ้งกับกองฟืนของนิคม (ดู upkeep)
       // เดิมเก็บได้ 6 + 3 ต่อคน ครัวเรือนเต็มที่เก็บสามในสี่ของเวลา ถือเสบียงแปดถึงสิบสองฤดู และของที่ล้นเน่าทิ้ง
       const nn = G.needs(s);
-      return { food: Math.max(2, Math.round(2 * nn.food)) + (ad(s, 'smoke') ? 2 : 0), fuel: Math.max(2, Math.round(2 * nn.fuel)), candle: 6 + 2 * hm };
+      return { food: Math.max(2, Math.round(2 * nn.food)) + (ad(s, 'smoke') ? 2 : 0) + (ad(s, 'freeze') && s.t < 408 ? 2 : 0), fuel: Math.max(2, Math.round(2 * nn.fuel)), candle: 6 + 2 * hm };
     }
     if (s.home) {
       const T = Math.max(0, G.homeTier(s));
@@ -594,8 +598,8 @@
         if (o.kind === 'caravan') return { t: (o.id === 'here' ? 'ย้ายทั้งชุมชนไปตั้งถิ่นใหม่ใน' + G.PLACES[s.place].n : 'ย้ายทั้งชุมชนไป' + G.PLACES[o.id].n) + ' · รื้อสิ่งปลูกสร้างเป็นเกวียน ' + o.carts + ' เล่ม และทิ้งบ้านนี้ไว้', buy: o };
         if (o.kind === 'teach') { const c = G.compsAlive(s).find(x => x.name === o.who); return { t: 'สอน' + G.skL(o.id) + 'ให้' + (c ? G.callName(c) : o.who) + ' · ' + G.SKILLS[o.id].fx, buy: o }; }
         if (o.kind === 'trade') return { t: 'แลก' + G.RES_TH[o.give] + ' ' + o.n + ' กับ' + G.RES_TH[o.get] + ' ' + o.m + (s.caravan ? ' กับพ่อค้าที่สวนทางมา' : s.home && G.homeTier(s) >= 1 ? ' กับค่ายข้างเคียง' : ' กับคนในละแวก'), cost: o.rcost, buy: o };
-        if (o.kind === 'colbuild') return { t: 'สั่งสร้าง' + G.BUILDINGS[o.id].n + ' (ใช้' + G.colony.costText(G.BUILDINGS[o.id].cost) + ') · ' + G.BUILDINGS[o.id].fx, buy: o };
-        if (o.kind === 'build') return { t: 'สร้าง' + G.BUILDINGS[o.id].n + ' (ใช้' + o.rcost.split(' ').map(x => { const mm = x.match(/^(\w+)-(\d+)$/); return G.RES_TH[mm[1]] + ' ' + mm[2]; }).join(' ') + ') · ' + G.BUILDINGS[o.id].fx, cost: o.rcost, buy: o };
+        if (o.kind === 'colbuild') return { t: 'สั่งสร้าง' + G.BUILDINGS[o.id].n + ' (ใช้' + G.colony.costText(G.BUILDINGS[o.id].cost) + ') · ' + G.bfx(s, o.id), buy: o };
+        if (o.kind === 'build') return { t: 'สร้าง' + G.BUILDINGS[o.id].n + ' (ใช้' + o.rcost.split(' ').map(x => { const mm = x.match(/^(\w+)-(\d+)$/); return G.RES_TH[mm[1]] + ' ' + mm[2]; }).join(' ') + ') · ' + G.bfx(s, o.id), cost: o.rcost, buy: o };
         if (o.kind === 'spell') { const SP = G.magic.SPELLS[o.id]; if (o.noteach) return { t: G.magic.offerLabel(s, o) + ' · ' + SP.fx, req: () => false, rq: G.magic.T('rest_lock'), buy: o }; return { t: G.magic.offerLabel(s, o) + ' (บทเรียน ' + o.cost + ') · ' + SP.fx, req: s2 => s2.lessons >= o.cost, rq: 'บทเรียนไม่พอ ต้องมี ' + o.cost, buy: o }; }
         const label = o.kind === 'stat'
           ? 'ฝึก' + G.STAT_TH[o.id] + ' จาก ' + (s.pc.st[o.id] >= 0 ? '+' : '') + s.pc.st[o.id] + ' เป็น ' + (s.pc.st[o.id] + 1 >= 0 ? '+' : '') + (s.pc.st[o.id] + 1) + ' (บทเรียน ' + o.cost + ') · คุณใช้ค่านี้มาแล้ว ' + s.use[o.id] + ' ครั้ง'
@@ -619,7 +623,7 @@
       return ['คุณสอน' + G.skL(o.id) + 'ให้' + G.callName(c) + 'ข้างกองไฟหลายคืน จนวันหนึ่ง' + c.name + 'ทำได้เองโดยไม่ต้องหันมามองคุณ · ตอนนี้' + c.name + G.skK(o.id) + 'แล้ว', ''];
     }
     if (o.kind === 'colbuild') { if (!s.col || !G.colony.canAfford(s, o.id, false, 0)) return ['ของในยุ้งกับกองฟืนของนิคมไม่พอแล้ว', '']; return [G.colony.build(s, o.id, null, false), '']; }
-    if (o.kind === 'build') { s.home.b[o.id] = s.t; s.grown.push({ t: s.t, kind: 'build', id: o.id }); return ['ทุกคนลงแรงจนเสร็จ ' + s.home.name + 'มี' + G.BUILDINGS[o.id].n + 'แล้ว · ' + G.BUILDINGS[o.id].fx, '']; }
+    if (o.kind === 'build') { s.home.b[o.id] = s.t; s.grown.push({ t: s.t, kind: 'build', id: o.id }); return ['ทุกคนลงแรงจนเสร็จ ' + s.home.name + 'มี' + G.BUILDINGS[o.id].n + 'แล้ว · ' + G.bfx(s, o.id), '']; }
     if (o.kind === 'spell') {
       s.lessons -= o.cost;
       G.magic.learn(s, o.id, null);
@@ -1183,7 +1187,7 @@
     if (s.home) {
       const T = G.homeTier(s), was = s.home.tier;
       if (was != null && T !== was) {
-        if (T > was) res.notes.push(s.home.name + 'ขยายจาก' + G.HOME_TIER[was] + 'เป็น' + G.HOME_TIER[T] + ' · ' + G.TIER_FX[T]);
+        if (T > was) res.notes.push(s.home.name + 'ขยายจาก' + G.HOME_TIER[was] + 'เป็น' + G.HOME_TIER[T] + ' · ' + G.tierFx(s, T));
         else { const r = G.TIER_REQ[was], why = G.pop(s) < r.pop ? 'คนน้อยลง' : Object.keys(s.home.b).length < r.b ? 'สิ่งปลูกสร้างไม่พอ' : 'คนในชุมชนไม่ไว้ใจกัน'; res.notes.push(s.home.name + 'ถอยจาก' + G.HOME_TIER[was] + 'เป็น' + G.HOME_TIER[T] + ' เพราะ' + why); }
       }
       s.home.tier = T;
@@ -1439,7 +1443,8 @@
     // เวทประจำฤดู: จ่ายค่าผ่านทางหนึ่งครั้งต่อรอบดูแล
     if (G.magic) { G.magic.season(s, res); if (s.pendingEnd) return; }
     // โรงหลอมไข: เสบียงเหลือเกินหนึ่งปี หลอมเป็นเทียนให้เอง
-    if (bld(s, 'chandlery') && s.t < 408 && s.res.food > need * 4) { s.res.food -= 1; s.res.candle += 1; chip(res, 'food', -1); chip(res, 'candle', 1); }
+    if (bld(s, 'chandlery') && s.t < 408 && s.col && G.colony && G.colony.seasons(s) > 3) { s.col.grain -= 1; s.res.candle += 1; chip(res, 'candle', 1); }
+    else if (bld(s, 'chandlery') && s.t < 408 && s.res.food > need * 4) { s.res.food -= 1; s.res.candle += 1; chip(res, 'food', -1); chip(res, 'candle', 1); }
     // ที่เก็บของ
     const cap = G.cap(s);
     // ในนิคม ของที่เกินที่เก็บของบ้านเข้ายุ้งกับกองฟืนของนิคม ไม่เน่าทิ้ง
@@ -1535,7 +1540,7 @@
     if (id === 'stonetest') s.flags.stonetest = 1;
     s.grown = s.grown || []; s.grown.push({ t: s.t, kind: 'adapt', id });
     let story = ''; try { story = A.st(s, teacher || ''); } catch (e) { story = ''; }
-    res && (res.adapt = (res.adapt || []).concat({ id, n: A.n, kind: A.kind, story: G.fmt(s, story), fx: A.fx }));
+    res && (res.adapt = (res.adapt || []).concat({ id, n: A.n, kind: A.kind, story: G.fmt(s, story), fx: G.afx(s, id) }));
     if (teacher) s.mem.push({ t: s.t, x: 'เรียนวิธี' + A.n + 'จาก' + teacher });
   }
   G.giveAdapt = giveAdapt;

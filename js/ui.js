@@ -465,9 +465,9 @@
     return h('div', { class: 'homeb' },
       h('h4', null, s.home ? G.HOME_TIER[G.homeTier(s)] + (s.leader ? ' · คุณเป็นหัวหน้า' : '') : cv ? G.CARAVAN_TIER[G.caravanTier(s)] + ' · ปีที่ ' + (cv.y + 1) + ' บนเส้นทาง' : 'ไม่มีบ้าน · ธรรมเนียมยังติดตัวกลุ่ม'),
       cv ? h('div', { class: 'tiergap' }, 'เกวียน ' + cv.carts + ' เล่ม · มุ่งหน้า' + G.PLACES[s.place].n + ' · ตั้งรกรากใหม่ได้ตอนพักทบทวน') : null,
-      s.home ? h('div', { class: 'tiergap', title: G.TIER_FX[G.homeTier(s)] }, gap ? ['ขั้นถัดไป ', h('b', null, gap.next), ' ต้องมี ' + gap.miss.join(' · ')] : 'ชุมชนอยู่ขั้นสูงสุดแล้ว') : null,
+      s.home ? h('div', { class: 'tiergap', title: G.tierFx(s, G.homeTier(s)) }, gap ? ['ขั้นถัดไป ', h('b', null, gap.next), ' ต้องมี ' + gap.miss.join(' · ')] : 'ชุมชนอยู่ขั้นสูงสุดแล้ว') : null,
       s.home ? h('input', { class: 'hname', value: s.home.name, maxlength: 40, 'aria-label': 'ชื่อบ้าน', onchange: e => { const v = e.target.value.trim(); if (v) { S.home.name = v.slice(0, 40); save(); } } }) : null,
-      b.length ? h('div', { class: 'blist' }, b.map(id => h('span', { class: 'tag', title: G.BUILDINGS[id].fx }, G.BUILDINGS[id].n))) : s.home ? h('div', { class: 'meta' }, 'ยังไม่มีสิ่งปลูกสร้าง') : null,
+      b.length ? h('div', { class: 'blist' }, b.map(id => h('span', { class: 'tag', title: G.bfx(s, id) }, G.BUILDINGS[id].n))) : s.home ? h('div', { class: 'meta' }, 'ยังไม่มีสิ่งปลูกสร้าง') : null,
       cult.length ? h('ul', { class: 'clist' }, cult.map(a => h('li', { title: G.CULTURE[a].o[s.cult[a]].fx }, h('small', null, G.CULTURE[a].n), h('b', null, G.CULTURE[a].o[s.cult[a]].n)))) : null);
   }
 
@@ -479,7 +479,7 @@
       h('ul', null, (s.pc.sk || []).map(x => h('li', { title: G.SKILLS[x].fx }, h('b', null, G.SKILLS[x].n), h('span', null, G.SKILLS[x].fx))),
         (s.pc.sk || []).length ? null : h('li', null, h('span', null, 'ยังไม่มีทักษะ'))),
       (s.pc.ad || []).length ? h('div', { class: 'skhead', style: 'margin-top:.4rem' }, h('span', null, 'การปรับตัว'), h('span', { style: 'color:var(--dim);letter-spacing:0;font-weight:400' }, String(s.pc.ad.length))) : null,
-      (s.pc.ad || []).length ? h('ul', null, s.pc.ad.map(x => { const A = G.ADAPT[x]; return h('li', { class: A.kind === 'way' ? 'way' : 'ad', title: G.ADAPT_KIND[A.kind] }, h('b', null, A.n), h('span', null, A.fx)); })) : null,
+      (s.pc.ad || []).length ? h('ul', null, s.pc.ad.map(x => { const A = G.ADAPT[x]; return h('li', { class: A.kind === 'way' ? 'way' : 'ad', title: G.ADAPT_KIND[A.kind] }, h('b', null, A.n), h('span', null, G.afx(s, x))); })) : null,
       g.length ? h('div', { class: 'grown' }, 'พัฒนาขึ้นแล้ว ' + g.length + ' ครั้ง: ' + g.map(x => x.kind === 'stat' ? G.STAT_TH[x.id] + ' +1' : x.kind === 'build' ? (G.BUILDINGS[x.id] ? G.BUILDINGS[x.id].n : x.id) : x.kind === 'adapt' ? (G.ADAPT[x.id] ? G.ADAPT[x.id].n : x.id) : G.SKILLS[x.id] ? G.SKILLS[x.id].n : x.id).join(' · ')) : null);
   }
 
