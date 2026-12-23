@@ -54,10 +54,10 @@
     { id: 'farmer', teach: ['farm', 'forage'], kin: 'rimmen', n: 'ลูกชาวนาริมแม่น้ำ', w: 7, place: 'plain', age: [7, 15], arc: [2, 8, 0, 0, 0],
       st: { VIT: 1, PER: 1 }, res: { food: 3, fuel: 2, med: 0, candle: 1, salv: 0 }, comp: ['both', 'mother', 'father', 'sibling', 'grand'], adv: ['wild', 'farm'],
       flags: ['farmer'], edge: 'รู้จักคัดแยกเมล็ดพันธุ์ และอดทนต่องานหนักได้ดี', burden: 'ภายใต้ผืนเมฆสีดำ ไม่มีพืชพรรณใดที่หว่านแล้วงอกเงย' },
-    { id: 'miner', teach: ['dark', 'fire'], kin: 'rimmen', n: 'ลูกคนงานเหมือง', w: 5, place: 'plain', tag: 'mine', age: [9, 15], arc: [1, 8, 1, 0, 0],
+    { id: 'miner', teach: ['dark', 'fire'], kin: 'rimmen', n: 'ลูกคนงานเหมือง', w: 5, place: 'handelaw', tag: 'mine', age: [9, 15], arc: [1, 8, 1, 0, 0],
       st: { STR: 1, VIT: 1 }, res: { food: 2, fuel: 3, med: 0, candle: 2, salv: 1 }, comp: ['father', 'mother', 'sibling'], adv: ['dark', 'tunnel'],
       flags: ['miner'], edge: 'คุ้นชินกับความมืดมิด และเชี่ยวชาญเส้นทางในอุโมงค์ใต้ดิน', burden: 'ปอดเสื่อมโทรมจากการสูดดมฝุ่นเหมืองมาตลอดชีวิต' },
-    { id: 'separatist', teach: ['learned', 'hide'], kin: 'rimmen', n: 'ลูกบ้านผู้แบ่งแยก', w: 3, place: 'capital', age: [9, 15], arc: [0, 2, 5, 3, 0],
+    { id: 'separatist', teach: ['learned', 'hide'], kin: 'rimmen', n: 'ลูกบ้านผู้แบ่งแยก', w: 3, place: 'capital', places: ['capital', 'stanter'], age: [9, 15], arc: [0, 2, 5, 3, 0],
       st: { INT: 1, PER: 1 }, res: { food: 2, fuel: 1, med: 1, candle: 2, salv: 1 }, comp: ['both', 'mother', 'father', 'sibling'], adv: ['learned', 'hide'],
       flags: ['separatist'], edge: 'ครอบครัวมีเส้นสายรู้จักคนในขบวนการลับของวอกส์', burden: 'กองทหารของสภาจะออกไล่ล่าบ้านของคุณตั้งแต่วันแรก' },
     { id: 'dock', teach: ['sea', 'fire'], kin: 'rimmen', n: 'ลูกท่าเรือ', w: 5, place: 'port', age: [8, 15], arc: [1, 8, 1, 0, 0],
@@ -79,10 +79,10 @@
     { id: 'lamp', teach: ['street', 'fire'], kin: 'rimmen', n: 'ลูกคนจุดตะเกียงถนน', w: 4, place: 'capital', age: [8, 15], arc: [0, 8, 2, 0, 0],
       st: { AGI: 1, PER: 1 }, res: { food: 1, fuel: 1, med: 0, candle: 3, salv: 1 }, comp: ['father', 'mother', 'sibling'], adv: ['street', 'dark'],
       flags: ['lamplighter'], edge: 'จดจำทุกตรอกซอกซอยของมหานครหลวงได้แม่นยำแม้ในความมืดสนิท', burden: 'ในบ้านมีน้ำมันตะเกียงตุนไว้มากกว่าเสบียงอาหาร' },
-    { id: 'drover', teach: ['forage', 'street'], kin: 'rimmen', n: 'ลูกพ่อค้าเกวียนเร่', w: 4, place: 'plain', age: [8, 15], arc: [1, 7, 2, 0, 0],
+    { id: 'drover', teach: ['forage', 'street'], kin: 'rimmen', n: 'ลูกพ่อค้าเกวียนเร่', w: 4, place: 'plain', places: ['plain', 'plain', 'livingspine'], age: [8, 15], arc: [1, 7, 2, 0, 0],
       st: { VIT: 1, INF: 1 }, res: { food: 2, fuel: 2, med: 0, candle: 1, salv: 2 }, comp: ['father', 'mother', 'both', 'sibling'], adv: ['wild', 'street'],
       flags: ['drover'], edge: 'รู้เส้นทางเกวียนทุกสายระหว่างเมือง และรู้แหล่งแลกเปลี่ยนข้าวของ', burden: 'เกวียนกับวัวเทียมลากคือสมบัติเพียงอย่างเดียวที่บ้านมี' },
-    { id: 'shepherd', teach: ['forage', 'hunt'], kin: 'rimmen', n: 'ลูกคนเลี้ยงแกะบนเนินเขา', w: 4, place: 'plain', age: [7, 14], arc: [1, 8, 1, 0, 0],
+    { id: 'shepherd', teach: ['forage', 'hunt'], kin: 'rimmen', n: 'ลูกคนเลี้ยงแกะบนเนินเขา', w: 4, place: 'plain', places: ['plain', 'livingspine'], age: [7, 14], arc: [1, 8, 1, 0, 0],
       st: { VIT: 1, PER: 1 }, res: { food: 2, fuel: 1, med: 0, candle: 1, salv: 0 }, comp: ['father', 'mother', 'grand', 'dog'], adv: ['wild', 'hunt'],
       flags: ['shepherd'], edge: 'ทนทานต่อความหนาวจัดและอ่านสภาพอากาศเป็นมาตั้งแต่เด็ก', burden: 'ฝูงแกะคือชีวิตทั้งหมดของบ้าน และพวกมันก็กินอาหารมหาศาล' },
     { id: 'lighthouse', teach: ['sea', 'fire'], kin: 'rimmen', n: 'ลูกคนเฝ้าประภาคาร', w: 3, place: 'port', age: [8, 15], arc: [0, 6, 3, 1, 0],
@@ -94,10 +94,10 @@
     { id: 'abandoned', teach: ['dark', 'hunt', 'calm'], kin: 'nightelf', n: 'ลูกที่ถูกทิ้งไว้หน้าวอลด์', w: 4, place: 'blackforest', age: [8, 14], arc: [0, 6, 4, 0, 0],
       st: { PER: 1 }, res: { food: 1, fuel: 0, med: 0, candle: 0, salv: 0 }, comp: ['clan', 'sibling', 'none'], adv: ['dark', 'hide', 'hunt'],
       flags: ['abandoned'], edge: 'ดวงตามองเห็นได้ชัดเจนแม้ในที่อับแสง', burden: 'คนในเผ่าตัวเองปิดประตูใส่หน้าคุณ และทุกเผ่าพันธุ์ต่างหวาดระแวงเอลฟ์' },
-    { id: 'fewhearths', teach: ['fight', 'forage', 'fire', 'calm'], kin: 'orc', n: 'ลูกเผ่าที่เหลือไม่กี่ครัว', w: 4, place: 'plain', tag: 'pakt', age: [8, 13], arc: [1, 8, 1, 0, 0],
+    { id: 'fewhearths', teach: ['fight', 'forage', 'fire', 'calm'], kin: 'orc', n: 'ลูกเผ่าที่เหลือไม่กี่ครัว', w: 4, place: 'livingspine', tag: 'pakt', age: [8, 13], arc: [1, 8, 1, 0, 0],
       st: { VIT: 1 }, res: { food: 2, fuel: 2, med: 0, candle: 0, salv: 0 }, comp: ['clan', 'mother', 'father'], adv: ['fight', 'wild'],
       flags: ['fewhearths'], edge: 'ร่างกายกำยำ แข็งแกร่ง และทรหดทนทานกว่าเผ่าอื่น', burden: 'เผ่าของคุณกำลังใกล้สูญพันธุ์ และชาวเมืองต่างมองคุณเป็นเพียงสัตว์ร้าย' },
-    { id: 'raiders', teach: ['fight', 'hunt', 'fire'], kin: 'beast', n: 'ลูกหลานฝูงปล้นในหน้าหนาวที่ไม่มีวันจบ', w: 4, place: 'blackforest', age: [7, 12], arc: [1, 9, 0, 0, 0],
+    { id: 'raiders', teach: ['fight', 'hunt', 'fire'], kin: 'beast', n: 'ลูกหลานฝูงปล้นในหน้าหนาวที่ไม่มีวันจบ', w: 4, place: 'blackforest', places: ['blackforest', 'northice'], age: [7, 12], arc: [1, 9, 0, 0, 0],
       st: { STR: 1 }, res: { food: 2, fuel: 1, med: 0, candle: 0, salv: 1 }, comp: ['clan', 'sibling'], adv: ['fight', 'hunt'],
       flags: ['raider'], edge: 'เติบโตไวและมีพละกำลังแข็งแรงมาตั้งแต่เยาว์วัย', burden: 'ทุกหมู่บ้านต่างจดจำขึ้นใจว่าฝูงของคุณคือพวกโจรปล้นชิง' }
   ];
@@ -200,20 +200,34 @@
   G.QOL_TH = { food: 'อิ่ม', warm: 'อุ่น', safe: 'ปลอดภัย', health: 'ร่างกาย', mind: 'ใจ', belong: 'มีที่ทาง' };
 
   G.PLACES = {
-    capital: { n: 'มหานครหลวง', art: 'g01_ruined_street', spawns: [
+    capital: { n: 'มหานครหลวง', kind: 'capital', art: 'g01_ruined_street', spawns: [
       { x: 192, y: 80, l: 'ย่านมั่งคั่งริมคลองหลวง' }, { x: 190, y: 82, l: 'ย่านตลาดริมท่าน้ำ' },
       { x: 195, y: 79, l: 'ย่านสำนักปราชญ์', tag: 'school' }, { x: 191, y: 77, l: 'ย่านกรมทหาร' }] },
-    port: { n: 'เมืองท่าตะวันออก', art: 'g08_dead_port', east: 1, spawns: [
+    port: { n: 'เมืองท่าตะวันออก', kind: 'port', art: 'g08_dead_port', east: 1, spawns: [
       { x: 286, y: 100, l: 'ท่าใต้ของสันนิบาตเทรฟคิธ' }, { x: 291, y: 84, l: 'ท่ากลางของสันนิบาตเทรฟคิธ' },
       { x: 283, y: 56, l: 'ท่าเหนือของสันนิบาตเทรฟคิธ' }, { x: 288, y: 70, l: 'ท่าเรือประมงของสันนิบาตเทรฟคิธ' }] },
-    plain: { n: 'ที่ราบลุ่มแม่น้ำ', art: 'g06_abandoned_village', spawns: [
+    plain: { n: 'ที่ราบลุ่มแม่น้ำ', kind: 'plain', art: 'g06_abandoned_village', spawns: [
       { x: 215, y: 98, l: 'หมู่บ้านริมแม่น้ำในเฮนดอร์น' }, { x: 232, y: 88, l: 'ทุ่งนาทางใต้ของทะเลสาบโอเรซอล', east: 1 },
-      { x: 205, y: 104, l: 'หมู่บ้านชายป่าครีเดนส์' }, { x: 130, y: 170, l: 'ทุ่งนาของพราธคาน' }, { x: 150, y: 160, l: 'โรงสีริมคลองของพราธคาน' },
+      { x: 205, y: 104, l: 'หมู่บ้านชายป่าครีเดนส์' }, { x: 130, y: 170, l: 'ทุ่งนาของพราธคาน' }, { x: 150, y: 160, l: 'โรงสีริมคลองของพราธคาน' }] },
+    sea: { n: 'ขบวนแพของนักปราชญ์', kind: 'sea', art: 'k04_frozen_sea', east: 1, spawns: [{ x: 300, y: 214, l: 'แพเหล็กกลางทะเลตะวันออกเฉียงใต้' }] },
+    blackforest: { n: 'ป่าดำ', kind: 'blackforest', art: 'g02_forest_under_veil', spawns: [
+      { x: 149, y: 27, l: 'ชายป่าดำด้านใต้' }, { x: 158, y: 34, l: 'ลำธารกลางป่าดำ' }, { x: 145, y: 22, l: 'เนินหินในป่าดำ' }, { x: 162, y: 24, l: 'ป่าดำริมฝั่งเหนือ' }] },
+    /* ถิ่นที่เพิ่ม 23 ธ.ค. ตามที่ Non สั่ง จากตารางที่อยู่ในวันเริ่ม §2.4 และสำรับถิ่น §3.5 ของร่างเตรียมงาน
+       kind คือถิ่นแม่แบบที่ใช้กติกาและอีเวนต์ร่วมกัน (เช่นสแตนเทอร์เป็นเมืองแบบมหานครหลวง) · wild คือไม่นับเป็นเมืองแม้ kind เป็นเมือง */
+    handelaw: { n: 'เชิงเขาฮันเดอลอว', kind: 'plain', art: 'mine', spawns: [
       { x: 181, y: 68, l: 'หมู่บ้านเหมืองเชิงเขาฮันเดอลอว', tag: 'mine' }, { x: 177, y: 70, l: 'ปากเหมืองเก่าในกอร์ชาง', tag: 'mine' },
-      { x: 130, y: 82, l: 'ที่ราบสูงลิฟวิงสไปน์ แดนพัคท์คาน', tag: 'pakt' }, { x: 124, y: 88, l: 'ค่ายเผ่าริมผาในพัคท์คาน', tag: 'pakt' }] },
-    sea: { n: 'ขบวนแพของนักปราชญ์', art: 'k04_frozen_sea', east: 1, spawns: [{ x: 300, y: 214, l: 'แพเหล็กกลางทะเลตะวันออกเฉียงใต้' }] },
-    blackforest: { n: 'ป่าดำ', art: 'g02_forest_under_veil', spawns: [
-      { x: 149, y: 27, l: 'ชายป่าดำด้านใต้' }, { x: 158, y: 34, l: 'ลำธารกลางป่าดำ' }, { x: 145, y: 22, l: 'เนินหินในป่าดำ' }, { x: 162, y: 24, l: 'ป่าดำริมฝั่งเหนือ' }] }
+      { x: 184, y: 64, l: 'หุบลำธารใต้แนวเขาฮันเดอลอว' }, { x: 174, y: 66, l: 'ค่ายคนงานเหมืองร้างเชิงเขา' }] },
+    livingspine: { n: 'ที่ราบสูงลิฟวิงสไปน์', kind: 'plain', art: 'stone_field', spawns: [
+      { x: 130, y: 82, l: 'ที่ราบสูงลิฟวิงสไปน์ แดนพัคท์คาน', tag: 'pakt' }, { x: 124, y: 88, l: 'ค่ายเผ่าริมผาในพัคท์คาน', tag: 'pakt' },
+      { x: 118, y: 110, l: 'ลำน้ำตามฤดูกลางดินแดนรกร้าง' }, { x: 136, y: 124, l: 'ขอบทุ่งกำมะถันในดินแดนรกร้าง' }] },
+    grandfall: { n: 'แกรนด์ฟอล', kind: 'plain', art: 'green_fog', east: 1, spawns: [
+      { x: 256, y: 112, l: 'ที่ลุ่มริมบึงของแกรนด์ฟอล' }, { x: 262, y: 124, l: 'หมู่บ้านชาวประมงริมบึงแกรนด์ฟอล' }, { x: 248, y: 132, l: 'ทุ่งต่ำตะวันออกของแกรนด์ฟอล' }] },
+    stanter: { n: 'สแตนเทอร์', kind: 'capital', art: 'library', spawns: [
+      { x: 204, y: 58, l: 'นครบนยอดเขาสแตนเทอร์' }, { x: 206, y: 62, l: 'บันไดหินไหล่เขาสแตนเทอร์' }, { x: 202, y: 60, l: 'หอสมุดของวอกส์' }] },
+    jungle: { n: 'ป่าดงดิบตะวันตกเฉียงใต้', kind: 'blackforest', art: 'forest', spawns: [
+      { x: 62, y: 188, l: 'หมู่บ้านที่ป่ากลืนไปแล้ว' }, { x: 76, y: 198, l: 'ริมแม่น้ำในป่าดงดิบ' }, { x: 88, y: 180, l: 'ชายป่าดงดิบด้านเหนือ' }] },
+    northice: { n: 'ขอบน้ำแข็งทางเหนือ', kind: 'port', wild: 1, art: 'ice_road_north', spawns: [
+      { x: 196, y: 8, l: 'ชายฝั่งเหนือที่หันหน้าไปทางฟรอเซนเบิร์ก' }, { x: 214, y: 6, l: 'ปากทางเดินน้ำแข็ง' }, { x: 230, y: 10, l: 'หมู่บ้านล่าแมวน้ำริมฝั่งเหนือ' }] },
   };
 
   G.COMP = {
@@ -241,11 +255,11 @@
     { id: 8, t: 'คุณรู้ทางเข้าอุโมงค์ของคนแคระ', pay: ['SC8', 10, 48] },
     { id: 11, t: 'คุณเกิดมาไร้อาคานา มองไม่เห็นมานาและเวท', kin: ['rimmen'], pay: ['SC11', 18, 84] },
     { id: 13, t: 'มีคนตามหาคุณ และคุณไม่รู้ว่าเขาจะช่วยหรือจะฆ่า', pay: ['SC13', 12, 54] },
-    { id: 14, t: 'คุณสัญญากับคนที่กำลังจะตายว่าจะเอากล่องไม้ใบหนึ่งไปส่งที่เมืองท่า', pay: ['G4', 8, 60] },
+    { id: 14, t: 'คุณสัญญากับคนที่กำลังจะตายว่าจะเอากล่องไม้ใบหนึ่งไปส่งที่เมืองท่า', place: ['port'], pay: ['G4', 8, 60] },
     { id: 15, t: 'คุณกลัวความมืดจนตัวสั่น ในโลกที่กำลังจะมืดตลอดไป', pay: ['SC15', 8, 40] },
     { id: 17, t: 'ครอบครัวคุณเคยกินเนื้อนักเวท', pay: ['SC17', 14, 72] },
     { id: 18, t: 'คุณได้ยินเสียงที่คนอื่นไม่ได้ยิน', pay: ['SC18', 8, 48] },
-    { id: 20, t: 'คุณมีแผนที่ไปยังท่าของเรือสำรวจลำสุดท้าย', place: ['port', 'capital'] },
+    { id: 20, t: 'คุณมีแผนที่ไปยังท่าของเรือสำรวจลำสุดท้าย', place: ['port'] },
     { id: 21, t: 'คืนก่อนวันฟ้าดับ คุณแอบเห็นพ่อหรือแม่ฝังใครบางคนไว้หลังบ้าน', need: 'parent', pay: ['SC21', 4, 30] },
     { id: 22, t: 'คุณเป็นลูกนอกสมรสของขุนนางคนหนึ่ง และซ่อนแหวนตราประจำตระกูลไว้ในรองเท้า', kin: ['rimmen'], not: ['noble'], pay: ['SC22', 18, 72] },
     { id: 23, t: 'คนแปลกหน้าคนหนึ่งช่วยชีวิตคุณไว้ในวันฟ้าดับ และคุณสัญญาว่าจะทำตามที่เขาขอหนึ่งครั้ง', pay: ['SC23', 14, 60] },
@@ -361,6 +375,8 @@
     { n: 'คนตามเสียงไม่ได้ยิน', f: s => s.flags.foundlost },
     { n: 'ผู้ไม่ถามที่มาของเนื้อ', f: s => s.flags.unasked },
     { n: 'คนเฝ้าประตู', f: s => s.flags.gatekeeper },
+    { n: 'คนที่ผิดคำสัญญา', f: s => s.flags.oathbroken && !s.flags.oathkept },
+    { n: 'ผู้รักษาคำสัญญา', f: s => s.flags.oathkept && !s.flags.oathbroken },
     { n: 'ปากสุดท้ายที่ได้กิน', f: s => s.led.fed >= 6 },
     { n: 'ผู้แบกตะเกียง', f: s => s.led.led >= 3 },
     { n: 'ผู้ฝังพ่อแม่', f: s => s.flags.buriedparent },

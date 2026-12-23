@@ -28,7 +28,7 @@
 
   /* ================================================================ A30 แสงแรกของลักซอนเนีย */
   E.push({ id: 'A30', L: 'A', at: [744, 744], title: 'แสงแรกของลักซอนเนีย', art: 'k12_first_lamp_street', v: ['mind', 'people'],
-    need: s => s.place !== 'sea',
+    need: s => G.pk(s) !== 'sea',
     text: s => {
       const w = where(s), P = [];
       const SL = G.SCENE_LIGHT;

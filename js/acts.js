@@ -19,7 +19,7 @@
     const fl = s.flags || {}, warded = G.magic && G.magic.dailyOn(s, 'ward');
     const skilled = id => comps.filter(c => (c.sk || []).includes(id)).length;
     let hide = 25 + (pop <= 2 ? 12 : 0) + (has(s, 'hide') ? 25 : 0) + 6 * Math.min(2, skilled('hide')) + (ad(s, 'hush') ? 10 : 0) + (ad(s, 'smallhearth') ? 8 : 0)
-      + (s.place === 'blackforest' ? 12 : s.place === 'capital' || s.place === 'port' ? 6 : s.place === 'plain' ? -6 : 0) - (s.caravan ? 5 : 0)
+      + (G.pk(s) === 'blackforest' ? 12 : G.town(s) ? 6 : G.pk(s) === 'plain' ? -6 : 0) - (s.caravan ? 5 : 0)
       - Math.round(7 * Math.sqrt(Math.max(0, pop - 2))) - Math.min(15, Math.round(((s.res.food || 0) + (s.res.fuel || 0) + (s.res.candle || 0)) / 5))
       - (s.home ? 8 + 4 * T : 0) - 4 * Math.max(0, s.noto || 0)
       - (fl.marked ? 15 : 0) - (fl.huntedbykin ? 20 : 0) - (fl.traderenemy ? 10 : 0) - (cu(s, 'smiler', 'exile') ? 10 : 0);
@@ -36,7 +36,7 @@
   // ความปลอดภัยต่ำ ถูกบุกบ่อย: ปลอดภัย 0 บ่อยกว่าค่ากลาง 1.6 เท่า ปลอดภัย 95 เหลือราวหนึ่งในหก
   const risk = v => 1.6 - 1.45 * v / 100;
   A.base = function (s) {
-    if (s.place === 'sea') return 0;
+    if (G.pk(s) === 'sea') return 0;
     const a = G.act3(s.t);
     return a === 1 ? .07 : a === 2 ? .21 : human(s) ? (s.t >= 624 ? .48 : .36) : .18;
   };
@@ -126,7 +126,7 @@
   /* ภัยใหม่ (23 ธ.ค.): มอนสเตอร์ โจร และฝูงปล้นของเผ่าอื่น
      มอนสเตอร์ตามที่อยู่ในไฟล์สัตว์ พืชพรรณ และจุลชีวินแห่งคีรันนา: หมาป่าโลกันต์ไม่อยู่เป็นที่ และบุกค่ายเพื่อขโมยอาหาร
      หมาป่าสนธยาเป็นนักล่าบนสุดของป่าสน · ริปเปอร์ไร้ตาล่าด้วยเสียงในซากปรักหักพัง ค่ายที่พูดเบาเสมอมันจึงหาไม่เจอ */
-  const beast = s => s.place === 'blackforest' ? 'twilight' : (s.place === 'capital' || s.place === 'port') && !H().ad(s, 'hush') ? 'ripper' : 'dire';
+  const beast = s => G.pk(s) === 'blackforest' ? 'twilight' : G.town(s) && !H().ad(s, 'hush') ? 'ripper' : 'dire';
   const BEAST_N = { twilight: 'หมาป่าสนธยา', dire: 'หมาป่าโลกันต์' };
   const MON = { w: 3, go: (s, res, { ri }) => {
     const b = beast(s);
@@ -169,7 +169,7 @@
 
   // องก์ 3: มนุษย์ที่ออกหาของต้องหลบคนล่า นิคมที่มีเวรยามคุ้มกันแน่นหนาช่วยได้
   A.huntForage = function (s) {
-    if (s.place === 'sea' || G.act3(s.t) < 3 || !human(s)) return false;
+    if (G.pk(s) === 'sea' || G.act3(s.t) < 3 || !human(s)) return false;
     const sf = G.safety(s); if (sf.v >= 60) return false; // ค่ายที่ปลอดภัยพอ ออกไปหาของได้โดยไม่ต้องรีบกลับ
     return H().R(s) < (s.t >= 624 ? .6 : .45) * (1 - sf.hide / 150);
   };

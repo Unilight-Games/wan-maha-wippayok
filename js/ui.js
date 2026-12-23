@@ -372,7 +372,7 @@
   }
   // คู่ครองและลูก: ผู้เล่นเลือกเองว่าจะมองหาคู่ไหม และเมื่อมีคู่แล้วจะมีลูกไหม
   function famBlock(s) {
-    if (s.place === 'sea') return null;
+    if (G.pk(s) === 'sea') return null;
     if (s.pc.age < 18) return h('div', { class: 'focus fam' }, h('label', tip('fam'), icon('u_family'), 'คู่ครอง'), h('small', null, 'อายุ 18 ปีขึ้นไปจึงเลือกเรื่องคู่ครองได้'));
     const P = G.partner(s), M = !P && s.court && s.npc && s.npc[s.court];
     const keys = P ? ['wait', 'child'] : ['none', 'seek'];
@@ -554,7 +554,7 @@
   }
   // ย่อหน้าของเรื่องเป็น <p> ทีละย่อหน้า ช่องว่างระหว่างย่อหน้าจึงปรับตามขนาดจอได้ (23 ธ.ค.)
   const paras = t => String(t == null ? '' : t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => h('p', null, x));
-  function setArt(a) { const img = $('art'); const src = 'assets/scenes/' + a + '.png'; if (img.getAttribute('src') !== src) img.src = src; }
+  function setArt(a) { a = G.artFor(S, a); const img = $('art'); const src = 'assets/scenes/' + a + '.png'; if (img.getAttribute('src') !== src) img.src = src; }
 
   function pick(i, m) {
     const r = G.choose(S, i, m); if (!r) return;
@@ -629,7 +629,7 @@
     box.textContent = '';
     const L = s.led;
     const heirs = e.heirs.map(x => h('button', { class: 'btn', onclick: () => { G.continueAs(S, x.i); S.recorded = 0; save(); show('play'); render(); } }, 'เดินต่อเป็น' + G.tagName(x.rel, x.name) + ' อายุ ' + x.age));
-    box.append(h('div', { class: 'frame blood' }, h('div', { class: 'inner scene' }, h('img', { class: 'px', src: 'assets/scenes/' + e.art + '.png', alt: '' }))),
+    box.append(h('div', { class: 'frame blood' }, h('div', { class: 'inner scene' }, h('img', { class: 'px', src: 'assets/scenes/' + G.artFor(S, e.art) + '.png', alt: '' }))),
       h('div', { class: 'frame' }, h('div', { class: 'inner fade', style: 'padding:1.1rem 1.4rem' },
         h('div', { class: 'kicker', style: 'font-family:var(--ui);color:var(--gold);letter-spacing:.12em;font-size:.82rem' }, e.kind === 'fate' ? 'ชะตา' : 'จุดจบ'),
         h('h2', null, s.pc.name),
@@ -731,7 +731,7 @@
   function cinema() {
     const s = S, e = s.end;
     cin = { s, stage: -1, timer: null, raf: null, fast: false, adv: null };
-    $('cbg').src = 'assets/scenes/' + (e.id === 'unity' ? 'k12_first_lamp_street' : e.art) + '.png';
+    $('cbg').src = 'assets/scenes/' + G.artFor(S, e.id === 'unity' ? 'lamp_street' : e.art) + '.png';
     show('cinema'); $('cinema').classList.remove('lit', 'dim');
     setTimeout(() => $('cinema').classList.add('lit'), 80);
     cinStage(0);
@@ -758,7 +758,7 @@
 
   function cinCard() {
     const s = cin.s, e = s.end;
-    snd(e.id === 'unity' ? 'k12_first_lamp_street' : e.art, 'elegy'); sfx('bell');
+    snd(G.artFor(S, e.id === 'unity' ? 'lamp_street' : e.art), 'elegy'); sfx('bell');
     const el = fadeIn(h('div', { class: 'cin-card cin-fade' }, h('div', { class: 'k' }, 'ปีที่ ' + e.y + ' หลังวันฟ้าดับ'),
       h('div', { class: 't' }, e.id === 'unity' ? 'คืนแสงแรกของลักซอนเนีย' : s.pc.name), e.id === 'unity' ? null : h('div', { style: 'color:#a39a88;margin-top:.4rem' }, e.t)));
     const go = () => fadeOut(el, () => cinStage(1));
@@ -860,12 +860,14 @@
   const SN = window.SND || { scene() { }, mood() { }, sfx() { }, cue() { }, set() { }, vol: {} };
   function snd(art, mood) { if (art) SN.scene(art); if (mood) SN.mood(mood); }
   function sfx(n) { SN.sfx(n); }
-  const DREAD_ART = ['k03_the_smiler'], WAR_ART = ['k05_black_fire_gate', 'k06_separatist_fortress', 'k10_explosions_scattering'];
-  const HOPE_ART = ['k08_first_light', 'x_valley_soft_light', 'x_forest_soft_light', 'k12_first_lamp_street'], WARM_ART = ['k11_stew_in_the_valley', 'k09_ranger_settlement', 'k07_flute_square'];
+  // ภาพชุดใหม่ (23 ธ.ค.): เทียบด้วยชื่อฉาก ตัดคำนำหน้า n_ กับท้าย _d/_l ออก
+  const DREAD_ART = ['smiler', 'smiler_house', 'black_gate'], WAR_ART = ['fortress', 'explosions', 'army', 'battlefield', 'burning_city', 'warlord_raid', 'mad_mage', 'hunters_torches'];
+  const HOPE_ART = ['first_light', 'light_valley', 'lamp_street'], WARM_ART = ['stew_valley', 'ranger_camp', 'flute_square', 'hearth_home', 'hearth_b', 'hearth_c', 'ritual_fire', 'town_lamps'];
+  const artBase = a => String(G.artFor(S, a) || '').replace(/^n_/, '').replace(/_[dl]$/, '');
   // อารมณ์ของดนตรีในแต่ละอีเวนต์: ดูจากรหัส ป้ายของเรื่อง ภาพฉาก และยุค
   function moodFor(v) {
-    const e = G.event(v.id, S) || {}, vb = e.v || [], id = v.id, art = v.art;
-    if (S.place === 'sea') return 'sea';
+    const e = G.event(v.id, S) || {}, vb = e.v || [], id = v.id, art = artBase(v.art);
+    if (G.pk(S) === 'sea') return 'sea';
     if (/^SM/.test(id) || DREAD_ART.includes(art) || vb.includes('fear') || vb.includes('dark') || vb.includes('sick')) return 'dread';
     if (id === 'A30' || vb.includes('hope') || vb.includes('light') || HOPE_ART.includes(art)) return 'hope';
     if (vb.includes('fight') || vb.includes('army') || vb.includes('beast') || WAR_ART.includes(art)) return 'tension';
@@ -1003,7 +1005,7 @@
 
   if (PREVIEW) {
     S = G.newLife((Math.random() * 4294967296) >>> 0, META, {}); G.begin(S);
-    S.t = 744; S.act = G.actAt(744); S.act3 = 3; S.flags.followers = 1; if (S.place === 'sea') S.place = 'capital';
+    S.t = 744; S.act = G.actAt(744); S.act3 = 3; S.flags.followers = 1; if (G.pk(S) === 'sea') S.place = 'capital';
     S.sched = []; S.cur = 'A30'; S.phase = 'event'; S.fromSched = true;
     S.heirIntro = 'โหมดดูฉาก: นี่คือฉากคืนแสงแรกในลักซอนเนียจากแท็บบทฉากแสงแรก ตัวละครสุ่มใหม่ทุกครั้งที่เปิดลิงก์ และโหมดนี้ไม่บันทึกอะไรลงเครื่อง';
     show('play'); render();

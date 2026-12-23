@@ -69,7 +69,7 @@
         let p = s.act <= 4 ? .014 : .007;
         if (G.cu(s, 'smiler', 'kin')) p *= .7;
         if (late) p *= .3;
-        if (s.place === 'sea') p *= .5;
+        if (G.pk(s) === 'sea') p *= .5;
         if (R(s) < p) { c.inf = 1; c.infT = s.t; }
       } else if (c.inf < 3 && s.t - (c.infT || 0) >= 12) { c.inf += 1; c.infT = s.t; c.noticed = false; }
     }
@@ -242,7 +242,7 @@
 
   /* ================================================================ จังหวะของระบบ */
   S.beat = function (s) {
-    if (s.place === 'sea' || s.t < 12) return null;
+    if (G.pk(s) === 'sea' || s.t < 12) return null;
     S.ensure(s);
     const ok = e => e && h().eligible(s, e);
     const ev = id => G.EVENTS.find(e => e.id === id);

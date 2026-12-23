@@ -11,7 +11,7 @@
   const at = s => s.home ? s.home.name : 'ที่พักของคุณ';
   const land = s => s.t >= 408 ? 'x_valley_veil' : 'g05_snowfield_wind';
   const wood = s => s.t >= 408 ? 'x_forest_veil' : 'g02_forest_under_veil';
-  const ev = o => E.push(Object.assign({ L: 'J', rep: 48 }, o, { need: s => G.act3(s.t) === 3 && s.place !== 'sea' && (!o.need || o.need(s)) }));
+  const ev = o => E.push(Object.assign({ L: 'J', rep: 48 }, o, { need: s => G.act3(s.t) === 3 && G.pk(s) !== 'sea' && (!o.need || o.need(s)) }));
 
   /* ---------------------------------------------------------------- J1 คนบนเนิน */
   ev({ id: 'J1', w: 1.2, title: 'คนบนเนิน', art: land, v: ['fear', 'hide'],

@@ -9,7 +9,7 @@
   // ไม่เกินสามร่องรอยต่อชีวิต และห่างกันอย่างน้อยห้าปี ให้แต่ละครั้งยังมีน้ำหนัก
   const room = s => (s.traceN || 0) < 3 && s.t - (s.lastTraceT == null ? -999 : s.lastTraceT) >= 60;
   const P = (kind, o) => E.push(Object.assign({ L: 'P', id: 'P_' + kind, w: .9, v: ['past'], pre: 'trace:' + kind,
-    need: s => s.t >= 12 && s.place !== 'sea' && room(s) && tr(s, kind) && (!o.when || o.when(s)) }, o));
+    need: s => s.t >= 12 && G.pk(s) !== 'sea' && room(s) && tr(s, kind) && (!o.when || o.when(s)) }, o));
 
   P('ruin', { title: 'บ้านที่เคยมีชื่อ', art: 'g06_abandoned_village',
     text: 'คุณเดินผ่านซากหมู่บ้านเล็ก ๆ ที่เหลือแค่ผนังกับเสา บนเสาประตูทางเข้ามีชื่อสลักไว้ลึกจนหิมะยังลบไม่ออก\n\n{lhome}\n\nข้างล่างชื่อบ้านมีชื่อคนสลักไว้อีกหลายสิบชื่อ ชื่อที่อยู่ตรงกลางคือ{lname} คนเผ่า{lkin} ที่นี่เคยมีคนอยู่ เคยมีไฟ เคยมีเด็กวิ่งเล่น แล้ววันหนึ่งก็ไม่มีอีกต่อไป',

@@ -252,7 +252,7 @@
   function stopCrowd(sec) { if (!crowd) return; const c = crowd; crowd = null; c.g.gain.setTargetAtTime(0.0001, now(), (sec || 2) / 3); setTimeout(() => { clearInterval(c.timer); c.nodes.forEach(n => { try { n.stop(); } catch (e) { } }); }, (sec || 2) * 1000 + 1500); }
 
   /* ---------------------------------------------------------------- ทางเข้าจากหน้าจอ */
-  function apply() { if (!ctx) return; if (wantScene !== curScene) { curScene = wantScene; startAmb(SC_OF[wantScene] || null); } if (wantMood !== curMood) startMood(wantMood); }
+  function apply() { if (!ctx) return; if (wantScene !== curScene) { curScene = wantScene; startAmb(SC_OF[wantScene] || (G.artAmb && G.artAmb(wantScene)) || (G.artAmb && G.artFor && G.artAmb(G.artFor(null, wantScene))) || null); } if (wantMood !== curMood) startMood(wantMood); }
   SND.unlock = () => {
     try { if (!ctx) build(); if (ctx.state === 'suspended') ctx.resume(); apply(); } catch (e) { }
   };

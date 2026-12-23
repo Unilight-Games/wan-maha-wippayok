@@ -131,7 +131,7 @@
     if (c.grain > gcap) { const rot = Math.ceil((c.grain - gcap) * (c.role === 'keeper' ? .25 : .5)); c.grain -= rot; if (rot >= 2) res.notes.push('ข้าวในยุ้งของนิคมล้นจนเน่าไป ' + rot + ' ส่วน'); }
     // ฟืน
     let wrate = .17 * ({ balance: 1, fields: .8, wood: 1.35, guard: .9 })[c.labor];
-    const dep = s.place === 'blackforest' || G.hasAd(s, 'coal') || G.hasAd(s, 'peat') ? 0 : Math.min(3, Math.floor((s.t - (s.home.founded || s.t)) / 72));
+    const dep = G.pk(s) === 'blackforest' || G.hasAd(s, 'coal') || G.hasAd(s, 'peat') ? 0 : Math.min(3, Math.floor((s.t - (s.home.founded || s.t)) / 72));
     wrate *= 1 - .1 * dep;
     const hprod = Math.max(0, Math.round(P * wrate * (.8 + .1 * (d6(s) - 1)) + (G.hasAd(s, 'coal') ? 2 : 0) + (c.role === 'guard' ? 0 : 0)));
     const hneed = C.heatNeed(s);

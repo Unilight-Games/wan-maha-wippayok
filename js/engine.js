@@ -115,7 +115,7 @@
   /* รอดจากหิว หนาว และมืดในปีนั้นมาได้อย่างไร: เลือกตามสิ่งที่มีอยู่จริง และคงที่ตลอดปีเพื่อให้บันทึกซ้ำรวมเป็นบรรทัดเดียว */
   G.endure = (s, kind) => {
     const c = G.compsAlive(s).find(x => x.age >= 6), n = c ? G.callName(c) : '', pet = s.pet && s.pet.alive ? G.petName(s.pet) : '';
-    const y = Math.floor(s.t / 12), sea = s.place === 'sea';
+    const y = Math.floor(s.t / 12), sea = G.pk(s) === 'sea';
     const pool = kind === 'starve' ? [
       c ? 'คุณกับ' + n + 'แบ่งอาหารคำสุดท้ายกันคนละครึ่ง แล้วต้มเปลือกต้นสนกับหนังรองเท้าเก่ากินประทังจนพ้นช่วงนั้น' : 'คุณต้มเปลือกต้นสนกับหนังรองเท้าเก่ากินประทังจนพ้นช่วงนั้น',
       sea ? 'คุณแทะสาหร่ายที่ติดอวนกับเกล็ดปลาที่ตากไว้ จนเรือผ่านช่วงที่ปลาไม่เข้าอวนไปได้' : 'คุณขุดรากหญ้าใต้หิมะมาต้มจนเปื่อย มันขมและไม่อิ่ม ถึงอย่างนั้นก็พอให้คุณตื่นขึ้นมาอีกวัน',
@@ -186,7 +186,7 @@
     pc.sk = [...new Set(cd.adv.map(a => G.TAG_SKILL[a]).filter(Boolean))];
     s.lessons = 0; s.use = {}; s.downs = G.DOWNTIMES.slice(); s.grown = [];
     s.home = null; s.cult = {}; s.leader = false; s.qh = []; s.homes = 0;
-    s.place = cd.place;
+    s.place = cd.places ? pick(s, cd.places) : cd.place; // การ์ดที่เกิดได้หลายถิ่น (23 ธ.ค.)
     const sp = G.PLACES[s.place].spawns.filter(p => cd.tag ? p.tag === cd.tag : !p.tag);
     const spot = pick(s, sp); s.spawnL = spot.l; s.spawnX = spot.x; s.spawnY = spot.y; s.startPlace = G.PLACES[s.place].n;
     // คนข้างกาย
@@ -208,7 +208,8 @@
     if (sec.id === 15) s.flags.feardark = 1;
     if (sec.id === 17) pc.arc = Math.min(4, pc.arc + 1);
     if (sec.id === 18) pc.st.PER += 1;
-    if (sec.id === 1) { const p = G.parentComp(s); p.fever = 1; }
+    // ปม 1 (23 ธ.ค. Non สั่งให้แก้): ไข้ของพ่อหรือแม่เดินจริง คนนั้นขึ้นเป็นคนข้างกายคนแรก และเหตุการณ์ "คนข้างเตียงติดโรค" ถูกนัดให้มาถึงภายในปีแรก
+    if (sec.id === 1) { const p = G.parentComp(s); p.fever = 1; s.comps.splice(s.comps.indexOf(p), 1); s.comps.unshift(p); s.sched.push({ id: 'B1', t: 2 + ri(s, 8), sp: 1 }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); }
     pc.hpMax = Math.max(4, 8 + pc.st.VIT + (pc.st.STR > 0 ? 1 : 0) + (pc.age <= 10 ? -2 : 0));
     pc.hp = pc.hpMax;
     pc.sanMax = Math.max(3, 5 + pc.st.INF); pc.san = pc.sanMax;
@@ -295,7 +296,7 @@
   G.famOk = (s, e) => {
     if (e.sex && e.sex !== s.pc.sex) return false;
     if (e.kin && !G.kinsOf(s).some(k => e.kin.includes(k))) return false;
-    if (s.pc.age < 18 || s.place === 'sea') return false;
+    if (s.pc.age < 18 || G.pk(s) === 'sea') return false;
     const P = G.partner(s), M = s.court && s.npc && s.npc[s.court];
     switch (e.fam) {
       case 'meet': return !P && !s.court && (!e.mateKin || !G.kinsOf(s).includes(e.mateKin));
@@ -309,7 +310,7 @@
     return true;
   };
   function famBeat(s) {
-    if (s.pc.age < 18 || s.place === 'sea' || s.t < 12) return null;
+    if (s.pc.age < 18 || G.pk(s) === 'sea' || s.t < 12) return null;
     const P = G.partner(s); let stage = null, p = 0;
     if (!P && s.court) { stage = (s.courtN || 0) >= 2 ? ['wed', 'court'] : ['court']; p = .7; }
     else if (!P && s.fam === 'seek') { stage = ['meet']; p = .45; }
@@ -328,7 +329,7 @@
   for (const e of G.EVENTS) if (e.fam === 'child' && e.kin) e.rep = e.kin.includes('orc') ? 36 : e.kin.includes('beast') ? 12 : e.rep;
   G.famW = (s, e) => (e.cross ? .25 : 1) * ({ meet: s.fam === 'seek' ? 4 : .3, court: s.fam === 'seek' ? 3 : 1.6, wed: 3, child: 3.5, life: 1.1, kid: 1.3 }[e.fam] || 1);
   G.BEATS0 = ['A2', 'A3', 'A4', 'A5', 'A6', 'A7'];
-  G.opFits = (s, e) => { const o = e.op; try { return (!o.kin || G.kinsOf(s).some(k => o.kin.includes(k))) && (!o.cards || o.cards.includes(s.pc.card)) && (!o.pl || o.pl.includes(s.place)) && (!o.need || !!o.need(s)); } catch (err) { return false; } };
+  G.opFits = (s, e) => { const o = e.op; try { return (!o.kin || G.kinsOf(s).some(k => o.kin.includes(k))) && (!o.cards || o.cards.includes(s.pc.card)) && (!o.pl || o.pl.includes(G.pk(s))) && (!o.need || !!o.need(s)); } catch (err) { return false; } };
   G.pickOpening = function (s, meta) {
     const ops = (meta && meta.ops) || [], rec = (meta && meta.recent) || [];
     const pool = G.EVENTS.filter(e => e.op && G.opFits(s, e));
@@ -391,14 +392,14 @@
     if (e.L === 'A' || e.L === 'K' || e.L === 'Z' || e.L === 'O') return false;
     if (e.fam && !G.famOk(s, e)) return false;
     if (e.rep) { if (s.usedAt && s.usedAt[e.id] != null && s.t - s.usedAt[e.id] < e.rep) return false; } else if (s.used[e.id]) return false;
-    if (s.place === 'sea' ? !(e.pl && e.pl.includes('sea')) : (e.pl && e.pl.includes('sea') && e.pl.length === 1)) return false;
+    if (G.pk(s) === 'sea' ? !(e.pl && e.pl.includes('sea')) : (e.pl && e.pl.includes('sea') && e.pl.length === 1)) return false;
     if (e.home && !s.home) return false;
     if (e.car && !s.caravan) return false;
     if (e.nocar && s.caravan) return false;
     if (e.leader && !s.leader) return false;
     if (e.a && !e.a.includes(s.act)) return false;
     if (!e.a && e.L === 'C' && s.act >= 4) return false;
-    if (e.pl && !e.pl.includes(s.place)) return false;
+    if (e.pl && !G.plOk(e, s)) return false;
     if (e.kin && !G.kinsOf(s).some(k => e.kin.includes(k))) return false;
     try { if (e.need && !e.need(s)) return false; } catch (err) { return false; }
     return true;
@@ -414,8 +415,8 @@
     for (const k of e.gives || []) o.add(k);
     return (e._gives = o);
   }
-  G.QUIET = G.QUIET_ERA || { id: 'Q', L: 'Q', title: 'หลายสัปดาห์ที่เงียบงัน', art: s => s.place === 'sea' ? 'k04_frozen_sea' : s.act === 1 ? 'g01_ruined_street' : 'g04_snow_camp', v: [],
-    text: s => s.place === 'sea'
+  G.QUIET = G.QUIET_ERA || { id: 'Q', L: 'Q', title: 'หลายสัปดาห์ที่เงียบงัน', art: s => G.pk(s) === 'sea' ? 'k04_frozen_sea' : s.act === 1 ? 'g01_ruined_street' : 'g04_snow_camp', v: [],
+    text: s => G.pk(s) === 'sea'
       ? 'ปีบนแพผ่านไปเหมือนคลื่นที่ไม่มีวันหยุด ปลา โซ่ หมอก และเสียงคนเรียกชื่อกันในความมืด ไม่มีอะไรเกิดขึ้น ซึ่งบนทะเลนับเป็นโชค'
       : 'หลายสัปดาห์ผ่านไปในความมืดโดยไม่มีอะไรเกิดขึ้น ซึ่งในยุคนี้นับเป็นโชค ' + (s.group.size ? 'คนในกลุ่มนั่งรอบกองไฟ' : 'คุณนั่งอยู่ข้างกองไฟ') + ' และหิมะยังตก',
     ch: [
@@ -430,15 +431,15 @@
     while (s.sched.length && s.sched[0].t <= s.t) {
       const it = s.sched.shift(), e = G.event(it.id, s);
       if (!e) continue;
-      if (s.place === 'sea' && e.L === 'A' && e.id !== 'A10') continue;
+      if (G.pk(s) === 'sea' && e.L === 'A' && e.id !== 'A10') continue;
       // เหตุการณ์ของปมลับที่ยังเกิดไม่ได้ (อยู่บนแพ หรือเงื่อนไขยังไม่ครบ) เลื่อนออกไปทีละปี ไม่ทิ้งไป
       const later = () => { if (it.sp && (it.n || 0) < 10) { s.sched.push({ id: it.id, t: s.t + 12, sp: 1, n: (it.n || 0) + 1 }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); } };
-      if (s.place === 'sea' && e.L !== 'A' && e.id[0] !== 'W') { later(); continue; } // เรื่องบนฝั่งที่ค้างอยู่ไม่ตามขึ้นแพ
+      if (G.pk(s) === 'sea' && e.L !== 'A' && e.id[0] !== 'W') { later(); continue; } // เรื่องบนฝั่งที่ค้างอยู่ไม่ตามขึ้นแพ
       if (e.L === 'A' && s.news && s.news[e.id]) { s.used[e.id] = 1; s.lessons += 1; if (G.NEWS[e.id]) s.newsq = (s.newsq || []).concat(G.fmt(s, val(s, G.NEWS[e.id]))); continue; }
       if (e.L === 'A' && e.need) { let ok = true; try { ok = !!e.need(s); } catch (err) { ok = false; } if (!ok) continue; }
       if (e.L !== 'A') {
         if (s.used[e.id]) continue;
-        if (e.pl && !e.pl.includes(s.place)) { later(); continue; }
+        if (e.pl && !G.plOk(e, s)) { later(); continue; }
         let okNeed = true; try { okNeed = !e.need || !!e.need(s); } catch (err) { okNeed = false; }
         if (!okNeed) { later(); continue; }
       }
@@ -455,7 +456,7 @@
       if (G.homeTier(s) >= 3) s.lessons += 1;
       if (offers(s).some(o => s.lessons >= o.cost)) { s.cur = 'Y'; s.phase = 'event'; return; }
     }
-    if (s.t >= G.horizon(s)) { endWith(s, { fate: s.place === 'sea' ? 'celestia' : 'unity' }); return; }
+    if (s.t >= G.horizon(s)) { endWith(s, { fate: G.pk(s) === 'sea' ? 'celestia' : 'unity' }); return; }
     // จังหวะของเรื่องคู่ครอง: เมื่อผู้เล่นเลือกมองหาคู่ กำลังคบหา หรืออยากมีลูก เรื่องนั้นมาถึงทุกปีหรือปีเว้นปี ไม่ต้องรอสุ่มจากกองใหญ่
     const sb = G.sys && G.sys.beat ? G.sys.beat(s) : null; if (sb) { s.cur = sb.id; s.phase = 'event'; return; }
     const fb = famBeat(s); if (fb) { s.cur = fb.id; s.phase = 'event'; return; }
@@ -487,7 +488,7 @@
   // แรงกดของยุค: องก์หลังผลิตได้มากขึ้น ของที่เสียไปจากเรื่องร้ายและบาดแผลจึงหนักขึ้นตาม
   G.press = s => { const a = G.act3(s.t); return a === 1 ? 1 : a === 2 ? 1.25 : (s.t >= 624 && G.isKin(s, 'rimmen') ? 1.6 : 1.45); };
   G.ACT_N = { 1: 'วันที่ฟ้าดับ', 2: 'หน้าหนาวสี่ปี', 3: 'สงครามแห่งความอดอยาก', 4: 'ยุคมืด', 5: 'ศาสดาสีชาด', 6: 'จันทรศักราช' };
-  G.horizon = s => s.place === 'sea' ? 12 * 37 : 12 * (s.endY || 75) + 12;
+  G.horizon = s => G.pk(s) === 'sea' ? 12 * 37 : 12 * (s.endY || 75) + 12;
   G.ENDS = ['Z1', 'Z2', 'Z3', 'Z4'];
   /* จุดจบจริงของเกม (22 ธ.ค. ตามที่ Non สั่ง): เกมจบคืนที่เนเมสไซอาร์รวมมนุษย์เป็นปึกแผ่น คือคืนเริ่มนับจันทรศักราชปีที่หนึ่ง (ปีที่ 62 หลังวันฟ้าดับ)
      เรื่องจบของยุค Z1 ถึง Z4 ที่เคยสุ่มปีที่ 70 ถึง 80 เลิกใช้ */
@@ -509,8 +510,8 @@
     const teachers = {};
     for (const c of G.compsAlive(s)) for (const x of c.sk || []) if (!teachers[x]) teachers[x] = c;
     const card = G.CARDS.find(x => x.id === s.pc.card);
-    const cand = [...new Set(Object.keys(teachers).concat(G.PLACE_SKILL[s.place] || ['sea', 'learned'], card ? card.teach : []))].filter(id => G.SKILLS[id] && !has(s, id));
-    if (!s.home && !s.caravan && s.place !== 'sea' && s.t >= 3) out.push({ kind: 'found', id: 'home', cost: 0 });
+    const cand = [...new Set(Object.keys(teachers).concat(G.PLACE_SKILL[s.place] || G.PLACE_SKILL[G.pk(s)] || ['sea', 'learned'], card ? card.teach : []))].filter(id => G.SKILLS[id] && !has(s, id));
+    if (!s.home && !s.caravan && G.pk(s) !== 'sea' && s.t >= 3) out.push({ kind: 'found', id: 'home', cost: 0 });
     // คาราวาน: ตั้งรกรากใหม่ หรือเปลี่ยนทาง
     if (s.caravan) {
       if (s.t - s.caravan.since >= 6) out.push({ kind: 'settle', id: s.place, cost: 0 });
@@ -518,19 +519,19 @@
       if (alt.length) out.push({ kind: 'route', id: alt[Math.floor(s.t / 12) % alt.length], cost: 0 });
     }
     // ย้ายทั้งชุมชน
-    if (s.home && !s.col && s.place !== 'sea' && (s.leader || s.group.size >= 2)) {
+    if (s.home && !s.col && G.pk(s) !== 'sea' && (s.leader || s.group.size >= 2)) {
       const carts = Math.min(3, 1 + Math.floor(Object.keys(s.home.b).length / 3)), alt = G.ROUTES[s.place] || [];
       if (alt.length) out.push({ kind: 'caravan', id: alt[Math.floor(s.t / 12) % alt.length], carts, cost: 0 });
       out.push({ kind: 'caravan', id: 'here', carts, cost: 0 });
     }
     // แลกของ: ต้องมีคนให้แลก
     // แลกได้ครั้งเดียวต่อการพัก และนับเป็นหนึ่งในสามอย่าง (23 ธ.ค. Non แจ้งว่าแลกบ่อยไปและกดซ้ำได้)
-    if (!s.yTrades && s.place !== 'sea' && (G.homeTier(s) >= 1 || s.caravan || s.place === 'capital' || s.place === 'port' || s.group.size >= 4)) for (const tr of tradeOffers(s)) out.push(tr);
+    if (!s.yTrades && G.pk(s) !== 'sea' && (G.homeTier(s) >= 1 || s.caravan || G.town(s) || s.group.size >= 4)) for (const tr of tradeOffers(s)) out.push(tr);
     if (s.home) {
       let b = 0;
       for (const id of Object.keys(G.BUILDINGS)) {
         const B = G.BUILDINGS[id];
-        if (s.home.b[id] || (B.land && s.place === 'sea')) continue;
+        if (s.home.b[id] || (B.land && G.pk(s) === 'sea')) continue;
         let okNeed = true; try { okNeed = !B.need || B.need(s); } catch (e) { okNeed = false; }
         if (!okNeed || !canPay(s, B.cost)) continue;
         out.push({ kind: 'build', id, cost: 0, rcost: B.cost }); if (++b >= 2) break;
@@ -675,7 +676,7 @@
       return out;
     }).filter(x => !(x.locked && (e.ch[x.i].hide || (e.ch[x.i].spell && !(s.mag && s.mag.sp.length))))); // ทางร่ายเวทซ่อนไว้สำหรับคนที่ไม่รู้เวทเลย // ทางเลือกที่ซ่อนเมื่อยังใช้ไม่ได้ (ไม่รบกวนผู้เล่นที่ไม่มีทางได้ใช้)
     let tx; try { tx = val(s, e.text); } catch (err) { tx = e.title; }
-    return { id: e.id, title: G.fmt(s, val(s, e.title)), text: G.fmt(s, tx), art: val(s, e.art) || G.PLACES[s.place].art, choices, from: s.chainFrom || null, chain: e.L === 'K' || e.L === 'O', news: s.newsq && s.newsq.length ? s.newsq.slice() : null };
+    return { id: e.id, title: G.fmt(s, val(s, e.title)), text: G.fmt(s, tx), art: G.artFor(s, (G.ART_MAP && G.ART_MAP[e.id]) || val(s, e.art) || G.PLACES[s.place].art), choices, from: s.chainFrom || null, chain: e.L === 'K' || e.L === 'O', news: s.newsq && s.newsq.length ? s.newsq.slice() : null };
   };
 
   /* ---------------------------------------------------------------- ผลของการเลือก */
@@ -758,7 +759,7 @@
     s._ev = 0; s._evRes = null;
     // เวลา
     if (!s.pendingEnd) {
-      const dt = e.dt != null ? e.dt : s.place === 'sea' ? (s.t - s.seaFrom < 24 ? 6 : 12) : s.t < 12 ? 1 : s.fromSched ? 0 : 12;
+      const dt = e.dt != null ? e.dt : G.pk(s) === 'sea' ? (s.t - s.seaFrom < 24 ? 6 : 12) : s.t < 12 ? 1 : s.fromSched ? 0 : 12;
       passTime(s, dt, res);
     }
     // บอกผู้เล่นเมื่อสภาพเปลี่ยนขั้น
@@ -864,7 +865,7 @@
   }
   function expose(s, res) {
     if (s.pc.fever) return;
-    const th = G.FEVER_EXPOSE[s.pc.arc] - (has(s, 'mana') ? 1 : 0) - (cu(s, 'smiler', 'kin') ? 1 : 0);
+    const th = G.FEVER_EXPOSE[s.pc.arc] - (has(s, 'mana') ? 1 : 0) - (cu(s, 'smiler', 'kin') ? 1 : 0) - (s.flags.smellfever ? 1 : 0); // ปม 28 ได้กลิ่นไข้ก่อนเข้าใกล้
     if (d6(s) + d6(s) <= th) feverUp(s, res);
   }
   G.primaryFever = function (s, res) {
@@ -887,9 +888,8 @@
     if (how !== 'left' && how !== 'locked') onDeath(s, res);
   }
   function moveTo(s, where) {
-    const opts = { capital: ['plain'], port: ['plain'], plain: ['capital', 'blackforest', 'port'], blackforest: ['plain'] };
-    const dest = where === 'away' ? pick(s, opts[s.place]) : where;
-    if (dest === s.place || s.place === 'sea' || !dest) return;
+    const dest = where === 'away' ? pick(s, G.ROUTES[s.place] || ['plain']) : where;
+    if (dest === s.place || G.pk(s) === 'sea' || !dest) return;
     // ในนิคม เรื่องที่บอกให้หนีหรือย้ายเป็นเรื่องของครัวเรือน ไม่ได้พาทั้งนิคมย้ายตาม
     if (s.col) { s.flags.colhide = 1; return; }
     if (s.home && s.home.place !== dest && s.group.size >= 2) { startCaravan(s, dest, 0, null, true); return; }
@@ -934,7 +934,7 @@
       else if ((m = tok.match(/^t\+(\d+)$/))) s.t += +m[1];
       else if ((m = tok.match(/^nearly:(\w+)$/))) nearly(s, m[1], res);
       else if ((m = tok.match(/^die:(\w+)$/))) { if (!s.pendingEnd) endWith(s, { cause: m[1] }); }
-      else if (tok === 'fate:floating' || tok === 'sea:join') { if (!s.pendingEnd && s.place !== 'sea') goSea(s, res); }
+      else if (tok === 'fate:floating' || tok === 'sea:join') { if (!s.pendingEnd && G.pk(s) !== 'sea') goSea(s, res); }
       else if ((m = tok.match(/^fate:(\w+)$/))) { if (!s.pendingEnd) endWith(s, { fate: m[1] }); }
       // บ้านและชุมชน: home:found · home:leave · build:อาคาร · cult:แกน:ทางเลือก · lead:on
       else if (tok === 'home:found') { if (s.caravan) settleCaravan(s, res); else foundHome(s, res); }
@@ -1044,7 +1044,7 @@
   /* ---------------------------------------------------------------- บ้าน ชุมชน และวัฒนธรรม */
   function foundHome(s, res) {
     if (s.home) return;
-    s.home = { name: (s.place === 'sea' ? 'แพเหล็กของขบวนนักปราชญ์' : 'บ้านที่' + s.spawnL), place: s.place, b: {}, founded: s.t };
+    s.home = { name: (G.pk(s) === 'sea' ? 'แพเหล็กของขบวนนักปราชญ์' : 'บ้านที่' + s.spawnL), place: s.place, b: {}, founded: s.t };
     s.homes = (s.homes || 0) + 1;
     res && res.notes.push('คุณตั้งรกรากที่' + s.spawnL + ' จากนี้ที่นี่คือบ้าน สร้างสิ่งต่าง ๆ และตั้งธรรมเนียมได้ตอนพักทบทวน');
     s.mem.push({ t: s.t, x: 'ตั้งรกรากที่' + s.spawnL });
@@ -1059,7 +1059,7 @@
   /* คาราวาน (22 ธ.ค. ตามที่ Non สั่ง): ทั้งชุมชนออกเดินไปด้วยกัน ธรรมเนียม คน และความไว้ใจตามมาครบ
      สิ่งปลูกสร้างรื้อเป็นเกวียนได้ส่วนหนึ่ง ระหว่างทางเจออีเวนต์ของการเดินทาง และตั้งรกรากใหม่ได้ตอนพักทบทวนหรือเมื่อเจอที่ที่ดี */
   function startCaravan(s, dest, carts, res, hasty) {
-    if (s.place === 'sea') return;
+    if (G.pk(s) === 'sea') return;
     const from = s.home ? s.home.name : null, built = s.home ? Object.keys(s.home.b) : [];
     if (!dest || dest === 'away') dest = pick(s, G.ROUTES[s.place] || [s.place]);
     if (dest === 'here') dest = s.place;
@@ -1125,7 +1125,7 @@
     const mouths = G.mouths(s);
     const need = 1 + Math.floor((mouths - 1) / 2);
     const food = clamp(Math.round(100 * s.res.food / (need * 3)) - (ad(s, 'onemeal') ? 10 : 0), 0, 100);
-    const warm = clamp(Math.round(60 * Math.min(1, s.res.fuel / 2) + (bld(s, 'shelter') ? 20 : 0) + (bld(s, 'hearth') ? 20 : 0) + (s.place === 'sea' ? 10 : 0)), 0, 100);
+    const warm = clamp(Math.round(60 * Math.min(1, s.res.fuel / 2) + (bld(s, 'shelter') ? 20 : 0) + (bld(s, 'hearth') ? 20 : 0) + (G.pk(s) === 'sea' ? 10 : 0)), 0, 100);
     const T = Math.max(0, G.homeTier(s));
     const safe = clamp(40 + (G.magic && G.magic.dailyOn(s, 'ward') ? 15 : 0) + (s.home ? 10 : 0) + 4 * T + (ad(s, 'watchsleep') ? 10 : 0) - (s.caravan ? 10 : 0) + (bld(s, 'wall') ? 20 : 0) + (bld(s, 'watch') ? 15 : 0) + Math.min(15, s.group.size * 2) + (cu(s, 'stranger', 'closed') ? 10 : 0) + (cu(s, 'law', 'exile') ? 5 : 0)
       - (s.flags.marked ? 15 : 0) - (s.flags.traderenemy ? 15 : 0) - (s.flags.huntedbykin ? 20 : 0) - (cu(s, 'smiler', 'exile') ? 10 : 0)
@@ -1167,7 +1167,7 @@
     }
     if (q.total < 25 && ri(s, 3) === 0) { res.notes.push('ชีวิตแบบนี้กัดกินใจทีละน้อย'); mind(s, -1, res); if (s.pendingEnd) return; }
     // ชุมชนขึ้นขั้นนิคม: ถามครั้งเดียวว่าตัวละครจะอยู่ในนิคมด้วยบทบาทไหน (ถ้าเคยเลือกไม่เป็นนิคม ถามใหม่อีกครั้งหลังห้าปี)
-    if (s.home && !s.col && G.colony && G.homeTier(s) >= 3 && s.place !== 'sea' && (!s.colAsk || s.t - s.colAsk >= 60) && !s.sched.some(x => x.id === 'NK0')) {
+    if (s.home && !s.col && G.colony && G.homeTier(s) >= 3 && G.pk(s) !== 'sea' && (!s.colAsk || s.t - s.colAsk >= 60) && !s.sched.some(x => x.id === 'NK0')) {
       s.colAsk = s.t; s.sched.push({ id: 'NK0', t: s.t + 1, from: s.home.name }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     }
     if (s.home && !s.col) {
@@ -1178,7 +1178,7 @@
       if (rate && q.total >= 45 && ri(s, 3) < rate) {
         const n = 1 + ri(s, 2) + (T >= 2 ? ri(s, 2) : 0) + (T >= 3 ? 1 : 0) + (full ? 1 : 0);
         s.group.size += n; chip(res, 'size', n); res.notes.push('มีคนแปลกหน้า ' + n + ' คนขอเข้ามาอยู่ใน' + s.home.name);
-        if (cu(s, 'stranger', 'open') && ri(s, 6) === 0) { res.notes.push('หนึ่งในคนใหม่หัวเราะผิดจังหวะตั้งแต่คืนแรก'); expose(s, res); }
+        if (cu(s, 'stranger', 'open') && ri(s, 6) === 0) { if (s.flags.smellfever) res.notes.push('คุณได้กลิ่นหวานคล้ายเหล็กเผาจากตัวคนใหม่คนหนึ่งตั้งแต่คืนแรก จึงให้เขานอนแยกอยู่นอกรั้วจนกว่าจะรู้แน่'); else { res.notes.push('หนึ่งในคนใหม่หัวเราะผิดจังหวะตั้งแต่คืนแรก'); expose(s, res); } }
       }
       if (q.total < 30 && s.group.size > 0 && ri(s, 2) === 0) { s.group.size -= 1; chip(res, 'size', -1); s.group.trust = clamp(s.group.trust - 1, -5, 5); res.notes.push('มีคนเก็บของแล้วออกจาก' + s.home.name + 'ไปกลางดึก'); }
     }
@@ -1192,7 +1192,7 @@
     if (cu(s, 'smiler', 'kin')) mind(s, -1, res);
     if (cu(s, 'oath', 'noleave')) { s.group.trust = clamp(s.group.trust + 1, -5, 5); chip(res, 'trust', 1); }
     if (cu(s, 'oath', 'noask')) { s.res.food += 1; chip(res, 'food', 1); }
-    if (ad(s, 'snare') && s.place !== 'sea') { s.res.food += 2; chip(res, 'food', 2); }
+    if (ad(s, 'snare') && G.pk(s) !== 'sea') { s.res.food += 2; chip(res, 'food', 2); }
     if (ad(s, 'nowaste')) { s.res.food += 1; s.res.candle += 1; chip(res, 'food', 1); chip(res, 'candle', 1); }
     if (ad(s, 'sharefire') && s.group.size >= 1) { s.group.trust = clamp(s.group.trust + 1, -5, 5); chip(res, 'trust', 1); if (s.res.fuel > 0) { s.res.fuel -= 1; chip(res, 'fuel', -1); } }
     if (ad(s, 'sharepot') && s.group.size >= 2 && !(s.yh && s.yh.starve)) { s.group.trust = clamp(s.group.trust + 1, -5, 5); chip(res, 'trust', 1); }
@@ -1214,12 +1214,12 @@
     // งานของฤดูนี้ (23 ธ.ค. ตามที่ Non สั่ง): ไม่มีให้กดเลือกแล้ว ตัวละครสุ่มงานเองตามโอกาสจาก G.workOdds ซึ่งให้ของที่ขาดมาก่อน
     const odds = G.workOdds(s), F = pickOdds(s, odds), fk = F === 'light' ? 'candle' : F;
     s.focus = F; res.fgf = res.fgf || {}; res.fgf[F] = (res.fgf[F] || 0) + 1;
-    const st = s.pc.st, winter = s.t < 408 && s.place !== 'sea';
+    const st = s.pc.st, winter = s.t < 408 && G.pk(s) !== 'sea';
     const dd = [d6(s), d6(s)]; if (G.wound(s)) { dd.push(d6(s)); dd.sort((a, b) => a - b); }
     const nat = dd[0] === 6 && dd[1] === 6 ? 'hi' : dd[0] === 1 && dd[1] === 1 ? 'lo' : '';
     // ในซากเมือง คนที่รู้ทางในซากเมืองปีนป่ายมุดลอดหาของได้ด้วยความคล่องแคล่ว และนับความรู้ทางแทนทักษะหาของป่า
     // (23 ธ.ค. ปรับสมดุล: เด็กกำพร้าและเด็กคณะเร่ไม่มีทั้ง PER STR และทักษะหาของ จึงอดตายในองก์ 1 เกินครึ่ง)
-    const streetwise = has(s, 'street') && (s.place === 'capital' || s.place === 'port');
+    const streetwise = has(s, 'street') && G.town(s);
     const roll = dd[0] + dd[1] + Math.max(st.PER, st.STR, streetwise ? st.AGI : -9) + (has(s, 'forage') || streetwise ? 1 : 0) + (cu(s, 'food', 'work') ? 1 : 0)
       + (ad(s, 'snowread') && winter ? 1 : 0) - (s.caravan && !ad(s, 'cairn') ? 1 : 0);
     let g = roll >= 10 ? 2 : roll >= 7 ? 1 : 0;
@@ -1227,8 +1227,8 @@
     const hunted = G.acts && G.acts.huntForage(s);
     if (hunted && g > 0) { g -= 1; s.yh = s.yh || {}; if (!s.yh.hf) { s.yh.hf = 1; res.notes.push('คนล่ามนุษย์เดินอยู่แถวนั้น ทุกครั้งที่ออกไปหาของ คุณต้องรีบกลับก่อนได้ของครบ'); } }
     const y = { food: 0, fuel: 0, candle: 0, salv: 0, med: 0 };
-    const town = s.place === 'capital' || s.place === 'port', T = Math.max(0, G.homeTier(s));
-    const freeLight = ad(s, 'tallow') || (ad(s, 'lampoil') && (s.place === 'port' || s.place === 'sea'));
+    const town = G.town(s), T = Math.max(0, G.homeTier(s));
+    const freeLight = ad(s, 'tallow') || (ad(s, 'lampoil') && (G.pk(s) === 'port' || G.pk(s) === 'sea'));
     // งานหลักเอนผลไปทางเดียว แต่ยังได้อย่างอื่นติดมือเมื่อออกไปได้ดี
     // ล่าได้ดีในยุคหิมะ ไขสัตว์ทำเทียนได้หนึ่งเล่มครึ่งหนึ่งของครั้ง (แทนแหล่งเทียนของงานทำทุกอย่างพอประมาณที่เลิกไป 23 ธ.ค.)
     if (F === 'food') { y.food = [0, 2, 3][g]; y.fuel = g === 2 ? 1 : 0; if (g === 2 && s.t < 408 && ri(s, 2) === 0) y.candle += 1; }
@@ -1244,8 +1244,8 @@
       if (has(s, 'fire') && fFuel) y.fuel += 1;
       if (bld(s, 'store') && fFood) y.food += 1;
       if (has(s, 'street') && town) y.salv += 1;
-      if (ad(s, 'icefish') && fFood && winter && ['plain', 'blackforest', 'port'].includes(s.place)) y.food += 1;
-      if (ad(s, 'peat') && fFuel && s.place === 'plain') y.fuel += 1;
+      if (ad(s, 'icefish') && fFood && winter && ['plain', 'blackforest', 'port'].includes(G.pk(s))) y.food += 1;
+      if (ad(s, 'peat') && fFuel && G.pk(s) === 'plain') y.fuel += 1;
       if (ad(s, 'ruinwood') && fFuel && town) y.fuel += 1;
       if (ad(s, 'sunlore') && s.t >= 408 && s.t % 12 >= 3 && s.t % 12 < 9) y.food += 1;
       if (T >= 2) y[fk] += 1; // หมู่บ้านขึ้นไปแบ่งงานกันทำ
@@ -1254,20 +1254,21 @@
       if (has(s, 'herbs') && F !== 'med') y.med += 1;
       if (ad(s, 'track') && fFood) y.food += 1;
       if (ad(s, 'snowshoe') && F === 'fuel' && winter) y.fuel += 1;
-      if (ad(s, 'sealhunt') && (s.place === 'port' || s.place === 'sea')) y.food += 1;
-      if (ad(s, 'lampoil') && (s.place === 'port' || s.place === 'sea')) y.candle += 1;
+      if (ad(s, 'sealhunt') && (G.pk(s) === 'port' || G.pk(s) === 'sea')) y.food += 1;
+      if (ad(s, 'lampoil') && (G.pk(s) === 'port' || G.pk(s) === 'sea')) y.candle += 1;
       if (ad(s, 'tallow') && (has(s, 'hunt') || ad(s, 'track'))) y.candle += 1;
       if ((ad(s, 'smoke') || bld(s, 'smokehouse')) && has(s, 'hunt')) y.food += 1;
     }
     if (g === 0 && ad(s, 'lichen') && winter) y.food += 1;
+    G.applyPlaceYield(s, y, () => R(s)); // ของที่หาได้ขึ้นกับถิ่น (23 ธ.ค.) ตัวเลขไม่แสดงให้ผู้เล่นเห็น
     // สงครามแห่งความอดอยาก: สัตว์ถูกล่าจนเกลี้ยง ทุกค่ายแย่งของกิน วันที่ออกไปได้ดีก็ได้ไม่มากกว่าวันธรรมดา
     if (s.act === 3 && g === 2 && y.food >= 2) y.food -= 1;
-    if (s.place === 'sea') { y.food += 1; y.fuel = Math.max(0, y.fuel - 1); } // ปลามีทุกเดือน ไม้หายาก
-    if (has(s, 'sea') && s.place === 'port') y.food += 1;
-    if (s.place === 'blackforest' && fFuel) y.fuel += 1;
+    if (G.pk(s) === 'sea') { y.food += 1; y.fuel = Math.max(0, y.fuel - 1); } // ปลามีทุกเดือน ไม้หายาก
+    if (has(s, 'sea') && G.pk(s) === 'port') y.food += 1;
+    if (G.pk(s) === 'blackforest' && fFuel) y.fuel += 1;
     if (town && s.t < 240 && g >= 1 && fWood) y.fuel += 1; // ซากเมืองยังมีไม้ให้รื้อในยี่สิบปีแรก
-    if (s.t >= 408 && s.place !== 'sea' && fFood && !hunted) y.food += 1; // ฤดูกาลกลับมา ดินให้ผลอีกครั้ง (ฤดูที่ต้องหลบคนล่า ออกไปเก็บไม่ได้)
-    if (s.place === 'port' && s.flags.knowssea && fFood) y.food += 1;
+    if (s.t >= 408 && G.pk(s) !== 'sea' && fFood && !hunted) y.food += 1; // ฤดูกาลกลับมา ดินให้ผลอีกครั้ง (ฤดูที่ต้องหลบคนล่า ออกไปเก็บไม่ได้)
+    if (G.pk(s) === 'port' && s.flags.knowssea && fFood) y.food += 1;
     // คนในกลุ่มช่วยกันหา ผลไปที่งานหลัก · กลุ่มที่ไม่ไว้ใจกันต่างคนต่างเก็บเข้าตัว
     // ปรับ 22 ธ.ค.: แรงงานของคนในกลุ่มเพิ่มช้าลงเรื่อย ๆ แทนการตันที่ยี่สิบคน · ในนิคม แรงงานของคนอื่นเข้ายุ้งของนิคม
     const gsz = s.col ? 0 : s.group.size;
@@ -1283,7 +1284,7 @@
       else y[k] += 1;
     }
     // ป่ารอบบ้านบางลงทุกหกปีที่อยู่ที่เดิม (สูงสุดสองขั้น) เว้นป่าดำ หรือรู้วิธีหาเชื้อเพลิงอย่างอื่น
-    if (s.home && s.place !== 'blackforest' && !ad(s, 'coal') && !ad(s, 'peat') && y.fuel > 0) {
+    if (s.home && G.pk(s) !== 'blackforest' && !ad(s, 'coal') && !ad(s, 'peat') && y.fuel > 0) {
       const dep = Math.min(2, Math.floor((s.t - (s.home.founded || s.t)) / 72));
       if (dep) { y.fuel = Math.max(0, y.fuel - dep); if (!s.home.thin) { s.home.thin = 1; res.notes.push('ป่ารอบ{home}บางลงจนต้องเดินไกลขึ้นทุกปีกว่าจะได้ฟืน'); } }
     }
@@ -1325,7 +1326,7 @@
       if (s.preg && ['nightelf', 'orc'].includes(G.carrierKin(s))) need += 1; // Astral: ไนท์เอลฟ์ต้องกินโปรตีนสองเท่า ออร์คใช้พลังมากตอนตั้งครรภ์
       if (ad(s, 'ration') && need >= 2 && s.res.food < need * 2) need -= 1; // ปันส่วนตั้งแต่ยังไม่ขาด
       const w = warmth(s);
-      let fneed = 1 + Math.floor(gsz / 6) - (bld(s, 'hearth') && gsz >= 8 && !s.col ? 1 : 0) - (s.flags.nordblood ? 1 : 0) - (bld(s, 'shelter') && half ? 1 : 0) + (s.t >= 24 && s.t < 54 && s.place !== 'sea' ? 1 : 0) - (s.t >= 408 && s.t % 12 >= 3 && s.t % 12 < 9 ? 1 : 0); // ปีที่สามถึงสี่ของหน้าหนาวหนาวกว่าเดิม · หลังม่านแหวก ครึ่งปีที่อุ่นไม่ต้องใช้ฟืน
+      let fneed = 1 + Math.floor(gsz / 6) - (bld(s, 'hearth') && gsz >= 8 && !s.col ? 1 : 0) - (s.flags.nordblood ? 1 : 0) - (bld(s, 'shelter') && half ? 1 : 0) + (s.t >= 24 && s.t < 54 && G.pk(s) !== 'sea' ? 1 : 0) - (s.t >= 408 && s.t % 12 >= 3 && s.t % 12 < 9 ? 1 : 0); // ปีที่สามถึงสี่ของหน้าหนาวหนาวกว่าเดิม · หลังม่านแหวก ครึ่งปีที่อุ่นไม่ต้องใช้ฟืน
       if ((w >= 1 && !half) || (w >= 3 && half)) fneed -= 1; // ห่มเป็นชั้น ร่างกายชินหนาว หินเก็บความร้อน ไฟหลุม
       if (fneed > 0 && G.magic && G.magic.dailyOn(s, 'ringfire')) fneed -= 1; // วงแหวนจุดไฟประจำฤดู
       const act = t != null ? G.actAt(s.t) : s.act;
@@ -1348,7 +1349,7 @@
     if (cap.food && s.res.food >= cap.food) w.food = .05;
     if (cap.fuel && s.res.fuel >= cap.fuel) w.fuel = .05;
     const comfort = Math.max(0, Math.min(1, (Math.min(cf, cu) - SAFE) / (FULL - SAFE)));
-    const nc = Math.max(N.candle || 0, N3.candle || 0), town = s.place === 'capital' || s.place === 'port';
+    const nc = Math.max(N.candle || 0, N3.candle || 0), town = G.town(s);
     const o = {
       light: (nc ? 1 + 2 * lack(s.res.candle / nc) : .15) * (cap.candle && s.res.candle >= cap.candle ? .1 : 1),
       salv: (.5 + (town ? .3 : 0)) * Math.max(0, 1 - s.res.salv / 6),
@@ -1358,6 +1359,8 @@
     for (const k in o) w[k] = os > 0 ? sc * o[k] / os : 0;
     // ยุคมืดที่เทียนเหลือไม่พอรอบหน้า ได้แรงส่วนหนึ่งแม้อาหารกับเชื้อเพลิงยังไม่พอ (23 ธ.ค. หลังพบว่าขาดเทียนครึ่งหนึ่งของฤดู)
     if (nc && !(cap.candle && s.res.candle >= cap.candle)) w.light += .3 * Math.max(0, Math.min(1, 1 - s.res.candle / nc));
+    const pyw = G.placeYield && G.placeYield(s), PK = { food: 'food', fuel: 'fuel', light: 'candle', salv: 'salv', med: 'med' };
+    if (pyw) for (const k of WORK) w[k] *= Math.sqrt(pyw[PK[k]] || 1);
     let t = 0; for (const k of WORK) t += w[k];
     const r = {}; for (const k of WORK) r[k] = w[k] / t;
     return r;
@@ -1386,7 +1389,7 @@
       if (s.res.fuel >= fneed) { s.res.fuel -= fneed; chip(res, 'fuel', -fneed); used('fuel', fneed); }
       else {
         chip(res, 'fuel', -s.res.fuel); used('fuel', s.res.fuel); s.res.fuel = 0; ok.fuel = false; s.yh.cold = 1; s.lack = s.lack || {}; s.lack.fuel = s.t; res.notes.push('เชื้อเพลิงหมด ความหนาวเข้ามาถึงกระดูก');
-        if (ad(s, 'snowcave') && !s.yh.sc && s.place !== 'sea') { s.yh.sc = 1; res.notes.push('คุณขุดถ้ำหิมะให้ทุกคนมุดเข้าไปนอน ไออุ่นจากตัวคนค้างอยู่ในโพรงจนเช้า'); ok.fuel = true; }
+        if (ad(s, 'snowcave') && !s.yh.sc && G.pk(s) !== 'sea') { s.yh.sc = 1; res.notes.push('คุณขุดถ้ำหิมะให้ทุกคนมุดเข้าไปนอน ไออุ่นจากตัวคนค้างอยู่ในโพรงจนเช้า'); ok.fuel = true; }
         else { hurt(s, 1, 'cold', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'cold')); }
       }
     }
@@ -1395,7 +1398,7 @@
       const cneed = N.candle;
       if (cneed) {
         if (s.res.candle >= 1) { s.res.candle -= 1; chip(res, 'candle', -1); used('candle', 1); }
-        else if (ad(s, 'resin') && (s.place === 'blackforest' || s.place === 'plain')) res.notes.push('ไม่มีเทียน คุณจุดไต้ยางสนแทน');
+        else if (ad(s, 'resin') && (G.pk(s) === 'blackforest' || G.pk(s) === 'plain')) res.notes.push('ไม่มีเทียน คุณจุดไต้ยางสนแทน');
         else {
           // ขาดเทียน: มีไฟก็ได้แค่แสงสลัวจากกองไฟ ไม่มีไฟเลยคือความมืดทั้งหมด
           s.yh.dark = 1; s.lack = s.lack || {}; s.lack.candle = s.t;
@@ -1587,9 +1590,13 @@
     if (story && !Object.keys(s.cult || {}).length) story = story.split(/\n\n+/).filter(x => !/^ธรรมเนียม/.test(x.trim())).join('\n\n');
     // คำบรรยายของ Non เขียนบรรทัดปิดใหม่แล้ว จึงตัดบรรทัดปิดเดิมออก เหลือแค่ท่อนที่เล่าเรื่องเฉพาะตัวของชีวิตนั้น (ก่อนหน้านั้น คุณเคย...)
     if (story && lines[2] && D.w && lines[2].startsWith(D.w)) { const rest = lines[2].slice(D.w.length).trim(); if (rest) lines[2] = rest; else lines.splice(2, 1); }
-    s.end = { kind: isFate ? 'fate' : 'death', id: isFate ? o.fate : o.cause, t: D.t, art: D.art, frame, lines, y, age: s.pc.age, story };
+    s.end = { kind: isFate ? 'fate' : 'death', id: isFate ? o.fate : o.cause, t: D.t, art: G.artFor(s, (G.ART_END && G.ART_END[isFate ? o.fate : o.cause]) || D.art), frame, lines, y, age: s.pc.age, story };
  const qh = (s.qh || []).map(x => x.v); s.end.qavg = qh.length ? Math.round(qh.reduce((a, b) => a + b, 0) / qh.length) : 0; s.end.qpeak = qh.length ? Math.max(...qh) : 0; s.end.qh = qh.slice(-40);
     if (s.home) s.end.lines.push((s.leader ? 'คุณเป็นหัวหน้าของ' : 'คุณอยู่ที่') + s.home.name + (Object.keys(s.cult || {}).length ? ' · ธรรมเนียมที่คุณทิ้งไว้: ' + Object.keys(s.cult).map(a => G.CULTURE[a].o[s.cult[a]].n).join(' · ') : ''));
+    // คำสัญญาที่รักษาไว้และที่ผิดไป (สมุดบัญชีชีวิต §4.7 ของร่างเตรียมงาน)
+    if (s.flags.oathkept && s.flags.oathbroken) s.end.lines.push('คุณรักษาคำสัญญาไว้ได้ข้อหนึ่ง และผิดคำสัญญาไปอีกข้อหนึ่ง ทั้งสองข้อติดตัวคุณไปจนวันสุดท้าย');
+    else if (s.flags.oathkept) s.end.lines.push('คำสัญญาที่คุณให้ไว้ คุณรักษาไว้จนถึงที่สุด');
+    else if (s.flags.oathbroken) s.end.lines.push('มีคำสัญญาข้อหนึ่งที่คุณไม่ได้รักษา และคุณพกมันติดตัวไปจนวันสุดท้าย');
     const L = s.led;
     s.end.score = s.end.qavg * 2 + s.t * 2 + L.fed * 3 + L.saved * 6 + L.killed * 3 + L.led * 5 + s.noto * 5 + L.unasked * 2;
     s.end.title = G.TITLES.find(x => { try { return x.f(s); } catch (e) { return false; } }).n;
