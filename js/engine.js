@@ -499,8 +499,10 @@
   /* ความยาก (23 ธ.ค. Non สั่งให้เกมยากขึ้น) ปรับที่ตารางนี้ที่เดียว
      press แรงกดของผลร้ายตามองก์ [องก์1 องก์2 องก์3 มนุษย์หลังเดือน624] (เดิม 1 1.25 1.45 1.6)
      scav ค่าที่ต้องทอยเพิ่มจึงจะหาของได้มากเป็นพิเศษตามองก์ (เดิม 0 ทุกองก์) · raid ตัวคูณโอกาสถูกบุกตามองก์ (เดิม 1)
-     lack ขาดเสบียงหรือเชื้อเพลิงติดกันหลายฤดู แผลลึกขึ้นฤดูละหนึ่ง สูงสุดเท่านี้ (เดิมเสียเลือดหนึ่งเสมอ) */
-  G.HARD = { press: [1.15, 1.6, 1.85, 2], scav: [0, 1, 1], raid: [1.3, 1.8, 1.8], lack: 2 };
+     lack ขาดเสบียงหรือเชื้อเพลิงติดกันหลายฤดู แผลลึกขึ้นฤดูละหนึ่ง สูงสุดเท่านี้ตามองก์ (เดิมเสียเลือดหนึ่งเสมอ)
+     (24 ธ.ค. Non เคาะ: ช่วงการล่มสลายไม่หนักเป็นสองเท่า มนุษย์อดตายในห้าปีแรกลดจากราว 20% เป็น 16% เมื่อเลือกตามโอกาสผ่าน ความถี่ของฤดูที่หิวเท่าเดิม) */
+  G.HARD = { press: [1.15, 1.6, 1.85, 2], scav: [0, 1, 1], raid: [1.3, 1.8, 1.8], lack: [1, 2, 2] };
+  G.lackCap = s => { const L = G.HARD.lack; return Array.isArray(L) ? (L[G.act3(s.t) - 1] || L[L.length - 1]) : L; };
   G.press = s => { const a = G.act3(s.t), P = G.HARD.press; return a === 1 ? P[0] : a === 2 ? P[1] : (s.t >= 624 && G.isKin(s, 'rimmen') ? P[3] : P[2]); };
   G.ACT_N = { 1: 'วันที่ฟ้าดับ', 2: 'หน้าหนาวสี่ปี', 3: 'สงครามแห่งความอดอยาก', 4: 'ยุคมืด', 5: 'ศาสดาสีชาด', 6: 'จันทรศักราช' };
   G.horizon = s => G.pk(s) === 'sea' ? 12 * 37 : 12 * (s.endY || 75) + 12;
@@ -1417,7 +1419,7 @@
       if (s.group.size > 0 && !s.col) { const lost = Math.min(s.group.size, miss * 2); s.group.size -= lost; if (lost) res.notes.push('มีคน ' + lost + ' คนทนอดอยากไม่ไหวจนหนีหายไปหรือไม่ตื่นขึ้นมาเห็นเช้าอีกเลย'); }
       if (ad(s, 'hungerbody') && !s.yh.hb) { s.yh.hb = 1; res.notes.push('กระเพาะที่ด้านชาและคุ้นชินกับความอดอยากช่วยให้คุณกัดฟันผ่านช่วงเวลาไร้ข้าวตกถึงท้องไปได้โดยไม่ทรุดล้มลง'); }
       else if (ad(s, 'barkbread') && ri(s, 2) === 0) res.notes.push('ขนมปังเปลือกสนหยาบกระด้างช่วยประทังท้องไม่ให้บิดเกร็งจนพอฝืนผ่านช่วงแร้นแค้นไปได้');
-      else { const n = Math.min(G.HARD.lack, s.lackRun.food); if (n >= 2) res.notes.push('นี่เป็นฤดูที่ ' + n + ' ติดต่อกันแล้วที่ไม่มีอาหารตกถึงท้องพอประทังชีวิต ร่างกายของคุณไม่เหลือเนื้อหนังหรือเรี่ยวแรงใดให้เผาผลาญอีกแล้ว'); hurt(s, n, 'starve', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'starve')); }
+      else { const n = Math.min(G.lackCap(s), s.lackRun.food); if (n >= 2) res.notes.push('นี่เป็นฤดูที่ ' + n + ' ติดต่อกันแล้วที่ไม่มีอาหารตกถึงท้องพอประทังชีวิต ร่างกายของคุณไม่เหลือเนื้อหนังหรือเรี่ยวแรงใดให้เผาผลาญอีกแล้ว'); hurt(s, n, 'starve', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'starve')); }
     }
     const fneed = G.needs(s).fuel; // คิดหลังคนที่หิวจากไปแล้ว จำนวนคนมีผลกับฟืน
     if (fneed > 0) {
@@ -1426,7 +1428,7 @@
         chip(res, 'fuel', -s.res.fuel); used('fuel', s.res.fuel); s.res.fuel = 0; ok.fuel = false; s.yh.cold = 1; s.lack = s.lack || {};
         s.lackRun = s.lackRun || {}; s.lackRun.fuel = s.lack.fuel === s.t - 3 ? (s.lackRun.fuel || 1) + 1 : 1; s.lack.fuel = s.t; res.notes.push('เชื้อเพลิงมอดหมดเกลี้ยง ความหนาวเหน็บอันโหดร้ายแทรกซึมกัดกร่อนลึกเข้าไปถึงกระดูก');
         if (ad(s, 'snowcave') && !s.yh.sc && G.pk(s) !== 'sea') { s.yh.sc = 1; res.notes.push('คุณลงมือขุดโพรงถ้ำหิมะให้ทุกคนมุดเบียดเข้าไปหลบลม ไออุ่นจากร่างของผู้คนค้างอวลอยู่ในโพรงช่วยยื้อชีวิตไปได้จนรุ่งสาง'); ok.fuel = true; }
-        else { const n = Math.min(G.HARD.lack, s.lackRun.fuel); if (n >= 2) res.notes.push('ไฟดับมา ' + n + ' ฤดูติดต่อกันแล้ว ความหนาวเย็นยะเยือกกัดกินลึกเข้าไปจนแทบแช่แข็งไขกระดูก'); hurt(s, n, 'cold', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'cold')); }
+        else { const n = Math.min(G.lackCap(s), s.lackRun.fuel); if (n >= 2) res.notes.push('ไฟดับมา ' + n + ' ฤดูติดต่อกันแล้ว ความหนาวเย็นยะเยือกกัดกินลึกเข้าไปจนแทบแช่แข็งไขกระดูก'); hurt(s, n, 'cold', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'cold')); }
       }
     }
     // แสง: ไม่มีเทียนให้ใช้ไต้ยางสนหรือเติมฟืนให้ไฟสว่างแทน ถ้าไม่มีทั้งสองอย่าง ความมืดจะกินใจ
