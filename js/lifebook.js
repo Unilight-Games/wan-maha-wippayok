@@ -55,10 +55,12 @@
 
     const sk = (pc.sk || []).filter(x => G.SKILLS[x]).map(x => G.SKILLS[x].n);
     const ad = (pc.ad || []).filter(x => G.ADAPT && G.ADAPT[x]).map(x => G.ADAPT[x].n);
-    if (sk.length || ad.length) {
+    const sp = s.mag && G.magic ? G.magic.list(s).map(id => G.magic.SPELLS[id].n) : [];
+    if (sk.length || ad.length || sp.length) {
       sec('สิ่งที่รู้และทำเป็น');
       if (sk.length) L.push('• ทักษะ: ' + sk.join(' · '));
       if (ad.length) L.push('• วิธีปรับตัว: ' + ad.join(' · '));
+      if (sp.length) L.push('• เวท: ' + sp.join(' · ') + (s.mag.from ? ' · ' + plain(s.mag.from) : ''));
     }
 
     if ((s.lineage || []).length > 1) {

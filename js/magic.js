@@ -54,21 +54,84 @@
   const season = s => Math.floor(s.t / 3);
   M.used = s => (s.mag && s.mag.q === season(s)) ? s.mag.n : 0;
 
+  /* ---------------------------------------------------------------- ที่มาของเวท
+     23 ธ.ค. Non สั่งให้ทำตามข้อเสนอ: Astral §อาคานา บอกว่าเวทเป็นงานฝีมือที่ต้องรู้ส่วนประกอบของธาตุและวิธีผสาน รหัสขาวยังต้องวาดวงแหวนและร่ายคาถา
+     ทุกคนจึงต้องมีคนสอน · เผ่ามนุษย์รู้เวทตอนเกิดเฉพาะบ้านที่สอนเวท หรือมีพ่อ แม่ ปู่ย่าตายายร่วมทางที่วาดวงแหวนเป็น
+     พักทบทวนเรียนเวทพื้นฐานได้เมื่อมีคนสอน · เผ่าอื่นใช้กติกาเดิมจนกว่า Non จะเคาะวิธีใช้เวทของแต่ละเผ่า (ข้อเสนอข้อ 3) */
+  const lst = a => G.andList(a.map(id => M.SPELLS[id].n));
+  // ข้อความอยู่ใน js/data_magic_text.js (แท็บ "ครูสอนเวท" ใน Google Sheet)
+  const T = (k, v) => String((G.MAGIC_TXT || {})[k] || '').replace(/\{(spell|more|who|age|also)\}/g, (m, x) => v && v[x] !== undefined ? v[x] : '');
+  M.T = T;
+  M.TEACH_HOME = {};
+  for (const id of ['noble', 'scholar', 'separatist', 'sagesfleet', 'healer']) M.TEACH_HOME[id] = (b, hi) => T('home_' + id, { spell: b }) + (hi.length ? T('home_' + id + '_more', { more: lst(hi) }) : '');
+  M.TEACH_KIND = ['mother', 'father', 'grand']; // คนในบ้านที่สอนเด็กตอนเกิดได้
+  M.RING_P = .3; // โอกาสที่ผู้ใหญ่ทั่วไปวาดวงแหวนเป็น (ค่าที่ผมตั้ง ปรับให้คนรู้เวทตอนเกิดราวหนึ่งในสาม)
+  const hs = str => { let x = 2166136261; for (let i = 0; i < str.length; i++) x = Math.imul(x ^ str.charCodeAt(i), 16777619) >>> 0; return x; };
+  // คนข้างกายวาดวงแหวนเป็นหรือไม่: รู้ทฤษฎีมานา หรือสุ่มแบบคงที่ต่อคน (ไม่ใช้ลำดับสุ่มของเกม) แล้วจำไว้
+  M.ring = function (s, c) {
+    if (!c || !c.alive || c.age < 12) return false;
+    if (c.ring === undefined) c.ring = (c.sk || []).includes('mana') || (hs(s.seed + ':' + c.name + ':' + c.sex) % 1000) < M.RING_P * 1000 ? 1 : 0;
+    return !!c.ring;
+  };
+  M.newRule = s => s.pc && s.pc.kin === 'rimmen';
+  // ใครสอนเวทพื้นฐานได้ตอนพักทบทวน: ความรู้ของคุณเอง คนข้างกายที่เป็นผู้ใหญ่และวาดวงแหวนเป็น หรือคนในกลุ่มที่ใหญ่พอ
+  M.teacher = function (s) {
+    if (M.src(s)) return { kind: 'src' };
+    const c = G.compsAlive(s).find(c => c.age >= 16 && M.ring(s, c));
+    if (c) return { kind: 'comp', who: c.name };
+    if ((s.group && s.group.size >= 4) || s.col) return { kind: 'group' };
+    return null;
+  };
+  M.src = s => !!(E().has(s, 'mana') || s.flags.books || s.flags.k6deal || s.flags.magteach || s.flags.grimoire);
+
   /* ---------------------------------------------------------------- เกิดและทายาท */
-  M.init = function (s, heir) {
+  M.init = function (s, heir, prev) {
     const r = rng((s.seed ^ 0x9E3779B9 ^ ((s.gen || 1) * 7919)) >>> 0);
-    const a = arc(s), sp = [];
+    const a = arc(s), sp = [], old = s.mag;
     const pk = L => { const c = L.filter(x => !sp.includes(x)); if (c.length) sp.push(c[Math.floor(r() * c.length)]); };
     const card = G.CARDS ? G.CARDS.find(c => c.id === s.pc.card) : null;
     const study = !!(card && (card.teach || []).some(t => t === 'mana' || t === 'learned')) || (s.pc.sk || []).includes('mana');
-    if (a === 1 && r() < .65) pk(['ringfire', 'ringlight']);
-    if (a >= 2) { pk(['ringfire', 'ringlight']); if (study || r() < .5) pk(['sense', 'shard', 'ward']); }
-    if (a >= 3) { pk(['ringfire', 'ringlight']); pk(['sense', 'shard', 'ward']); pk(['mist', 'flash', 'ice']); }
-    if (a >= 4) { pk(['sense', 'shard', 'ward']); pk(['wall', 'blaze']); }
-    s.mag = { sp, daily: null, use: true, q: -1, n: 0, total: 0, over: 0, mut: 0, ban: 0, log: [] };
+    const BASIC = ['ringfire', 'ringlight'];
+    let from = '', fromKind = '';
+    if (!M.newRule(s)) { // เผ่าอื่น: กติกาเดิม
+      if (a === 1 && r() < .65) pk(BASIC);
+      if (a >= 2) { pk(BASIC); if (study || r() < .5) pk(['sense', 'shard', 'ward']); }
+      if (a >= 3) { pk(BASIC); pk(['sense', 'shard', 'ward']); pk(['mist', 'flash', 'ice']); }
+      if (a >= 4) { pk(['sense', 'shard', 'ward']); pk(['wall', 'blaze']); }
+    } else if (heir) {
+      // ทายาทเรียนจากคนก่อน: เวทพื้นฐานที่คนก่อนรู้ และเวทขั้นสูงหนึ่งบทที่อาคานาของทายาทแบกไหว
+      const known = old ? old.sp.filter(id => M.SPELLS[id]) : [];
+      if (a >= 1 && known.length && prev) {
+        const b = known.find(id => BASIC.includes(id)); if (b) sp.push(b); else pk(BASIC);
+        const hi = known.filter(id => !BASIC.includes(id) && M.SPELLS[id].arc <= a);
+        if (hi.length) sp.push(hi[Math.floor(r() * hi.length)]);
+        from = T('heir', { who: prev.name, spell: M.SPELLS[sp[0]].n, also: sp[1] ? T('heir_more', { more: M.SPELLS[sp[1]].n }) : '' }); fromKind = 'heir';
+      } else if (a >= 1) {
+        const t = s.comps.find(c => M.TEACH_KIND.includes(c.kind) && M.ring(s, c));
+        if (t) { pk(BASIC); from = T('heir_parent', { who: G.callName(t), spell: M.SPELLS[sp[0]].n }); fromKind = 'parent'; }
+      }
+    } else if (a >= 1) {
+      const home = card && M.TEACH_HOME[card.id];
+      if (home) {
+        // บ้านที่สอนเวท: ครูมีจริง เด็กรหัสขาวรู้เวทพื้นฐานแน่นอน รหัสสูงกว่าได้เวทขั้นสูงตามเดิม (บ้านหมอยาสอนเวทโลหิต)
+        for (const c of s.comps) if (M.TEACH_KIND.includes(c.kind) && c.age >= 12) c.ring = 1;
+        pk(BASIC);
+        const sci = card.id === 'healer' ? ['shard'] : ['sense', 'shard', 'ward'];
+        if (a >= 2 && (study || card.id === 'healer' || r() < .5)) pk(sci);
+        if (a >= 3) { pk(['mist', 'flash', 'ice']); if (card.id !== 'healer') pk(['sense', 'shard', 'ward']); }
+        if (a >= 4) pk(['wall', 'blaze']);
+        from = home(M.SPELLS[sp[0]].n, sp.slice(1)); fromKind = 'home';
+      } else {
+        const t = s.comps.find(c => M.TEACH_KIND.includes(c.kind) && M.ring(s, c));
+        if (t) { pk(BASIC); from = T('parent', { who: G.callName(t), spell: M.SPELLS[sp[0]].n, age: Math.max(4, Math.min(s.pc.age - 1, 5 + Math.floor(r() * 3))) }); fromKind = 'parent'; }
+      }
+    }
+    s.mag = { sp, daily: null, use: true, q: -1, n: 0, total: 0, over: 0, mut: 0, ban: 0, log: [], from, fromKind };
     if (heir) s.mag.inherited = 1;
     return s.mag;
   };
+  // บรรทัดในหน้าเกิดเมื่อยังไม่รู้เวท
+  M.noneLine = s => T(!M.newRule(s) ? 'none_other' : arc(s) >= 2 ? 'none_high' : 'none_white');
   M.ensure = s => { if (!s.mag) M.init(s); return s.mag; };
 
   /* ---------------------------------------------------------------- ค่าผ่านทาง */
@@ -186,17 +249,33 @@
 
   /* ---------------------------------------------------------------- พักทบทวน */
   // ฝึกเวทด้วยบทเรียน: ต้องมีอาคานาถึง และมีทางเรียน (ทักษะทฤษฎีมานา ตำรา ครู หรือเวทพื้นฐานที่ฝึกเองได้)
+  // เผ่ามนุษย์ (23 ธ.ค.): เวทพื้นฐานต้องมีคนสอน ไม่มีคนสอนขึ้นเป็นทางเลือกที่ล็อกพร้อมเหตุผล · เผ่าอื่นฝึกเวทพื้นฐานเองได้ตามเดิม
   M.offers = function (s) {
     if (arc(s) < 1 || !s.mag) return [];
-    const src = !!(E().has(s, 'mana') || s.flags.books || s.flags.k6deal || s.flags.magteach || s.flags.grimoire);
+    const src = M.src(s), nr = M.newRule(s), tc = nr ? M.teacher(s) : null;
     const out = [];
     for (const id of Object.keys(M.SPELLS)) {
       const S = M.SPELLS[id];
       if (M.knows(s, id) || S.arc > arc(s)) continue;
       if (S.arc >= 2 && !src) continue;
-      out.push({ kind: 'spell', id, cost: 2 + S.arc + (src ? 0 : 1) });
+      if (nr && S.arc === 1 && !tc) { if (!out.some(o => o.noteach)) out.push({ kind: 'spell', id, cost: 3, noteach: 1 }); continue; }
+      out.push({ kind: 'spell', id, cost: 2 + S.arc + (src || tc ? 0 : 1), tc: tc && S.arc === 1 ? tc.kind : '', who: tc && tc.who || '' });
       if (out.length >= 2) break;
     }
     return out;
+  };
+  // ป้ายทางเลือกและผลของการเรียนเวทตอนพัก
+  M.offerLabel = function (s, o) {
+    const S = M.SPELLS[o.id], c = o.who ? G.compsAlive(s).find(x => x.name === o.who) : null;
+    if (o.noteach) return T('rest_noteach', { spell: S.n });
+    if (o.tc === 'comp' && c) return T('rest_comp', { who: G.callName(c), spell: S.n });
+    if (o.tc === 'group') return T('rest_group', { spell: S.n });
+    return T('rest_self', { spell: S.n });
+  };
+  M.learnText = function (s, o) {
+    const S = M.SPELLS[o.id], c = o.who ? G.compsAlive(s).find(x => x.name === o.who) : null;
+    if (o.tc === 'comp' && c) { s.mem.push({ t: s.t, x: 'เรียนวาด' + S.n + 'จาก' + c.name }); return T('learn_comp', { who: G.callName(c), spell: S.n }) + ' · ' + S.fx; }
+    if (o.tc === 'group') return T('learn_group', { spell: S.n }) + ' · ' + S.fx;
+    return T('learn_self', { spell: S.n }) + ' · ' + S.fx;
   };
 })(typeof window !== 'undefined' ? window.G : globalThis.G);

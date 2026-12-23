@@ -584,7 +584,7 @@
         if (o.kind === 'teach') { const c = G.compsAlive(s).find(x => x.name === o.who); return { t: 'สอน' + G.skL(o.id) + 'ให้' + (c ? G.callName(c) : o.who) + ' · ' + G.SKILLS[o.id].fx, buy: o }; }
         if (o.kind === 'trade') return { t: 'แลก' + G.RES_TH[o.give] + ' ' + o.n + ' กับ' + G.RES_TH[o.get] + ' ' + o.m + (s.caravan ? ' กับพ่อค้าที่สวนทางมา' : s.home && G.homeTier(s) >= 1 ? ' กับค่ายข้างเคียง' : ' กับคนในละแวก'), cost: o.rcost, buy: o };
         if (o.kind === 'build') return { t: 'สร้าง' + G.BUILDINGS[o.id].n + ' (ใช้' + o.rcost.split(' ').map(x => { const mm = x.match(/^(\w+)-(\d+)$/); return G.RES_TH[mm[1]] + ' ' + mm[2]; }).join(' ') + ') · ' + G.BUILDINGS[o.id].fx, cost: o.rcost, buy: o };
-        if (o.kind === 'spell') { const SP = G.magic.SPELLS[o.id]; return { t: 'ฝึกเวท' + SP.n + ' (บทเรียน ' + o.cost + ') · ' + SP.fx, req: s2 => s2.lessons >= o.cost, rq: 'บทเรียนไม่พอ ต้องมี ' + o.cost, buy: o }; }
+        if (o.kind === 'spell') { const SP = G.magic.SPELLS[o.id]; if (o.noteach) return { t: G.magic.offerLabel(s, o) + ' · ' + SP.fx, req: () => false, rq: G.magic.T('rest_lock'), buy: o }; return { t: G.magic.offerLabel(s, o) + ' (บทเรียน ' + o.cost + ') · ' + SP.fx, req: s2 => s2.lessons >= o.cost, rq: 'บทเรียนไม่พอ ต้องมี ' + o.cost, buy: o }; }
         const label = o.kind === 'stat'
           ? 'ฝึก' + G.STAT_TH[o.id] + ' จาก ' + (s.pc.st[o.id] >= 0 ? '+' : '') + s.pc.st[o.id] + ' เป็น ' + (s.pc.st[o.id] + 1 >= 0 ? '+' : '') + (s.pc.st[o.id] + 1) + ' (บทเรียน ' + o.cost + ') · คุณใช้ค่านี้มาแล้ว ' + s.use[o.id] + ' ครั้ง'
           : 'เรียน' + G.skL(o.id) + (o.tname ? 'จาก' + o.tname : 'ด้วยตัวเอง') + ' (บทเรียน ' + o.cost + ') · ' + G.SKILLS[o.id].fx;
@@ -608,8 +608,8 @@
     if (o.kind === 'build') { s.home.b[o.id] = s.t; s.grown.push({ t: s.t, kind: 'build', id: o.id }); return ['ทุกคนลงแรงจนเสร็จ ' + s.home.name + 'มี' + G.BUILDINGS[o.id].n + 'แล้ว · ' + G.BUILDINGS[o.id].fx, '']; }
     if (o.kind === 'spell') {
       s.lessons -= o.cost;
-      const SP = G.magic.SPELLS[o.id]; G.magic.learn(s, o.id, null);
-      return ['คุณวาดวงแหวนผิดซ้ำแล้วซ้ำเล่าในหิมะ ลบแล้ววาดใหม่ทุกคืน จนวันหนึ่งเส้นที่วาดเรืองขึ้นตามที่ตั้งใจ คุณรู้เวท' + SP.n + 'แล้ว · ' + SP.fx, ''];
+      G.magic.learn(s, o.id, null);
+      return [G.magic.learnText(s, o), ''];
     }
     s.lessons -= o.cost; s.grown.push({ t: s.t, kind: o.kind, id: o.id });
     if (o.kind === 'stat') {
@@ -1648,7 +1648,7 @@
     s.noto = Math.floor(s.noto / 2);
     s.mem = [{ t: s.t, x: smiled ? 'ต้องทิ้งความทรงจำของ' + prev.name + 'ไว้ข้างหลัง' : 'ฝัง' + prev.name + 'ด้วยมือของตัวเอง' }];
     s.breaks = 0; s.der = []; s.scars = 0;
-    if (G.magic) G.magic.init(s, true); // ทายาทมีอาคานาของตัวเอง เวทที่รู้ตอนรับช่วงสุ่มตามรหัสใหม่
+    if (G.magic) G.magic.init(s, true, prev); // ทายาทมีอาคานาของตัวเอง เผ่ามนุษย์รู้เวทเท่าที่คนก่อนหรือพ่อแม่สอนไว้ (23 ธ.ค.) เผ่าอื่นสุ่มตามรหัสใหม่
     // ทายาทโตมากับยุคล่มสลาย ทักษะที่ผู้ปกครองสอนไว้ติดตัวมาทั้งหมด ถ้ายังไม่เคยเรียนอะไร อย่างน้อยได้ทักษะแรกของคนก่อน
     const inh = (c.sk || []).slice();
     s.pc.sk = [...new Set(inh)];
@@ -1656,7 +1656,7 @@
     s.pc.ad = [...new Set((c.ad || []).concat((prev.ad || []).filter(x => ri(s, 10) < (G.ADAPT[x] && G.ADAPT[x].kind === 'way' ? 6 : 4))))];
     s.lessons = 0; s.use = {}; s.grown = []; s.downs = G.DOWNTIMES.filter(x => x > s.t); s.ynext = false;
     s.gen += 1; s.pendingEnd = null; s.end = null; s.phase = 'event';
-    const taughtL = s.pc.sk.map(x => G.SKILLS[x].n).concat(s.pc.ad.map(x => G.ADAPT[x].n));
+    const taughtL = s.pc.sk.map(x => G.SKILLS[x].n).concat(s.pc.ad.map(x => G.ADAPT[x].n)).concat(s.mag && s.mag.fromKind === 'heir' ? s.mag.sp.map(id => 'เวท' + G.magic.SPELLS[id].n) : []);
     const taught = taughtL.length ? '\n\nสิ่งที่' + prev.name + 'สอนไว้ติดตัวคุณมา: ' + taughtL.join(' · ') : '';
     s.heirIntro = (smiled ? prev.name + 'ติดโรคจนไม่เหลือตัวเองแล้ว ร่างนั้นยังเดินอยู่และยังจำชื่อคุณได้' : 'คุณคือคนที่ต้องเดินต่อหลังจาก' + prev.name + 'จากไป') + taught;
     if (G.sys && G.sys.heir) G.sys.heir(s, prev, heirC, prevEnd);
