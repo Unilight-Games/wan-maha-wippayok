@@ -25,6 +25,10 @@
     return String(X[raw]).replace(/\{(who|deed|good|bad|n|title)\}/g, (m, x) => v && v[x] != null ? v[x] : '');
   };
   D.T = T;
+  // ชีวิตที่จบแบบตัวละครยังไม่ตาย ใช้แถว _alive ถ้ามี (Non แก้บางแถวให้บอกว่าตัวละครตาย 23 ธ.ค.)
+  const ALIVE = new Set(['unity', 'returned', 'floating', 'north', 'ship', 'smile']);
+  const TK = (s, k) => s && s.end && s.end.kind === 'fate' && ALIVE.has(s.end.id) && (G.LEGACY_TXT || {})[k + '_alive'] ? k + '_alive' : k;
+  D.TK = TK;
 
   // บันทึกการกระทำหลังกดเลือก (เรียกจาก G.choose)
   D.record = function (s, e, i, res, fx) {
@@ -85,9 +89,9 @@
     return 'survivor';
   };
   const homeName = s => s.home ? s.home.name : 'ค่าย';
-  D.title = (s, id) => G.fmt(s, T(id + '_t').replace(/\{home\}/g, homeName(s)));
-  D.verdict = (s, id) => G.fmt(s, T(id + '_v').replace(/\{home\}/g, homeName(s)));
-  D.epi = (s, id) => G.fmt(s, T(id + '_e').replace(/\{home\}/g, homeName(s)));
+  D.title = (s, id) => G.fmt(s, T(TK(s, id + '_t')).replace(/\{home\}/g, homeName(s)));
+  D.verdict = (s, id) => G.fmt(s, T(TK(s, id + '_v')).replace(/\{home\}/g, homeName(s)));
+  D.epi = (s, id) => G.fmt(s, T(TK(s, id + '_e')).replace(/\{home\}/g, homeName(s)));
 
   // รายการความดี ความชั่ว และเรื่องหนักใจ เรียงจากเรื่องหนักที่สุด
   D.lists = function (s, max) {
@@ -143,7 +147,7 @@
       if (line) out.push(G.fmt(s, line));
     }
     const gn = s.col && G.pop ? G.pop(s) : s.group ? s.group.size : 0;
-    if (gn > 0) out.push(T('grp_' + tone, { n: gn }) || T('grp_plain', { n: gn }));
+    if (gn > 0) out.push(T(TK(s, 'grp_' + tone), { n: gn }) || T('grp_plain', { n: gn }));
     if ((s.led && s.led.saved) > 0) out.push(T('saved_line', { n: s.led.saved }));
     const L = D.lists(s, 1);
     if (L.badN >= 3) out.push(T('wronged_line', { n: L.badN }));

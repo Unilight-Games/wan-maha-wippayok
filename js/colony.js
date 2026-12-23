@@ -76,7 +76,7 @@
     const c = s.col; if (!c) return;
     s.res.food += Math.min(c.grain, 12); s.res.fuel += Math.min(c.heat, 10);
     s.col = null; if (s.home) s.home.tier = G.homeTier(s);
-    if (res) res.notes.push(why || (s.home ? s.home.name : 'นิคม') + 'เหลือคนน้อยจนแบ่งงานกันไม่ไหวอีกแล้ว ทุกคนกลับไปใช้ชีวิตแบบกลุ่มเล็กเหมือนเดิม');
+    if (res) res.notes.push(why || (s.home ? s.home.name : 'นิคม') + 'เหลือผู้คนร่อยหรอจนไม่อาจแบ่งงานประคองระบบนิคมต่อไปได้อีก ทุกคนจำต้องยุบกลับไปใช้ชีวิตดิ้นรนแบบกลุ่มเล็กเช่นเดิม');
     s.mem.push({ t: s.t, x: 'นิคมแตกกลับเป็นกลุ่มเล็ก' });
   };
 
@@ -148,14 +148,14 @@
     let dpop = 0;
     if (!starved && c.health >= 40 && C.seasons(s) >= 1 && R(s) < P * .012) dpop += 1; // คนเกิดช้าลงเมื่อยุ้งพร่อง
     if (c.gate === 'open' && c.safe >= 40 && C.seasons(s) >= 2 && C.heatSeasons(s) >= 1.5 && c.order >= 35 && R(s) < 1 - P / 90) { // นิคมที่ใหญ่แล้ว คนแปลกหน้ามาขออยู่น้อยลง
-      const n = ri(s, 3) + (G.homeTier(s) >= 4 ? 1 : 0); if (n) { dpop += n; res.notes.push('มีคนแปลกหน้า ' + n + ' คนมาขออยู่ใน' + s.home.name); if (ri(s, 8) === 0) { res.notes.push('หนึ่งในคนใหม่หัวเราะผิดจังหวะตั้งแต่คืนแรก'); c.health = clamp(c.health - 8, 0, 100); } }
+      const n = ri(s, 3) + (G.homeTier(s) >= 4 ? 1 : 0); if (n) { dpop += n; res.notes.push('มีคนแปลกหน้า ' + n + ' คนมาขออยู่ใน' + s.home.name); if (ri(s, 8) === 0) { res.notes.push('หนึ่งในผู้ลี้ภัยหน้าใหม่หลุดหัวเราะผิดที่ผิดจังหวะขึ้นมาตั้งแต่คืนแรก'); c.health = clamp(c.health - 8, 0, 100); } }
     }
-    if (starved) { const n = Math.ceil(P * .08); dpop -= n; res.notes.push('ยุ้งฉางของนิคมว่าง คนในนิคม ' + n + ' คนอดตายหรือหนีไปในรอบนี้'); c.order = clamp(c.order - 10, 0, 100); s.lack = s.lack || {}; s.lack.food = s.t; }
-    if (froze) { const n = Math.ceil(P * .05); dpop -= n; res.notes.push('ฟืนของนิคมหมด คนแก่กับเด็ก ' + n + ' คนไม่ตื่นขึ้นมาในเช้าที่หนาวที่สุด'); }
+    if (starved) { const n = Math.ceil(P * .08); dpop -= n; res.notes.push('ยุ้งฉางของนิคมว่าง คนในนิคม ' + n + ' คนต้องอดตายหรือทิ้งถิ่นหนีหายไปในรอบนี้'); c.order = clamp(c.order - 10, 0, 100); s.lack = s.lack || {}; s.lack.food = s.t; }
+    if (froze) { const n = Math.ceil(P * .05); dpop -= n; res.notes.push('ฟืนของนิคมหมด คนแก่กับเด็ก ' + n + ' คนหนาวแข็งตายไม่ตื่นขึ้นมาอีกในเช้าที่อากาศเยือกแข็งที่สุด'); }
     if (c.health < 25) { const n = Math.ceil(P * .04); dpop -= n; res.notes.push('โรคลามไปทั่วนิคม คนป่วยตายไป ' + n + ' คน'); if (ri(s, 3) === 0) H().applyFx(s, 'expose', res); }
-    if (c.order < 25) { const n = Math.ceil(P * .06); dpop -= n; res.notes.push('มีคน ' + n + ' คนเก็บของออกจากนิคมไปกลางดึก เพราะไม่เชื่อว่าที่นี่จะรอด'); }
+    if (c.order < 25) { const n = Math.ceil(P * .06); dpop -= n; res.notes.push('มีคน ' + n + ' คนแอบเก็บข้าวของหลบหนีออกจากนิคมไปกลางดึก เพราะหมดศรัทธาว่าที่นี่จะรอดพ้นความตายไปได้'); }
     if (dpop) { const b = s.group.size; s.group.size = Math.max(0, b + dpop); chip(res, 'size', s.group.size - b); }
-    if (c.order < 15 && c.role === 'leader' && ri(s, 3) === 0) { s.leader = false; c.role = 'folk'; s.group.trust = clamp(s.group.trust - 2, -5, 5); res.notes.push('สภานิคมปลดคุณออกจากตำแหน่งผู้นำ คนในนิคมไม่ยอมฟังคุณอีกแล้ว'); s.mem.push({ t: s.t, x: 'ถูกปลดจากตำแหน่งผู้นำนิคม' }); }
+    if (c.order < 15 && c.role === 'leader' && ri(s, 3) === 0) { s.leader = false; c.role = 'folk'; s.group.trust = clamp(s.group.trust - 2, -5, 5); res.notes.push('สภานิคมลงมติปลดคุณออกจากตำแหน่งผู้นำ ชาวนิคมหมดความยำเกรงและไม่ยอมฟังคำสั่งของคุณอีกต่อไป'); s.mem.push({ t: s.t, x: 'ถูกปลดจากตำแหน่งผู้นำนิคม' }); }
     // ส่วนแบ่งของครัวเรือน
     const Nh = G.needs(s);
     const k = ({ full: 1, lean: .75, strict: .5 })[c.ration];
@@ -167,7 +167,7 @@
     if (wsh + wage.fuel) { s.res.fuel += wsh + wage.fuel; chip(res, 'fuel', wsh + wage.fuel); }
     if (c.role === 'healer' && half) { s.res.med += 1; chip(res, 'med', 1); }
     if (c.role === 'teacher' && half && s.t < 408) { s.res.candle += 1; chip(res, 'candle', 1); }
-    if (k < 1 && !starved) res.notes.push(k <= .5 ? 'นิคมปันส่วนเข้มงวด บ้านของคุณได้ส่วนแบ่งแค่ครึ่งเดียว' : 'นิคมลดส่วนแบ่ง บ้านของคุณได้สามในสี่ส่วน');
+    if (k < 1 && !starved) res.notes.push(k <= .5 ? 'นิคมบังคับใช้กฎปันส่วนอย่างโหดหิน บ้านของคุณจึงได้รับอาหารเหลือเพียงครึ่งส่วนเท่านั้น' : 'นิคมประกาศลดการปันส่วนลง บ้านของคุณได้รับอาหารเหลือเพียงสามในสี่ส่วน');
     c.hist.push({ t: s.t, p: G.pop(s), g: Math.round(C.seasons(s) * 10) / 10, sf: c.safe, hl: c.health, od: c.order }); if (c.hist.length > 40) c.hist.shift();
     // คนเหลือน้อยจนนิคมแตก
     if (G.pop(s) < 9) C.dissolve(s, res);
