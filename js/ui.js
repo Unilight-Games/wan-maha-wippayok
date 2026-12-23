@@ -340,7 +340,7 @@
     const lead = s.col.role === 'leader';
     return h('div', { class: 'cdevw' },
       h('div', { class: 'meta' }, 'การพัฒนานิคม · ที่นอนพอสำหรับ ' + C.cap(s) + ' คน'),
-      C.upkeep && C.upkeep(s).grain ? h('small', { class: 'meta' }, 'ค่าซ่อมแซมรอบละข้าว ' + C.upkeep(s).grain + ' ฟืน ' + C.upkeep(s).heat + ' · จ่ายไม่ไหวจะมีหลังหนึ่งทรุดพัง') : null,
+      C.upkeep && C.upkeep(s).grain ? h('small', { class: 'meta' }, 'ค่าซ่อมแซมรอบละข้าว ' + C.upkeep(s).grain + ' ฟืน ' + C.upkeep(s).heat + ' · หากจ่ายไม่ไหว สิ่งปลูกสร้างหนึ่งหลังจะทรุดโทรมจนพังทลายลง') : null,
       C.STAGES.map((st, i) => h('div', { class: 'cdev' + (C.stageOpen(s, i) ? '' : ' shut') },
         h('b', null, 'ขั้นที่ ' + (i + 1) + ' ' + st.n),
         C.BLIST.filter(id => G.BUILDINGS[id].st === i).map(id => {
@@ -348,7 +348,7 @@
           const state = done ? 'สร้างแล้ว' : miss.length ? 'ต้องมี ' + miss.join(' · ') : 'สร้างได้แล้ว · ราคา ' + C.costText(B.cost);
           return h('span', tip(B.n, [B.fx, state], { class: 'tag cb ' + (done ? 'ok' : miss.length ? 'lock' : 'av') }), (done ? '✓ ' : '') + B.n);
         }))),
-      h('small', { class: 'meta' }, lead ? 'คุณสั่งสร้างได้ตอนพักทบทวน' : 'สภานิคมเลือกสร้างเองปีละหลัง เมื่อข้าวในยุ้งพอกินอีกสองรอบหลังจ่าย'));
+      h('small', { class: 'meta' }, lead ? 'ในฐานะผู้นำ คุณสามารถสั่งก่อสร้างเพิ่มเติมได้ในช่วงพักทบทวน' : 'สภานิคมจะเป็นผู้ตัดสินใจก่อสร้างเองปีละหนึ่งหลัง หากเสบียงในยุ้งฉางยังคงเหลือเพียงพอสำหรับอีกสองรอบหลังหักค่าใช้จ่ายแล้ว'));
   }
 
   // ตั้งชื่อลูกเอง (22 ธ.ค. ตามที่ Non สั่ง): ช่องพิมพ์ในแถวของลูกคนนั้น ไม่ใช้กล่อง prompt ของเบราว์เซอร์

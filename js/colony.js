@@ -45,20 +45,20 @@
     { n: 'นิคมใหญ่', need: 3, pop: 60 }
   ];
   const CB = {
-    longhouse: { n: 'เรือนยาว', st: 0, cost: 'cgrain-8 cheat-10', req: [], beds: 14, vis: .04, fx: 'นิคมรับคนได้มากขึ้น 14 คน · ใช้ฟืนน้อยลง 1 ทุกรอบดูแลกลุ่ม' },
-    granary: { n: 'ยุ้งฉางยกพื้น', st: 0, cost: 'cgrain-6 cheat-8', req: ['store'], beds: 2, vis: .04, lure: 'beast', fx: 'ยุ้งเก็บข้าวได้มากขึ้นอีกสามรอบ ข้าวที่ล้นยุ้งเน่าน้อยลงครึ่งหนึ่ง · กลิ่นข้าวล่อสัตว์ร้าย' },
+    longhouse: { n: 'เรือนยาว', st: 0, cost: 'cgrain-8 cheat-10', req: [], beds: 14, vis: .04, fx: 'รองรับผู้คนเพิ่มได้อีก 14 คน · ลดการใช้ฟืนลง 1 ทุกรอบดูแลกลุ่ม' },
+    granary: { n: 'ยุ้งฉางยกพื้น', st: 0, cost: 'cgrain-6 cheat-8', req: ['store'], beds: 2, vis: .04, lure: 'beast', fx: 'ยุ้งเก็บเสบียงได้นานขึ้นอีกสามรอบ ข้าวส่วนเกินเน่าเสียน้อยลงครึ่งหนึ่ง · กลิ่นข้าวอาจล่อฝูงสัตว์ร้ายเข้ามา' },
     ditch: { n: 'คูดินรอบนิคม', st: 0, cost: 'cgrain-10 cheat-6', req: ['wall'], beds: 2, vis: .02, fx: 'ความปลอดภัยของนิคม +6' },
-    workshop: { n: 'โรงช่าง', st: 1, cost: 'cgrain-10 cheat-10 salv-2', req: ['longhouse'], beds: 6, vis: .05, fx: 'นิคมหาอาหารและฟืนได้มากขึ้นหนึ่งในยี่สิบ · เสียงค้อนดังไปไกล' },
+    workshop: { n: 'โรงช่าง', st: 1, cost: 'cgrain-10 cheat-10 salv-2', req: ['longhouse'], beds: 6, vis: .05, fx: 'นิคมเสาะหาอาหารและฟืนได้มากขึ้นหนึ่งในยี่สิบ · เสียงตอกค้อนดังก้องออกไปไกล' },
     well: { n: 'บ่อน้ำลึก', st: 1, cost: 'cgrain-8 cheat-6', req: [['filter', 'healer']], beds: 4, vis: .02, fx: 'สุขภาพของนิคม +6' },
-    pens: { n: 'คอกสัตว์', st: 1, cost: 'cgrain-12 cheat-6', req: ['smokehouse'], beds: 4, vis: .05, lure: 'beast', fx: 'ยุ้งได้ข้าวเพิ่ม 2 ทุกรอบดูแลกลุ่ม · กลิ่นสัตว์ในคอกล่อสัตว์ร้าย' },
-    bell: { n: 'หอระฆัง', st: 1, cost: 'cgrain-6 cheat-8 salv-1', req: ['watch'], beds: 2, vis: .02, fx: 'ความปลอดภัยของนิคม +5 · ไล่ผู้บุกกลับไปได้บ่อยขึ้น' },
-    market: { n: 'ลานตลาด', st: 2, cost: 'cgrain-10 cheat-6', req: ['workshop'], beds: 10, vis: .07, lure: 'band', fx: 'คนแปลกหน้ามาขออยู่มากขึ้น · ระเบียบของนิคม +5 · แลกของตอนพักทบทวนได้ราคาดีขึ้น · ข่าวเรื่องของในตลาดล่อโจร' },
-    infirmary: { n: 'เรือนรักษา', st: 2, cost: 'cgrain-10 cheat-10 med-2', req: ['healer', 'well'], beds: 4, vis: .02, fx: 'สุขภาพของนิคม +8 · คนตายจากโรคระบาดน้อยลงครึ่งหนึ่ง' },
-    gatehouse: { n: 'ป้อมประตู', st: 2, cost: 'cgrain-14 cheat-14 salv-2', req: ['ditch', 'bell'], beds: 4, vis: .03, fx: 'ความปลอดภัยของนิคม +8 · ไล่ผู้บุกกลับไปได้บ่อยขึ้น' },
-    archive: { n: 'หอบันทึก', st: 2, cost: 'cgrain-6 cheat-6 candle-3', req: ['school'], beds: 2, vis: .01, fx: 'ระเบียบของนิคม +6 · บทเรียนเพิ่ม 1 ทุกครั้งที่พักทบทวน' },
-    forge: { n: 'โรงตีเหล็ก', st: 3, cost: 'cgrain-14 cheat-18 salv-3', req: ['workshop'], beds: 6, vis: .08, lure: 'band', fx: 'ความปลอดภัยของนิคม +4 · หาอาหารและฟืนได้มากขึ้นอีกเล็กน้อย · ควันกับเสียงค้อนเห็นและได้ยินจากที่ไกล' },
-    innerfields: { n: 'ไร่ในแนวกำแพง', st: 3, cost: 'cgrain-16 cheat-10', req: ['field', 'ditch'], beds: 8, vis: .04, fx: 'ยุ้งได้ข้าวเพิ่ม 3 ทุกรอบดูแลกลุ่ม · ในยุคที่มนุษย์ถูกไล่ล่า ไร่ในกำแพงยังทำต่อได้' },
-    hall: { n: 'หอประชุม', st: 3, cost: 'cgrain-12 cheat-12', req: ['archive'], beds: 6, vis: .03, fx: 'ระเบียบของนิคม +10 · เมื่อนิคมระส่ำ คนหนีออกไปน้อยลงครึ่งหนึ่ง' }
+    pens: { n: 'คอกสัตว์', st: 1, cost: 'cgrain-12 cheat-6', req: ['smokehouse'], beds: 4, vis: .05, lure: 'beast', fx: 'ยุ้งได้รับเสบียงเพิ่ม 2 ทุกรอบดูแลกลุ่ม · กลิ่นสาบสัตว์ในคอกอาจดึงดูดสัตว์ร้ายเข้ามา' },
+    bell: { n: 'หอระฆัง', st: 1, cost: 'cgrain-6 cheat-8 salv-1', req: ['watch'], beds: 2, vis: .02, fx: 'ความปลอดภัยของนิคม +5 · ตรวจพบและขับไล่ผู้บุกรุกกลับไปได้บ่อยขึ้น' },
+    market: { n: 'ลานตลาด', st: 2, cost: 'cgrain-10 cheat-6', req: ['workshop'], beds: 10, vis: .07, lure: 'band', fx: 'มีคนแปลกหน้าแวะเวียนมาขอพึ่งพิงมากขึ้น · ระเบียบของนิคม +5 · แลกเปลี่ยนสิ่งของตอนพักทบทวนได้คุ้มค่าขึ้น · ข่าวคราวของมีค่าในตลาดอาจล่อพวกโจรเข้ามา' },
+    infirmary: { n: 'เรือนรักษา', st: 2, cost: 'cgrain-10 cheat-10 med-2', req: ['healer', 'well'], beds: 4, vis: .02, fx: 'สุขภาพของนิคม +8 · ลดอัตราการตายจากโรคระบาดลงได้ครึ่งหนึ่ง' },
+    gatehouse: { n: 'ป้อมประตู', st: 2, cost: 'cgrain-14 cheat-14 salv-2', req: ['ditch', 'bell'], beds: 4, vis: .03, fx: 'ความปลอดภัยของนิคม +8 · ป้องกันแนวประตูและขับไล่ผู้บุกรุกกลับไปได้บ่อยขึ้น' },
+    archive: { n: 'หอบันทึก', st: 2, cost: 'cgrain-6 cheat-6 candle-3', req: ['school'], beds: 2, vis: .01, fx: 'ระเบียบของนิคม +6 · ได้รับบทเรียนเพิ่ม 1 ทุกครั้งที่หยุดพักทบทวน' },
+    forge: { n: 'โรงตีเหล็ก', st: 3, cost: 'cgrain-14 cheat-18 salv-3', req: ['workshop'], beds: 6, vis: .08, lure: 'band', fx: 'ความปลอดภัยของนิคม +4 · เก็บหาอาหารและฟืนได้มากขึ้นอีกเล็กน้อย · เปลวควันและเสียงตีเหล็กดังไกลจนสังเกตเห็นได้จากระยะไกล' },
+    innerfields: { n: 'ไร่ในแนวกำแพง', st: 3, cost: 'cgrain-16 cheat-10', req: ['field', 'ditch'], beds: 8, vis: .04, fx: 'ยุ้งได้รับข้าวเพิ่ม 3 ทุกรอบดูแลกลุ่ม · แม้ในยุคที่มนุษย์ถูกไล่ล่าอย่างหนัก ไร่ภายในแนวกำแพงก็ยังคงเพาะปลูกต่อไปได้' },
+    hall: { n: 'หอประชุม', st: 3, cost: 'cgrain-12 cheat-12', req: ['archive'], beds: 6, vis: .03, fx: 'ระเบียบของนิคม +10 · เมื่อนิคมเกิดความระส่ำระสาย จำนวนผู้ที่ตีตัวออกห่างและหนีไปจะลดลงครึ่งหนึ่ง' }
   };
   C.BLIST = Object.keys(CB);
   for (const [id, b] of Object.entries(CB)) G.BUILDINGS[id] = Object.assign({ col: true }, b);
@@ -74,7 +74,7 @@
     const all = C.BLIST.filter(id => bld(s, id)); if (!all.length) return null;
     const pref = lure ? all.filter(id => CB[id].lure === lure) : [], pool = pref.length ? pref : all;
     const id = pool[H().ri(s, pool.length)]; delete s.home.b[id];
-    if (res) res.notes.push(why === 'upkeep' ? 'ข้าวกับฟืนของนิคมไม่พอซ่อมแซมสิ่งปลูกสร้าง ' + CB[id].n + 'จึงทรุดพังลง ต้องสร้างใหม่' : 'การบุกครั้งนี้พัง' + CB[id].n + 'ลงจนใช้การไม่ได้ ต้องสร้างใหม่');
+    if (res) res.notes.push(why === 'upkeep' ? 'เสบียงและฟืนของนิคมไม่พอที่จะใช้ซ่อมบำรุงสิ่งปลูกสร้าง ' + CB[id].n + 'จึงพังทลายลงจนสิ้นสภาพ จำต้องลงแรงสร้างขึ้นมาใหม่' : 'การโจมตีระลอกนี้ทำลาย' + CB[id].n + 'จนพังยับเยินไม่อาจใช้การได้อีก จำต้องรื้อถอนและสร้างใหม่');
     s.mem.push({ t: s.t, x: CB[id].n + 'ของ' + s.home.name + 'พังลง' });
     return id;
   };
@@ -110,7 +110,7 @@
     if (!council) for (const [r, v] of Object.entries(k.hh)) s.res[r] = Math.max(0, (s.res[r] || 0) - v);
     s.home.b[id] = s.t; s.grown = s.grown || []; s.grown.push({ t: s.t, kind: 'build', id });
     // คำสั่งของผู้นำมีผลเขียนอยู่ในปุ่มแล้ว ผลจึงเล่าแค่ว่าสร้างเสร็จ ส่วนมติของสภาบอกผลด้วยเพราะผู้เล่นไม่ได้กดเอง
-    const line = council ? 'สภานิคมลงมติใช้ข้าวกับฟืนของนิคมสร้าง' + CB[id].n + 'เสร็จ · ' + CB[id].fx : 'ชาวนิคมลงแรงตามคำสั่งของคุณจนสร้าง' + CB[id].n + 'เสร็จ';
+    const line = council ? 'สภานิคมมีมติปันข้าวและฟืนจากคลังกลางมาสร้าง' + CB[id].n + 'เสร็จ · ' + CB[id].fx : 'ชาวนิคมต่างเร่งลงแรงตามคำสั่งของคุณจนก่อสร้าง' + CB[id].n + 'เสร็จ';
     if (res) res.notes.push(line);
     s.mem.push({ t: s.t, x: s.home.name + 'สร้าง' + CB[id].n });
     return line;
@@ -157,7 +157,7 @@
     if (role !== 'leader') autoPolicy(s);
     s.home.tier = 3;
     if (res) res.notes.push('จากนี้' + s.home.name + 'คือนิคม ของที่กลุ่มสะสมไว้ย้ายเข้ายุ้งฉางกับกองฟืนของนิคม บ้านของคุณได้ส่วนแบ่งทุกรอบดูแลกลุ่ม ส่วนบทบาทของคุณคือ' + C.ROLES[role].n);
-    if (res) res.notes.push('บ้านของคุณเก็บเสบียงกับฟืนไว้ได้พอใช้สองฤดู ส่วนที่เกินจะถูกฝากเข้ายุ้งกับกองฟืนของนิคมเอง');
+    if (res) res.notes.push('เรือนของคุณสำรองเสบียงและฟืนไว้ได้เพียงพอสำหรับสองฤดู ส่วนที่เกินจากนี้จะถูกส่งไปสมทบเข้ายุ้งฉางและกองฟืนกลางของนิคมโดยอัตโนมัติ');
     s.mem.push({ t: s.t, x: s.home.name + 'กลายเป็นนิคม และคุณเป็น' + C.ROLES[role].n });
   };
 
@@ -264,12 +264,12 @@
     // ยุ้งว่าง ชาวนิคมขอแบ่งจากทุกครัว บ้านของคุณเสียเท่าที่ต้องกินหนึ่งรอบ · ว่างสองฤดูติดกัน นิคมระส่ำจนบ้านทุกหลังถูกแย่งของจนหมด (23 ธ.ค. ตามที่ Non เคาะ)
     c.emptyRun = starved ? (c.emptyRun || 0) + 1 : 0; c.coldRun = froze ? (c.coldRun || 0) + 1 : 0;
     if (starved && s.res.food > 0) {
-      if (c.emptyRun >= 2) { chip(res, 'food', -s.res.food); s.res.food = 0; c.order = clamp(c.order - 5, 0, 100); res.notes.push('ยุ้งว่างมาสองฤดูติดกัน นิคมระส่ำจนผู้คนบุกเข้าแย่งของกินในทุกบ้าน เสบียงในบ้านของคุณถูกกวาดไปจนหมด'); }
-      else { const tk = Math.min(s.res.food, Math.ceil(Nh.food)); s.res.food -= tk; chip(res, 'food', -tk); res.notes.push('ชาวนิคมมาขอแบ่งเสบียงจากทุกครัว บ้านของคุณต้องแบ่งออกไป ' + tk + ' ส่วน'); }
+      if (c.emptyRun >= 2) { chip(res, 'food', -s.res.food); s.res.food = 0; c.order = clamp(c.order - 5, 0, 100); res.notes.push('ยุ้งฉางว่างเปล่ามาสองฤดูติดกัน ความอดอยากทำให้นิคมระส่ำระสายจนผู้คนกรูกันเข้าปล้นชิงอาหารตามทุกครัวเรือน เสบียงในบ้านของคุณถูกกวาดต้อนไปจนเกลี้ยง'); }
+      else { const tk = Math.min(s.res.food, Math.ceil(Nh.food)); s.res.food -= tk; chip(res, 'food', -tk); res.notes.push('ชาวนิคมต่างพากันมาขอปันส่วนเสบียงจากทุกครัวเรือน บ้านของคุณจำต้องเจียดแบ่งออกไป ' + tk + ' ส่วน'); }
     }
     if (froze && s.res.fuel > 0) {
-      if (c.coldRun >= 2) { chip(res, 'fuel', -s.res.fuel); s.res.fuel = 0; res.notes.push('ฟืนของนิคมหมดมาสองฤดูติดกัน ผู้คนที่หนาวจนสิ้นหวังบุกเข้ารื้อฟืนจากทุกบ้าน ฟืนในบ้านของคุณถูกขนไปจนหมด'); }
-      else { const tk = Math.min(s.res.fuel, Math.max(1, Math.ceil(Nh.fuel))); s.res.fuel -= tk; chip(res, 'fuel', -tk); res.notes.push('ชาวนิคมมาขอแบ่งฟืนจากทุกครัว บ้านของคุณต้องแบ่งออกไป ' + tk + ' ส่วน'); }
+      if (c.coldRun >= 2) { chip(res, 'fuel', -s.res.fuel); s.res.fuel = 0; res.notes.push('กองฟืนของนิคมหมดสิ้นมาสองฤดูติดกัน ความหนาวเหน็บที่กัดกินจนสิ้นหวังผลักให้ผู้คนบุกเข้ารื้อค้นฟืนจากทุกหลังคาเรือน ฟืนในบ้านของคุณถูกขนย้ายไปจนไม่เหลือแม้แต่ท่อนเดียว'); }
+      else { const tk = Math.min(s.res.fuel, Math.max(1, Math.ceil(Nh.fuel))); s.res.fuel -= tk; chip(res, 'fuel', -tk); res.notes.push('ชาวนิคมพากันมาขอปันส่วนฟืนจากทุกครัวเรือน บ้านของคุณจำต้องแบ่งฟืนออกไป ' + tk + ' ส่วน'); }
     }
     const wage = { food: (c.role === 'leader' ? 1 : 0) + (c.role === 'keeper' && C.seasons(s) >= 2 ? 1 : 0), fuel: c.role === 'guard' ? 1 : 0 };
     const half = s.t % 6 < 3;

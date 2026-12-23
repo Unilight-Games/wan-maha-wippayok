@@ -622,7 +622,7 @@
       s.mem.push({ t: s.t, x: 'สอน' + G.skL(o.id) + 'ให้' + c.name });
       return ['คุณสอน' + G.skL(o.id) + 'ให้' + G.callName(c) + 'ข้างกองไฟหลายคืน จนวันหนึ่ง' + c.name + 'ทำได้เองโดยไม่ต้องหันมามองคุณ · ตอนนี้' + c.name + G.skK(o.id) + 'แล้ว', ''];
     }
-    if (o.kind === 'colbuild') { if (!s.col || !G.colony.canAfford(s, o.id, false, 0)) return ['ของในยุ้งกับกองฟืนของนิคมไม่พอแล้ว', '']; return [G.colony.build(s, o.id, null, false), '']; }
+    if (o.kind === 'colbuild') { if (!s.col || !G.colony.canAfford(s, o.id, false, 0)) return ['เสบียงในยุ้งฉางและกองฟืนของนิคมร่อยหรอจนไม่เพียงพออีกต่อไป', '']; return [G.colony.build(s, o.id, null, false), '']; }
     if (o.kind === 'build') { s.home.b[o.id] = s.t; s.grown.push({ t: s.t, kind: 'build', id: o.id }); return ['ทุกคนลงแรงจนเสร็จ ' + s.home.name + 'มี' + G.BUILDINGS[o.id].n + 'แล้ว · ' + G.bfx(s, o.id), '']; }
     if (o.kind === 'spell') {
       s.lessons -= o.cost;
@@ -1452,7 +1452,7 @@
       const df = Math.max(0, s.res.food - cap.food), dw = Math.max(0, s.res.fuel - cap.fuel);
       if (df) { s.col.grain += df; s.res.food = cap.food; chip(res, 'food', -df); }
       if (dw) { s.col.heat += dw; s.res.fuel = cap.fuel; chip(res, 'fuel', -dw); }
-      if ((df || dw) && !s.col.depSeen) { s.col.depSeen = 1; res.notes.push('ของที่เกินที่เก็บในบ้านของคุณถูกฝากเข้ายุ้งกับกองฟืนของนิคม'); }
+      if ((df || dw) && !s.col.depSeen) { s.col.depSeen = 1; res.notes.push('เสบียงและฟืนส่วนที่เกินความจุในบ้านของคุณถูกนำไปฝากรวมไว้ในยุ้งฉางและกองฟืนของนิคมแล้ว'); }
     }
     if (s.res.food > cap.food) { chip(res, 'food', cap.food - s.res.food); s.res.food = cap.food; res.notes.push(s.home ? 'เสบียงล้นเกินกว่าที่เก็บจะรองรับได้ ส่วนที่กองเกินออกมาจึงเน่าเสียและถูกฝูงสัตว์คุ้ยทึ้งกินไป' : 'เสบียงมีมากเกินกำลังที่ทุกคนจะแบกหามไหว จำต้องตัดใจทิ้งส่วนที่เกินไว้เบื้องหลัง'); }
     if (s.res.candle > cap.candle) { chip(res, 'candle', cap.candle - s.res.candle); s.res.candle = cap.candle; }
