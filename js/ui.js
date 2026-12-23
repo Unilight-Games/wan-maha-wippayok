@@ -54,12 +54,11 @@
     window.scrollTo(0, 0);
   }
   const when = s => 'ปีที่ ' + Math.floor(s.t / 12) + (s.t < 12 ? ' เดือนที่ ' + (s.t % 12 + 1) : '') + ' หลังวันฟ้าดับ';
-  // องก์ใหญ่สามองก์กับช่วงย่อยของยุค แสดงใต้ภาพฉาก
+  // ช่วงของยุคใต้ภาพฉาก: บอกแค่ชื่อช่วงที่ตัวละครอยู่ตอนนี้ ไม่บอกองก์และไม่บอกว่าข้างหน้ามีอะไร (Non สั่ง 23 ธ.ค. เพราะเป็นการสปอย)
   function actLine(s) {
     const el = $('actline'); if (!el) return;
-    const a = G.act3(s.t), sub = G.ACT3_SUB[s.act] || '';
-    el.textContent = '';
-    el.append(h('b', tip('act', a === 3 ? (G.isKin(s, 'rimmen') ? 'คุณเป็นมนุษย์ คนล่ามนุษย์ตามหาคุณ' : 'คุณไม่ใช่มนุษย์ แต่ต้องเลือกว่าจะอยู่ข้างไหน') : ''), 'องก์ที่ ' + a + ' · ' + G.ACT3_N[a]), ...(sub ? [sub] : []));
+    const sub = G.ACT3_SUB[s.act] || '';
+    el.textContent = sub; el.classList.toggle('hidden', !sub);
   }
 
   /* ---------------------------------------------------------------- หน้าแรก */
@@ -192,8 +191,6 @@
         h('li', null, 'ทางเลือกในเรื่องไม่มีทางไหนที่ตายแน่ ผลที่หนักที่สุดทำให้บาดเจ็บจนเหลือเลือดหนึ่ง ความตายมาจากความหิว ความหนาว ไข้มานา และอายุ ถ้ามีคนข้างกายที่ยังอยู่ คุณเลือกเดินต่อเป็นคนนั้นได้'),
         h('li', null, 'แผงด้านข้างพับเก็บได้ทีละส่วน กดที่หัวข้อเพื่อเปิดหรือพับ ปุ่ม ▣ มุมขวาบนซ่อนภาพฉากเพื่อให้เรื่องมีที่มากขึ้น'),
         h('li', null, 'เกมบันทึกให้เองทุกครั้งที่คุณเลือก ปุ่มพักจะพาคุณกลับไปหน้าแรก และกดเล่นชีวิตเดิมต่อได้ภายหลัง')),
-      h('h4', null, 'สามองก์ของเรื่อง'),
-      h('ul', { class: 'legend' }, ['act'].map(row)),
       h('h4', null, 'ร่างกาย ใจ และของในมือ'),
       h('ul', { class: 'legend' }, ['hp', 'fw', 'san', 'fever', 'food', 'fuel', 'med', 'candle', 'salv', 'size', 'trust'].map(row)),
       h('h4', null, 'ค่าความสามารถที่ใช้ทอย'),
@@ -207,7 +204,11 @@
       h('h4', null, 'สิ่งที่ติดตัวไปตลอดชีวิต'),
       h('ul', { class: 'legend' }, ['dream', 'lessons', 'fam'].map(row)),
       h('h4', null, 'การออกหาของและความปลอดภัย'),
-      h('ul', { class: 'legend' }, ['focus', 'safety'].map(row))]);
+      h('ul', { class: 'legend' }, ['focus', 'safety'].map(row)),
+      // เครดิตดนตรี (เพลง CC0 จาก OpenGameArt.org ที่ Non อนุญาตให้ใช้ 23 ธ.ค.)
+      ...(G.MUSIC_CREDITS ? [h('h4', null, 'ดนตรีประกอบ'),
+        h('ul', { class: 'credits' }, ...G.MUSIC_CREDITS.map(([t, by]) => h('li', null, t + ' โดย ' + by))),
+        h('p', { class: 'credits' }, 'ทุกเพลงเป็นสาธารณสมบัติ (CC0) จาก OpenGameArt.org')] : [])]);
   }
   $('helpBtn').onclick = e => { e.stopPropagation(); help(); };
   // ซ่อนภาพฉากเพื่อให้เรื่องได้ที่มากขึ้น จำไว้ในเครื่อง
@@ -574,7 +575,6 @@
     const r = S.lastResult, st = $('story');
     st.textContent = '';
     const kids = [h('h3', null, r.title), h('div', { style: 'color:var(--dim);font-size:.92rem;margin:.2rem 0 .5rem' }, 'คุณเลือก: ' + r.choice)];
-    if (r.act) kids.unshift(h('div', { class: 'actcard' }, h('small', null, 'เริ่มองก์ใหม่'), h('b', null, 'องก์ที่ ' + r.act + ' · ' + G.ACT3_N[r.act])));
     if (r.roll) {
       const d = r.roll, dice = d.dice.map((x, i) => h('span', { class: 'die' + (i >= 2 ? ' drop' : '') }, x));
       kids.push(h('div', tip('roll', null, { class: 'roll' }), dice, d.adv ? h('span', tip('adv', null, { class: 'tag adv' }), icon('u_adv'), 'ได้เปรียบ เก็บสองลูกสูง') : d.dis ? h('span', tip('dis', null, { class: 'tag lock' }), icon('u_dis'), 'เสียเปรียบเพราะ' + d.disWhy.join(' และ') + ' เก็บสองลูกต่ำ') : null,

@@ -109,7 +109,7 @@
   let seq = null;
   function startMood(name) {
     stopSeq();
-    if (!name || !MOODS[name]) { curMood = name; return; }
+    if (!name || !MOODS[name]) { fileMood(null); curMood = name; return; }
     if (fileMood(name)) { curMood = name; return; }
     const M = MOODS[name]; let i = 0, nextT = now() + .3;
     curMood = name;
@@ -130,16 +130,25 @@
   }
   function stopSeq() { if (seq) { clearInterval(seq.timer); seq = null; } }
 
-  // ดนตรีจากไฟล์จริง (เมื่อ Non อนุญาตและใส่ไฟล์แล้ว)
-  let fileEl = null;
+  // ดนตรีจากไฟล์จริง (Non อนุญาตให้หาเพลงจากเว็บ 23 ธ.ค.): G.AUDIO_FILES = { อารมณ์: [ไฟล์, ...] }
+  // อารมณ์ที่มีหลายเพลงเล่นต่อกันโดยเริ่มจากเพลงที่สุ่ม · ไฟล์ที่โหลดไม่ได้ถูกจดไว้ แล้วกลับไปใช้ดนตรีที่สร้างสด
+  let fileEl = null; const bad = {};
   function fileMood(name) {
-    const F = window.G && window.G.AUDIO_FILES; const src = F && F[name];
-    if (fileEl && fileEl.dataset.mood === name) return true;
-    if (fileEl) { const old = fileEl; fade(old, 0, 2500, () => old.pause()); fileEl = null; }
-    if (!src) return false;
-    const a = new Audio(src); a.loop = true; a.volume = 0; a.dataset.mood = name;
-    a.play().then(() => fade(a, SND.on ? SND.vol.music : 0, 3000)).catch(() => { });
-    fileEl = a; return true;
+    const F = window.G && window.G.AUDIO_FILES; let list = name && F && F[name];
+    if (typeof list === 'string') list = [list];
+    list = (list || []).filter(x => !bad[x]);
+    if (fileEl && name && fileEl.dataset.mood === name) return true;
+    if (fileEl) { const old = fileEl; old.onended = old.onerror = null; fade(old, 0, 2500, () => old.pause()); fileEl = null; }
+    if (!list.length) return false;
+    let k = Math.floor(R() * list.length);
+    const play = src => {
+      const a = new Audio(src); a.loop = list.length === 1; a.volume = 0; a.dataset.mood = name; a.preload = 'auto';
+      a.onended = () => { if (fileEl !== a) return; k = (k + 1) % list.length; fileEl = play(list[k]); };
+      a.onerror = () => { if (fileEl !== a) return; bad[src] = 1; fileEl = null; if (curMood === name) { curMood = null; startMood(name); } };
+      a.play().then(() => fade(a, SND.on ? SND.vol.music : 0, 3000)).catch(() => { });
+      return a;
+    };
+    fileEl = play(list[k]); return true;
   }
   function fade(a, to, ms, done) { const from = a.volume, t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); else if (done) done(); }; step(); }
 
