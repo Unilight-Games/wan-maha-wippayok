@@ -486,7 +486,12 @@
   G.ACT3_N = { 1: 'การล่มสลาย', 2: 'สงครามแห่งความอดอยาก', 3: 'การไล่ล่ามนุษย์' };
   G.ACT3_SUB = { 1: 'วันที่ฟ้าดับ', 2: 'หน้าหนาวสี่ปี', 3: '', 4: 'ยุคมืด', 5: 'ศาสดาสีชาด', 6: 'จันทรศักราช' };
   // แรงกดของยุค: องก์หลังผลิตได้มากขึ้น ของที่เสียไปจากเรื่องร้ายและบาดแผลจึงหนักขึ้นตาม
-  G.press = s => { const a = G.act3(s.t); return a === 1 ? 1 : a === 2 ? 1.25 : (s.t >= 624 && G.isKin(s, 'rimmen') ? 1.6 : 1.45); };
+  /* ความยาก (23 ธ.ค. Non สั่งให้เกมยากขึ้น) ปรับที่ตารางนี้ที่เดียว
+     press แรงกดของผลร้ายตามองก์ [องก์1 องก์2 องก์3 มนุษย์หลังเดือน624] (เดิม 1 1.25 1.45 1.6)
+     scav ค่าที่ต้องทอยเพิ่มจึงจะหาของได้มากเป็นพิเศษตามองก์ (เดิม 0 ทุกองก์) · raid ตัวคูณโอกาสถูกบุกตามองก์ (เดิม 1)
+     lack ขาดเสบียงหรือเชื้อเพลิงติดกันหลายฤดู แผลลึกขึ้นฤดูละหนึ่ง สูงสุดเท่านี้ (เดิมเสียเลือดหนึ่งเสมอ) */
+  G.HARD = { press: [1.15, 1.6, 1.85, 2], scav: [0, 1, 1], raid: [1.3, 1.8, 1.8], lack: 2 };
+  G.press = s => { const a = G.act3(s.t), P = G.HARD.press; return a === 1 ? P[0] : a === 2 ? P[1] : (s.t >= 624 && G.isKin(s, 'rimmen') ? P[3] : P[2]); };
   G.ACT_N = { 1: 'วันที่ฟ้าดับ', 2: 'หน้าหนาวสี่ปี', 3: 'สงครามแห่งความอดอยาก', 4: 'ยุคมืด', 5: 'ศาสดาสีชาด', 6: 'จันทรศักราช' };
   G.horizon = s => G.pk(s) === 'sea' ? 12 * 37 : 12 * (s.endY || 75) + 12;
   G.ENDS = ['Z1', 'Z2', 'Z3', 'Z4'];
@@ -602,6 +607,7 @@
       const c = G.compsAlive(s).find(x => x.name === o.who);
       if (!c || (c.sk || []).includes(o.id)) return ['ไม่มีใครให้สอนแล้ว', ''];
       c.sk = (c.sk || []).concat(o.id); s.grown.push({ t: s.t, kind: 'teach', id: o.id });
+      if (G.deeds) G.deeds.add(s, ['teach'], 'พักทบทวน', 'สอน' + G.skL(o.id) + 'ให้' + G.callName(c));
       s.mem.push({ t: s.t, x: 'สอน' + G.skL(o.id) + 'ให้' + c.name });
       return ['คุณสอน' + G.skL(o.id) + 'ให้' + G.callName(c) + 'ข้างกองไฟหลายคืน จนวันหนึ่ง' + c.name + 'ทำได้เองโดยไม่ต้องหันมามองคุณ · ตอนนี้' + c.name + G.skK(o.id) + 'แล้ว', ''];
     }
@@ -748,6 +754,7 @@
       else if (/san-\d/.test(fx) && !/hp-\d/.test(fx)) res.text += '\n\n' + G.fmt(s, G.cope(s));
     }
     if (G.sys && G.sys.after) G.sys.after(s, e, c, res, out, alive0);
+    if (G.deeds && !c.buy) G.deeds.record(s, e, i, res, typeof out[1] === 'string' ? out[1] : ''); // บัญชีความดีความชั่ว (23 ธ.ค.)
     // ชิปจากทางเลือกนี้แยกจากชิปของทั้งปี (ออกหาของ กิน เผาฟืน) เพื่อให้ผู้เล่นเห็นว่าของมาจากไหน
     const evN = res.chips.length;
     // บันทึก
@@ -1222,7 +1229,8 @@
     const streetwise = has(s, 'street') && G.town(s);
     const roll = dd[0] + dd[1] + Math.max(st.PER, st.STR, streetwise ? st.AGI : -9) + (has(s, 'forage') || streetwise ? 1 : 0) + (cu(s, 'food', 'work') ? 1 : 0)
       + (ad(s, 'snowread') && winter ? 1 : 0) - (s.caravan && !ad(s, 'cairn') ? 1 : 0);
-    let g = roll >= 10 ? 2 : roll >= 7 ? 1 : 0;
+    const sc = G.HARD.scav[G.act3(s.t) - 1] || 0; // หลังการล่มสลาย ของที่หาง่ายถูกเก็บไปหมดแล้ว (G.HARD)
+    let g = roll >= 10 + sc ? 2 : roll >= 7 ? 1 : 0;
     // องก์ 3: มนุษย์ออกหาของได้ไม่ไกล เพราะคนล่ามนุษย์เดินอยู่ทั่ว ผลของการออกหาของจึงตกลงหนึ่งขั้นบ่อย ๆ
     const hunted = G.acts && G.acts.huntForage(s);
     if (hunted && g > 0) { g -= 1; s.yh = s.yh || {}; if (!s.yh.hf) { s.yh.hf = 1; res.notes.push('คนล่ามนุษย์เดินอยู่แถวนั้น ทุกครั้งที่ออกไปหาของ คุณต้องรีบกลับก่อนได้ของครบ'); } }
@@ -1377,20 +1385,22 @@
     const used = (k, n) => { if (n > 0) { res.use = res.use || {}; res.use[k] = (res.use[k] || 0) + n; } };
     if (s.res.food >= need) { s.res.food -= need; chip(res, 'food', -need); used('food', need); }
     else {
-      const miss = need - s.res.food; chip(res, 'food', -s.res.food); used('food', s.res.food); s.res.food = 0; ok.food = false; s.yh.starve = 1; s.lack = s.lack || {}; s.lack.food = s.t;
+      const miss = need - s.res.food; chip(res, 'food', -s.res.food); used('food', s.res.food); s.res.food = 0; ok.food = false; s.yh.starve = 1; s.lack = s.lack || {};
+      s.lackRun = s.lackRun || {}; s.lackRun.food = s.lack.food === s.t - 3 ? (s.lackRun.food || 1) + 1 : 1; s.lack.food = s.t;
       res.notes.push('เสบียงไม่พอ ทุกคนหิว');
       if (s.group.size > 0 && !s.col) { const lost = Math.min(s.group.size, miss * 2); s.group.size -= lost; if (lost) res.notes.push('มีคน ' + lost + ' คนจากไปหรือไม่ตื่นขึ้นมาอีก'); }
       if (ad(s, 'hungerbody') && !s.yh.hb) { s.yh.hb = 1; res.notes.push('กระเพาะที่ชินกับความหิวพาคุณผ่านช่วงที่ไม่มีอะไรกินไปได้โดยไม่ล้มลง'); }
       else if (ad(s, 'barkbread') && ri(s, 2) === 0) res.notes.push('ขนมปังเปลือกสนทำให้ท้องไม่ว่างพอจะผ่านช่วงนั้นไปได้');
-      else { hurt(s, 1, 'starve', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'starve')); }
+      else { const n = Math.min(G.HARD.lack, s.lackRun.food); if (n >= 2) res.notes.push('นี่เป็นฤดูที่ ' + n + ' ติดกันที่ไม่มีอะไรพอกิน ร่างกายของคุณไม่เหลืออะไรให้เผาผลาญแล้ว'); hurt(s, n, 'starve', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'starve')); }
     }
     const fneed = G.needs(s).fuel; // คิดหลังคนที่หิวจากไปแล้ว จำนวนคนมีผลกับฟืน
     if (fneed > 0) {
       if (s.res.fuel >= fneed) { s.res.fuel -= fneed; chip(res, 'fuel', -fneed); used('fuel', fneed); }
       else {
-        chip(res, 'fuel', -s.res.fuel); used('fuel', s.res.fuel); s.res.fuel = 0; ok.fuel = false; s.yh.cold = 1; s.lack = s.lack || {}; s.lack.fuel = s.t; res.notes.push('เชื้อเพลิงหมด ความหนาวเข้ามาถึงกระดูก');
+        chip(res, 'fuel', -s.res.fuel); used('fuel', s.res.fuel); s.res.fuel = 0; ok.fuel = false; s.yh.cold = 1; s.lack = s.lack || {};
+        s.lackRun = s.lackRun || {}; s.lackRun.fuel = s.lack.fuel === s.t - 3 ? (s.lackRun.fuel || 1) + 1 : 1; s.lack.fuel = s.t; res.notes.push('เชื้อเพลิงหมด ความหนาวเข้ามาถึงกระดูก');
         if (ad(s, 'snowcave') && !s.yh.sc && G.pk(s) !== 'sea') { s.yh.sc = 1; res.notes.push('คุณขุดถ้ำหิมะให้ทุกคนมุดเข้าไปนอน ไออุ่นจากตัวคนค้างอยู่ในโพรงจนเช้า'); ok.fuel = true; }
-        else { hurt(s, 1, 'cold', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'cold')); }
+        else { const n = Math.min(G.HARD.lack, s.lackRun.fuel); if (n >= 2) res.notes.push('ไฟดับมา ' + n + ' ฤดูติดกันแล้ว ความหนาวกินลึกเข้าไปถึงกระดูก'); hurt(s, n, 'cold', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'cold')); }
       }
     }
     // แสง: ไม่มีเทียนให้ใช้ไต้ยางสนหรือเติมฟืนให้ไฟสว่างแทน ถ้าไม่มีทั้งสองอย่าง ความมืดจะกินใจ
@@ -1600,6 +1610,7 @@
     const L = s.led;
     s.end.score = s.end.qavg * 2 + s.t * 2 + L.fed * 3 + L.saved * 6 + L.killed * 3 + L.led * 5 + s.noto * 5 + L.unasked * 2;
     s.end.title = G.TITLES.find(x => { try { return x.f(s); } catch (e) { return false; } }).n;
+    if (G.deeds) G.deeds.finish(s); // ภาพจำตามบัญชีความดีความชั่วทั้งชีวิต (23 ธ.ค.)
     // ทายาท (ไม่มีในจุดจบที่ออกจากเกรสแลนด์หรือเมื่อรุ่นทดลองจบ)
     s.end.heirs = (o.fate === 'ship' || o.fate === 'floating' || o.fate === 'north' || o.fate === 'alive' || o.fate === 'eraend' || o.fate === 'unity') ? [] :
       s.comps.map((c, i) => ({ c, i })).filter(x => x.c.alive && ['sibling', 'kid'].includes(x.c.kind) && x.c.age >= 5).map(x => ({ i: x.i, name: x.c.name, rel: x.c.rel, age: x.c.age }));
@@ -1647,7 +1658,7 @@
     s.group.trust = Math.floor(s.group.trust / 2);
     s.noto = Math.floor(s.noto / 2);
     s.mem = [{ t: s.t, x: smiled ? 'ต้องทิ้งความทรงจำของ' + prev.name + 'ไว้ข้างหลัง' : 'ฝัง' + prev.name + 'ด้วยมือของตัวเอง' }];
-    s.breaks = 0; s.der = []; s.scars = 0;
+    s.breaks = 0; s.der = []; s.scars = 0; s.deeds = []; // บัญชีความดีความชั่วเป็นของแต่ละคน ทายาทเริ่มบัญชีใหม่
     if (G.magic) G.magic.init(s, true, prev); // ทายาทมีอาคานาของตัวเอง เผ่ามนุษย์รู้เวทเท่าที่คนก่อนหรือพ่อแม่สอนไว้ (23 ธ.ค.) เผ่าอื่นสุ่มตามรหัสใหม่
     // ทายาทโตมากับยุคล่มสลาย ทักษะที่ผู้ปกครองสอนไว้ติดตัวมาทั้งหมด ถ้ายังไม่เคยเรียนอะไร อย่างน้อยได้ทักษะแรกของคนก่อน
     const inh = (c.sk || []).slice();

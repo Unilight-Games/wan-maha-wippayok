@@ -42,7 +42,7 @@
   };
   // นิคมใหญ่เป็นเป้าที่เห็นชัด (23 ธ.ค. หลังตรวจพบว่านิคมแทบไม่ถูกบุก): ความปลอดภัยที่ใช้คิดโอกาสถูกบุกสูงสุด 80 และโอกาสเพิ่มตามจำนวนคนเกินสิบหก
   A.rate = function (s) {
-    const b = A.base(s); if (!b) return 0;
+    const b = A.base(s) * ((G.HARD && G.HARD.raid[G.act3(s.t) - 1]) || 1); if (!b) return 0; // ตัวคูณความยาก (23 ธ.ค.)
     const v = G.safety(s).v;
     return s.col ? b * risk(Math.min(80, v)) * (1 + Math.max(0, G.pop(s) - 16) / 30) : b * risk(v);
   };

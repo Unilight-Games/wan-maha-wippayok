@@ -64,16 +64,20 @@
   M.T = T;
   M.TEACH_HOME = {};
   for (const id of ['noble', 'scholar', 'separatist', 'sagesfleet', 'healer']) M.TEACH_HOME[id] = (b, hi) => T('home_' + id, { spell: b }) + (hi.length ? T('home_' + id + '_more', { more: lst(hi) }) : '');
-  M.TEACH_KIND = ['mother', 'father', 'grand']; // คนในบ้านที่สอนเด็กตอนเกิดได้
-  M.RING_P = .3; // โอกาสที่ผู้ใหญ่ทั่วไปวาดวงแหวนเป็น (ค่าที่ผมตั้ง ปรับให้คนรู้เวทตอนเกิดราวหนึ่งในสาม)
+  M.TEACH_KIND = ['mother', 'father', 'grand', 'clan']; // คนในบ้านหรือในเผ่าที่สอนเด็กตอนเกิดได้
+  // โอกาสที่ผู้ใหญ่วาดวงแหวนเป็น ตามเผ่าของคนสอน (23 ธ.ค. Non เคาะข้อเสนอข้อ 3: ทุกเผ่าใช้กติกาครูเดียวกัน)
+  // มนุษย์และออร์คราวหนึ่งในสาม (ออร์คเรียนจากผู้อาวุโสพร้อมเสียงสวด Astral §ออร์คาริม) · ไนท์เอลฟ์เรียนด้วยการเลียนแบบ มนุษย์สัตว์เรียนจากชาวนอร์ท จึงน้อยกว่า
+  M.RING_P = { rimmen: .3, orc: .3, nightelf: .15, beast: .15, veilborn: .3, feral: .3, stalker: .15 };
   const hs = str => { let x = 2166136261; for (let i = 0; i < str.length; i++) x = Math.imul(x ^ str.charCodeAt(i), 16777619) >>> 0; return x; };
   // คนข้างกายวาดวงแหวนเป็นหรือไม่: รู้ทฤษฎีมานา หรือสุ่มแบบคงที่ต่อคน (ไม่ใช้ลำดับสุ่มของเกม) แล้วจำไว้
   M.ring = function (s, c) {
     if (!c || !c.alive || c.age < 12) return false;
-    if (c.ring === undefined) c.ring = (c.sk || []).includes('mana') || (hs(s.seed + ':' + c.name + ':' + c.sex) % 1000) < M.RING_P * 1000 ? 1 : 0;
+    if (c.ring === undefined) c.ring = (c.sk || []).includes('mana') || (hs(s.seed + ':' + c.name + ':' + c.sex) % 1000) < (M.RING_P[c.kin || s.pc.kin] || .3) * 1000 ? 1 : 0;
     return !!c.ring;
   };
-  M.newRule = s => s.pc && s.pc.kin === 'rimmen';
+  M.newRule = s => !!s.pc; // ทุกเผ่าใช้กติกาครู (23 ธ.ค.)
+  // ชื่อคนสอน: ญาติใช้คำเรียกญาติ คนในเผ่าใช้ฐานะในเผ่าเป็นป้ายหน้าชื่อ
+  const whoOf = c => G.KINREL.includes(c.rel) ? G.callName(c) : G.tagName(c.rel, c.name);
   // ใครสอนเวทพื้นฐานได้ตอนพักทบทวน: ความรู้ของคุณเอง คนข้างกายที่เป็นผู้ใหญ่และวาดวงแหวนเป็น หรือคนในกลุ่มที่ใหญ่พอ
   M.teacher = function (s) {
     if (M.src(s)) return { kind: 'src' };
@@ -108,7 +112,7 @@
         from = T('heir', { who: prev.name, spell: M.SPELLS[sp[0]].n, also: sp[1] ? T('heir_more', { more: M.SPELLS[sp[1]].n }) : '' }); fromKind = 'heir';
       } else if (a >= 1) {
         const t = s.comps.find(c => M.TEACH_KIND.includes(c.kind) && M.ring(s, c));
-        if (t) { pk(BASIC); from = T('heir_parent', { who: G.callName(t), spell: M.SPELLS[sp[0]].n }); fromKind = 'parent'; }
+        if (t) { pk(BASIC); from = T('heir_parent', { who: whoOf(t), spell: M.SPELLS[sp[0]].n }); fromKind = 'parent'; }
       }
     } else if (a >= 1) {
       const home = card && M.TEACH_HOME[card.id];
@@ -123,7 +127,7 @@
         from = home(M.SPELLS[sp[0]].n, sp.slice(1)); fromKind = 'home';
       } else {
         const t = s.comps.find(c => M.TEACH_KIND.includes(c.kind) && M.ring(s, c));
-        if (t) { pk(BASIC); from = T('parent', { who: G.callName(t), spell: M.SPELLS[sp[0]].n, age: Math.max(4, Math.min(s.pc.age - 1, 5 + Math.floor(r() * 3))) }); fromKind = 'parent'; }
+        if (t) { const key = (G.MAGIC_TXT || {})['parent_' + s.pc.kin] ? 'parent_' + s.pc.kin : 'parent'; pk(BASIC); from = T(key, { who: whoOf(t), spell: M.SPELLS[sp[0]].n, age: Math.max(4, Math.min(s.pc.age - 1, 5 + Math.floor(r() * 3))) }); fromKind = 'parent'; }
       }
     }
     s.mag = { sp, daily: null, use: true, q: -1, n: 0, total: 0, over: 0, mut: 0, ban: 0, log: [], from, fromKind };
@@ -131,7 +135,7 @@
     return s.mag;
   };
   // บรรทัดในหน้าเกิดเมื่อยังไม่รู้เวท
-  M.noneLine = s => T(!M.newRule(s) ? 'none_other' : arc(s) >= 2 ? 'none_high' : 'none_white');
+  M.noneLine = s => T(arc(s) >= 2 ? 'none_high' : 'none_white');
   M.ensure = s => { if (!s.mag) M.init(s); return s.mag; };
 
   /* ---------------------------------------------------------------- ค่าผ่านทาง */

@@ -634,6 +634,7 @@
         h('div', { class: 'kicker', style: 'font-family:var(--ui);color:var(--gold);letter-spacing:.12em;font-size:.82rem' }, e.kind === 'fate' ? 'ชะตา' : 'จุดจบ'),
         h('h2', null, s.pc.name),
         h('div', { class: 'cause' }, e.t),
+        legacyBlock(s),
         e.story ? h('div', { class: 'endstory' }, e.story.split('\n\n').map(x => h('p', null, x))) : null,
         h('div', { class: 'titlebadge' }, 'ฉายา: ' + e.title),
         h('div', { class: 'lines' }, e.lines.filter((x, i) => i !== 1).map(x => h('p', null, x))),
@@ -647,6 +648,7 @@
           h('div', null, h('b', null, e.score), 'คะแนนชีวิต'),
           h('div', null, h('b', null, (e.qavg || 0) + ' / ' + (e.qpeak || 0)), 'คุณภาพชีวิตเฉลี่ย / สูงสุด')),
         spark(e.qh || []),
+        deedsBlock(s),
         s.lineage.length > 1 ? [h('h4', null, 'สายตระกูลนี้'), h('ul', { class: 'lineage' }, s.lineage.map((x, i) => h('li', null, 'รุ่นที่ ' + (i + 1) + ' · ' + x.name + ' เผ่า' + x.kin + ' · ' + x.end + ' · ปีที่ ' + x.y + ' · ฉายา ' + x.title)))] : null,
         heirs.length ? [h('h4', null, 'มีคนที่ยังอยู่'), h('div', { class: 'heirs' }, heirs)] : null,
         h('div', { style: 'display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem' },
@@ -656,6 +658,24 @@
           h('button', { class: 'btn', onclick: log }, 'อ่านบันทึกชีวิตนี้'),
           h('button', { class: 'btn', onclick: () => { drop(KEY); S = null; title(); } }, 'หน้าแรก')))));
     show('ending'); save();
+  }
+
+  /* ภาพจำและบัญชีความดีความชั่ว (23 ธ.ค. ตามที่ Non สั่ง): ชื่อฉากจบตามสิ่งที่สะสมมา รายการความดี ความชั่ว
+     เรื่องหนักที่ยุคบังคับให้ทำ และภาพจำของทุกคนที่เคยอยู่ข้างกาย */
+  function legacyBlock(s) {
+    const e = s.end, D = G.deeds; if (!D || !e.legacy) return null;
+    return h('div', { class: 'legacy l-' + e.ltone }, h('small', null, D.T('h_legacy')), h('b', null, e.ltitle), h('p', null, e.lverdict));
+  }
+  function deedsBlock(s) {
+    const D = G.deeds; if (!D || !s.end.legacy) return null;
+    const L = D.lists(s, 8), ppl = D.people(s, s.end.legacy);
+    const sec = (hd, sum, items, none) => [h('h4', null, hd), sum ? h('div', { class: 'dsum' }, sum) : null,
+      items.length ? h('ul', { class: 'deeds' }, items.map(x => h('li', null, x))) : (none ? h('p', { class: 'dnone' }, none) : null)];
+    return h('div', { class: 'deedbox' },
+      ppl.length ? [h('h4', null, D.T('h_people')), h('ul', { class: 'people' }, ppl.map(x => h('li', null, x)))] : null,
+      sec(D.T('h_good'), L.goodSum, L.good, D.T('none_good')),
+      sec(D.T('h_bad'), L.badSum, L.bad, D.T('none_bad')),
+      L.grim.length ? sec(D.T('h_grim'), L.grimSum, L.grim, '') : null);
   }
 
   // เส้นคุณภาพชีวิตตลอดชีวิต
@@ -806,6 +826,7 @@
     const el = fadeIn(h('div', { class: 'cin-sum cin-fade' },
       h('div', { class: 'tt' }, 'ฉายา · ' + e.title),
       h('h2', null, s.pc.name),
+      e.ltitle ? h('div', { class: 'lg l-' + e.ltone }, 'ภาพจำ · ' + e.ltitle) : null,
       h('div', { style: 'color:#cfc4ad' }, e.t + ' · ปีที่ ' + e.y + ' หลังวันฟ้าดับ · อายุ ' + e.age + ' ปี'),
       h('div', { class: 'grid' },
         h('div', null, h('b', null, e.y), 'ปีหลังวันฟ้าดับ'),

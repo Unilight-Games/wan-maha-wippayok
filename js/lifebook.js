@@ -63,6 +63,18 @@
       if (sp.length) L.push('• เวท: ' + sp.join(' · ') + (s.mag.from ? ' · ' + plain(s.mag.from) : ''));
     }
 
+    // ภาพจำและบัญชีความดีความชั่ว (23 ธ.ค.)
+    if (G.deeds && s.end && s.end.legacy) {
+      const D = G.deeds, Lx = D.lists(s, 15);
+      sec(D.T('h_legacy') + ' · ' + plain(s.end.ltitle));
+      L.push(plain(s.end.lverdict)); L.push(''); L.push(plain(s.end.lepi));
+      const ppl = D.people(s, s.end.legacy);
+      if (ppl.length) { sec(D.T('h_people')); for (const x of ppl) L.push('• ' + plain(x)); }
+      sec(D.T('h_good')); if (Lx.goodSum) L.push(Lx.goodSum); if (Lx.good.length) for (const x of Lx.good) L.push('• ' + plain(x)); else L.push(D.T('none_good'));
+      sec(D.T('h_bad')); if (Lx.badSum) L.push(Lx.badSum); if (Lx.bad.length) for (const x of Lx.bad) L.push('• ' + plain(x)); else L.push(D.T('none_bad'));
+      if (Lx.grim.length) { sec(D.T('h_grim')); if (Lx.grimSum) L.push(Lx.grimSum); for (const x of Lx.grim) L.push('• ' + plain(x)); }
+    }
+
     if ((s.lineage || []).length > 1) {
       sec('สายตระกูลนี้');
       s.lineage.forEach((x, i) => L.push('• รุ่นที่ ' + (i + 1) + ' · ' + x.name + ' เผ่า' + x.kin + ' · ' + plain(x.end) + ' · ปีที่ ' + x.y + ' · ฉายา ' + x.title));
