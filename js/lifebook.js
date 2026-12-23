@@ -73,6 +73,7 @@
       const many = log.some(x => x.gen && x.gen !== log[0].gen);
       let g = null;
       for (const x of log) {
+        if (x.mark || !String(x.title || '').trim()) continue; // บันทึกจุดเปลี่ยนรุ่นไม่ใช่เหตุการณ์ หัวรุ่นขึ้นจากบรรทัดถัดไปแทน
         if (many && x.gen !== g) { g = x.gen; const who = (s.lineage || [])[g - 1]; L.push('', 'รุ่นที่ ' + g + (who ? ' · ' + who.name : '')); }
         L.push('• ' + when(x.t) + ' · ' + plain(x.title) + ' → ' + plain(x.choice));
       }

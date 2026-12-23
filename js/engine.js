@@ -56,7 +56,7 @@
   /* ที่เก็บของ: ของเกินจากนี้เน่า ถูกสัตว์คุ้ยกิน หรือแบกไปไม่ไหว */
   G.cap = s => {
     const comps = G.compsAlive(s), carriers = 1 + comps.filter(c => c.age >= 10).length + s.group.size;
-    const mouths = 1 + comps.length + Math.ceil(s.group.size / 2);
+    const mouths = G.mouths(s);
     let food, fuel;
     if (s.col) {
       // ในนิคม ที่เก็บของคือของครัวเรือน ยุ้งฉางกับกองฟืนเป็นของนิคม
@@ -109,6 +109,9 @@
 
   /* ---------------------------------------------------------------- คนข้างกาย */
   G.compsAlive = s => s.comps.filter(c => c.alive);
+  /* ปากที่ต้องเลี้ยง (23 ธ.ค. ปรับสมดุลหลังวัดว่าต้นกำเนิดที่มีเด็กติดตัว เช่น เด็กกำพร้า อดตายในองก์ 1 ราวครึ่งหนึ่ง):
+     คนข้างกายอายุต่ำกว่าสิบสองกินครึ่งปาก คนในกลุ่มกินครึ่งปากตามเดิม */
+  G.mouths = s => 1 + G.compsAlive(s).reduce((a, c) => a + ((c.age || 0) < 12 ? .5 : 1), 0) + Math.ceil((s.col ? 0 : s.group.size) / 2);
   /* รอดจากหิว หนาว และมืดในปีนั้นมาได้อย่างไร: เลือกตามสิ่งที่มีอยู่จริง และคงที่ตลอดปีเพื่อให้บันทึกซ้ำรวมเป็นบรรทัดเดียว */
   G.endure = (s, kind) => {
     const c = G.compsAlive(s).find(x => x.age >= 6), n = c ? G.callName(c) : '', pet = s.pet && s.pet.alive ? G.petName(s.pet) : '';
@@ -552,7 +555,7 @@
   }
   G.offers = offers;
   function tradeOffers(s) {
-    const mouths = 1 + G.compsAlive(s).length + Math.ceil((s.col ? 0 : s.group.size) / 2), need = 1 + Math.floor((mouths - 1) / 2);
+    const mouths = G.mouths(s), need = 1 + Math.floor((mouths - 1) / 2);
     const lightNeed = s.act >= 2 && s.t < 408;
     const spare = { food: s.res.food - 2 * need, fuel: s.res.fuel - 4, candle: s.res.candle - 4, salv: s.res.salv, med: s.res.med - 2 };
     const want = { candle: lightNeed ? 4 - s.res.candle : -9, fuel: 6 - s.res.fuel, food: 3 * need - s.res.food, med: 2 - s.res.med, salv: -1 };
@@ -1119,7 +1122,7 @@
 
   /* คุณภาพชีวิต 0 ถึง 100 จากหกด้าน */
   G.qol = function (s) {
-    const mouths = 1 + G.compsAlive(s).length + Math.ceil((s.col ? 0 : s.group.size) / 2);
+    const mouths = G.mouths(s);
     const need = 1 + Math.floor((mouths - 1) / 2);
     const food = clamp(Math.round(100 * s.res.food / (need * 3)) - (ad(s, 'onemeal') ? 10 : 0), 0, 100);
     const warm = clamp(Math.round(60 * Math.min(1, s.res.fuel / 2) + (bld(s, 'shelter') ? 20 : 0) + (bld(s, 'hearth') ? 20 : 0) + (s.place === 'sea' ? 10 : 0)), 0, 100);
@@ -1214,7 +1217,10 @@
     const st = s.pc.st, winter = s.t < 408 && s.place !== 'sea';
     const dd = [d6(s), d6(s)]; if (G.wound(s)) { dd.push(d6(s)); dd.sort((a, b) => a - b); }
     const nat = dd[0] === 6 && dd[1] === 6 ? 'hi' : dd[0] === 1 && dd[1] === 1 ? 'lo' : '';
-    const roll = dd[0] + dd[1] + Math.max(st.PER, st.STR) + (has(s, 'forage') ? 1 : 0) + (cu(s, 'food', 'work') ? 1 : 0)
+    // ในซากเมือง คนที่รู้ทางในซากเมืองปีนป่ายมุดลอดหาของได้ด้วยความคล่องแคล่ว และนับความรู้ทางแทนทักษะหาของป่า
+    // (23 ธ.ค. ปรับสมดุล: เด็กกำพร้าและเด็กคณะเร่ไม่มีทั้ง PER STR และทักษะหาของ จึงอดตายในองก์ 1 เกินครึ่ง)
+    const streetwise = has(s, 'street') && (s.place === 'capital' || s.place === 'port');
+    const roll = dd[0] + dd[1] + Math.max(st.PER, st.STR, streetwise ? st.AGI : -9) + (has(s, 'forage') || streetwise ? 1 : 0) + (cu(s, 'food', 'work') ? 1 : 0)
       + (ad(s, 'snowread') && winter ? 1 : 0) - (s.caravan && !ad(s, 'cairn') ? 1 : 0);
     let g = roll >= 10 ? 2 : roll >= 7 ? 1 : 0;
     // องก์ 3: มนุษย์ออกหาของได้ไม่ไกล เพราะคนล่ามนุษย์เดินอยู่ทั่ว ผลของการออกหาของจึงตกลงหนึ่งขั้นบ่อย ๆ
@@ -1313,7 +1319,7 @@
     try {
       // ปรับ 22 ธ.ค.: คนในกลุ่มกินครึ่งปาก (เดิมหนึ่งในสาม ทำให้กลุ่มใหญ่กินแทบไม่ใช้อะไร) · ในนิคม ครัวเรือนนับแค่ตัวเองกับคนข้างกาย
       const gsz = s.col ? 0 : s.group.size;
-      const mouths = 1 + G.compsAlive(s).length + Math.ceil(gsz / 2), half = s.t % 6 < 3;
+      const mouths = G.mouths(s), half = s.t % 6 < 3;
       let need = Math.max(1, 1 + Math.floor((mouths - 1) / 2) - (has(s, 'farm') && mouths >= 3 && half ? 1 : 0) + (s.pet && s.pet.alive && s.pet.kind === 'wolf' && half ? 1 : 0) - (cu(s, 'food', 'ledger') && half ? 1 : 0));
       if (ad(s, 'onemeal') && half && need >= 2) need -= 1;
       if (s.preg && ['nightelf', 'orc'].includes(G.carrierKin(s))) need += 1; // Astral: ไนท์เอลฟ์ต้องกินโปรตีนสองเท่า ออร์คใช้พลังมากตอนตั้งครรภ์
@@ -1412,6 +1418,8 @@
     if (s.res.fuel > cap.fuel) { chip(res, 'fuel', cap.fuel - s.res.fuel); s.res.fuel = cap.fuel; res.notes.push(s.home ? 'ฟืนเกินที่กองได้ ส่วนที่เกินเปียกหิมะจนใช้ไม่ได้' : 'ฟืนเกินกว่าที่ทุกคนแบกไหว ต้องทิ้งส่วนที่เกินไว้'); }
     // ของแลกที่กองไว้เกินแปดชิ้นสึกหรอ ผุ หรือถูกใช้ซ่อมที่พักไปทีละน้อย ของแลกจึงไม่พอกพูน (23 ธ.ค.)
     if (s.res.salv > 8) { const d = Math.ceil((s.res.salv - 8) / 5); s.res.salv -= d; chip(res, 'salv', -d); if (!s.yh.sw) { s.yh.sw = 1; res.notes.push('ของแลกที่กองไว้นานผุไปบางชิ้น บางชิ้นถูกรื้อไปซ่อมที่พัก'); } }
+    // ยาที่เก็บไว้เกินสิบขวดเสื่อมฤทธิ์ไปทีละน้อย (23 ธ.ค. ปรับสมดุล: หมอประจำนิคมกับคนที่รู้สมุนไพรเคยสะสมยาได้ถึงร้อยกว่าขวดโดยไม่มีที่ใช้)
+    if (s.res.med > 10) { const d = Math.ceil((s.res.med - 10) / 5); s.res.med -= d; chip(res, 'med', -d); if (!s.yh.mw) { s.yh.mw = 1; res.notes.push('ยาที่เก็บไว้นานเกินไปเสื่อมฤทธิ์ไปบางขวด'); } }
     const fresh = (s.pc.fw || 0) > 0;
     if (fresh) s.pc.fw = Math.max(0, s.pc.fw - (has(s, 'medic') || bld(s, 'healer') ? 6 : 3)); // คนที่ปฐมพยาบาลเป็นหรือมีเรือนหมอ แผลสมานเร็วเป็นสองเท่า
     if (s.pc.hp <= s.pc.hpMax / 2 && s.res.med > 0) { s.res.med -= 1; s.pc.hp = Math.min(s.pc.hpMax, s.pc.hp + 2); s.pc.fw = Math.max(0, (s.pc.fw || 0) - 3); chip(res, 'med', -1); chip(res, 'hp', 2); }

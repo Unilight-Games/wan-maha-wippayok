@@ -65,7 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .scene img{width:100%;height:100%;display:block}
 .scene .when{position:absolute;left:.6rem;top:.5rem;font-family:var(--ui);font-size:.8rem;background:rgba(0,0,0,.6);padding:.1rem .55rem;color:var(--ink)}
 #story{padding:1rem 1.2rem 1.3rem}
-#story h3{margin:0;font-size:1.45rem;line-height:1.35}
+#story h3{margin:0;font-size:1.45em;line-height:1.35}
 #story .txt{margin:.6rem 0 1rem;white-space:pre-line}
 #story .txt p{margin:0 0 .85em}
 #story .txt p:last-child{margin-bottom:0}
@@ -468,7 +468,7 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
   #snd{flex-direction:row}
   body.noart #play main{grid-template-columns:minmax(0,1fr)}
   body.noart #play .artcol{display:none}
-  #story h3{font-size:1.3rem}
+  #story h3{font-size:1.3em}
 }
 /* หน้าจบบนจอกว้าง: ภาพซ้ายเต็มความสูง เรื่องขวาเลื่อนในกรอบตัวเอง ไม่เหลือขอบว่างสองข้าง (23 ธ.ค.) */
 @media (min-width:861px){
@@ -507,9 +507,30 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
   #story{padding:.65rem .95rem .85rem}
   #story .txt{line-height:1.62;margin:.35rem 0 .6rem}
   #story .txt p{margin-bottom:.42em}
-  #story h3{font-size:1.24rem}
+  #story h3{font-size:1.24em}
   .choices{gap:.32rem}
   .choice{padding:.38rem .6rem}
+}
+/* ทุกอย่างในกรอบเรื่องคิดขนาดตามตัวอักษรของกรอบ (em) การย่อเองเมื่อเรื่องยาวจึงย่อทั้งกรอบพร้อมกัน (23 ธ.ค. หลังเจอว่าบันทึกของปี ป้าย และชิปไม่ย่อตาม) */
+#story .notes li{font-size:.95em}
+#story .chip{font-size:.82em}
+#story .tag{font-size:.75em}
+#story .banner{font-size:.92em}
+#story .forage{font-size:.8em}
+#story .chiplab{font-size:.72em}
+#story .chainfrom{font-size:.78em}
+#story .adaptbox p{font-size:.95em}
+#story .adaptbox .fx{font-size:.78em}
+#story .die{width:2.1em;height:2.1em}
+#story h4{font-size:.76em}
+/* พักทบทวนที่มีตั้งแต่ห้าทาง: สองคอลัมน์บนจอกว้าง ทางเลือกทุกทางจึงอยู่ในจอเดียว */
+@media (min-width:861px){
+  #story .choices.grid2{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+  #story .choices.grid2 .choice{font-size:.94em}
+}
+/* หน้าผลที่ยาวจนย่อตัวอักษรแล้วยังล้นกรอบ: ปุ่มต่อไปกลายเป็นแถบเต็มกว้างติดล่างกรอบ กดได้โดยไม่ต้องเลื่อน */
+@media (min-width:861px){
+  #story.ovf #bNext{position:sticky;bottom:0;z-index:2;width:100%;box-shadow:0 -.8rem 1.2rem rgba(14,12,17,.95)}
 }
 @media (max-width:860px){
   #play .artfold{display:none}
@@ -587,50 +608,50 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
 
 <div class="modal hidden" id="modal"><div class="win frame"><div class="inner" id="modalIn"></div></div></div>
 
-<script src="js/data.js?v=20261223g"></script>
-<script src="js/data_adapt.js?v=20261223g"></script>
-<script src="js/data_rarity.js?v=20261223g"></script>
-<script src="js/events.js?v=20261223g"></script>
-<script src="js/events_chains.js?v=20261223g"></script>
-<script src="js/events_systems.js?v=20261223g"></script>
-<script src="js/events_round1.js?v=20261223g"></script>
-<script src="js/events_round2.js?v=20261223g"></script>
-<script src="js/events_eras.js?v=20261223g"></script>
-<script src="js/events_prose.js?v=20261223g"></script>
-<script src="js/events_prose2.js?v=20261223g"></script>
-<script src="js/events_survive.js?v=20261223g"></script>
-<script src="js/events_survive2.js?v=20261223g"></script>
-<script src="js/events_survive3.js?v=20261223g"></script>
-<script src="js/events_caravan.js?v=20261223g"></script>
-<script src="js/events_relief.js?v=20261223g"></script>
-<script src="js/events_openings.js?v=20261223g"></script>
-<script src="js/events_openings2.js?v=20261223g"></script>
-<script src="js/events_family_rimmen.js?v=20261223g"></script>
-<script src="js/events_family_nightelf.js?v=20261223g"></script>
-<script src="js/events_family_orc.js?v=20261223g"></script>
-<script src="js/events_family_beast.js?v=20261223g"></script>
-<script src="js/events_family_cross.js?v=20261223g"></script>
-<script src="js/events_dreams.js?v=20261223g"></script>
-<script src="js/events_dreams2.js?v=20261223g"></script>
-<script src="js/events_bonds.js?v=20261223g"></script>
-<script src="js/events_smiler.js?v=20261223g"></script>
-<script src="js/events_legacy.js?v=20261223g"></script>
-<script src="js/scene_light.js?v=20261223g"></script>
-<script src="js/events_finale.js?v=20261223g"></script>
-<script src="js/events_choices.js?v=20261223g"></script>
-<script src="js/events_magic.js?v=20261223g"></script>
-<script src="js/events_secrets.js?v=20261223g"></script>
-<script src="js/events_colony.js?v=20261223g"></script>
-<script src="js/events_hunt.js?v=20261223g"></script>
-<script src="js/engine.js?v=20261223g"></script>
-<script src="js/magic.js?v=20261223g"></script>
-<script src="js/colony.js?v=20261223g"></script>
-<script src="js/data_raid.js?v=20261223g"></script>
-<script src="js/acts.js?v=20261223g"></script>
-<script src="js/systems.js?v=20261223g"></script>
-<script src="js/audio.js?v=20261223g"></script>
-<script src="js/tips.js?v=20261223g"></script>
-<script src="js/lifebook.js?v=20261223g"></script>
-<script src="js/ui.js?v=20261223g"></script>
+<script src="js/data.js?v=20261223h"></script>
+<script src="js/data_adapt.js?v=20261223h"></script>
+<script src="js/data_rarity.js?v=20261223h"></script>
+<script src="js/events.js?v=20261223h"></script>
+<script src="js/events_chains.js?v=20261223h"></script>
+<script src="js/events_systems.js?v=20261223h"></script>
+<script src="js/events_round1.js?v=20261223h"></script>
+<script src="js/events_round2.js?v=20261223h"></script>
+<script src="js/events_eras.js?v=20261223h"></script>
+<script src="js/events_prose.js?v=20261223h"></script>
+<script src="js/events_prose2.js?v=20261223h"></script>
+<script src="js/events_survive.js?v=20261223h"></script>
+<script src="js/events_survive2.js?v=20261223h"></script>
+<script src="js/events_survive3.js?v=20261223h"></script>
+<script src="js/events_caravan.js?v=20261223h"></script>
+<script src="js/events_relief.js?v=20261223h"></script>
+<script src="js/events_openings.js?v=20261223h"></script>
+<script src="js/events_openings2.js?v=20261223h"></script>
+<script src="js/events_family_rimmen.js?v=20261223h"></script>
+<script src="js/events_family_nightelf.js?v=20261223h"></script>
+<script src="js/events_family_orc.js?v=20261223h"></script>
+<script src="js/events_family_beast.js?v=20261223h"></script>
+<script src="js/events_family_cross.js?v=20261223h"></script>
+<script src="js/events_dreams.js?v=20261223h"></script>
+<script src="js/events_dreams2.js?v=20261223h"></script>
+<script src="js/events_bonds.js?v=20261223h"></script>
+<script src="js/events_smiler.js?v=20261223h"></script>
+<script src="js/events_legacy.js?v=20261223h"></script>
+<script src="js/scene_light.js?v=20261223h"></script>
+<script src="js/events_finale.js?v=20261223h"></script>
+<script src="js/events_choices.js?v=20261223h"></script>
+<script src="js/events_magic.js?v=20261223h"></script>
+<script src="js/events_secrets.js?v=20261223h"></script>
+<script src="js/events_colony.js?v=20261223h"></script>
+<script src="js/events_hunt.js?v=20261223h"></script>
+<script src="js/engine.js?v=20261223h"></script>
+<script src="js/magic.js?v=20261223h"></script>
+<script src="js/colony.js?v=20261223h"></script>
+<script src="js/data_raid.js?v=20261223h"></script>
+<script src="js/acts.js?v=20261223h"></script>
+<script src="js/systems.js?v=20261223h"></script>
+<script src="js/audio.js?v=20261223h"></script>
+<script src="js/tips.js?v=20261223h"></script>
+<script src="js/lifebook.js?v=20261223h"></script>
+<script src="js/ui.js?v=20261223h"></script>
 </body>
 </html>

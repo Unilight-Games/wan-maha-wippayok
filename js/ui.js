@@ -482,7 +482,7 @@
     if (v.news) kids.push(h('div', { class: 'news' }, h('small', null, 'ข่าวที่มาถึงระหว่างนั้น'), ...v.news.map(n => h('p', null, n))));
     if (v.from) kids.push(h('div', { class: 'chainfrom' }, 'เรื่องต่อจาก: ' + v.from));
     kids.push(h('h3', null, v.title), h('div', { class: 'txt' }, paras(v.text)));
-    const list = h('div', { class: 'choices' });
+    const list = h('div', { class: 'choices' + (v.id === 'Y' && v.choices.length >= 5 ? ' grid2' : '') }); // พักทบทวนที่มีหลายทาง วางสองคอลัมน์บนจอกว้าง
     let n = 0;
     for (const c of v.choices) {
       n++;
@@ -520,11 +520,13 @@
   /* ที่ว่างใต้ทางเลือก (23 ธ.ค. ตามที่ Non สั่งไม่ให้มีที่ว่างมาก): ใส่เรื่องที่ผ่านมาล่าสุดทีละปีจนเต็มกรอบพอดี ไม่ทำให้กรอบต้องเลื่อน
      เดิมเรื่องเหล่านี้อ่านได้แค่ในหน้าต่างบันทึกชีวิต */
   function fitStory(st) {
+    st.classList.remove('ovf');
     if (st.scrollHeight <= st.clientHeight + 1) return;
     const cur = parseFloat(st.style.fontSize) || 0; st.style.fontSize = '';
     const base = parseFloat(getComputedStyle(st).fontSize) || 16;
     if (cur) st.style.fontSize = cur + 'px';
     for (let f = cur ? cur / base - .03 : .97; f >= .84 && st.scrollHeight > st.clientHeight + 1; f -= .03) st.style.fontSize = (base * f).toFixed(2) + 'px';
+    if (st.scrollHeight > st.clientHeight + 1) st.classList.add('ovf');
   }
   function fillRecent(st, wrap, skip) {
     st.style.fontSize = '';
