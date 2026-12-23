@@ -168,7 +168,7 @@
   const COLBEAST = { w: 2, lure: 'beast', big: 1, go: (s, res, { ri }) => {
     const b = beast(s) === 'ripper' ? 'dire' : beast(s);
     takeCol(s, 'grain', .15 + ri(s, 3) * .04 + (H().bld(s, 'pens') ? .08 : 0), res);
-    const lost = people(s, 1 + ri(s, 2), res); fx(s, 'csafe-4 corder-2 san-1', res);
+    const lost = people(s, 1 + ri(s, 2), res); fx(s, 'csafe-4 corder-2 san-1', res); G.colony.raze(s, 'beast', res);
     if (ri(s, 2) === 0) wound(s, 2, 'wolves', res);
     note(res, T(s, 'colbeast_got', { beast: BEAST_N[b], n: lost }));
   }, rep: (s, res, { ri }) => {
@@ -177,7 +177,7 @@
   } };
   const COLBAND = { w: 2, lure: 'band', big: 1, go: (s, res, { ri }) => {
     if (s.col.safe < 55) { takeCol(s, 'grain', .3, res); takeCol(s, 'heat', .2, res); fx(s, 'corder-4', res); note(res, T(s, 'colband_tribute')); return; }
-    const lost = people(s, 1 + ri(s, 3), res); fx(s, 'csafe-5 corder-2', res); wound(s, 2, 'bandit', res);
+    const lost = people(s, 1 + ri(s, 3), res); fx(s, 'csafe-5 corder-2', res); wound(s, 2, 'bandit', res); G.colony.raze(s, 'band', res);
     note(res, T(s, 'colband_fight', { n: lost }));
   }, rep: (s, res) => { s.noto = (s.noto || 0) + 1; note(res, T(s, 'colband_rep')); } };
 

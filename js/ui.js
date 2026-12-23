@@ -340,6 +340,7 @@
     const lead = s.col.role === 'leader';
     return h('div', { class: 'cdevw' },
       h('div', { class: 'meta' }, 'การพัฒนานิคม · ที่นอนพอสำหรับ ' + C.cap(s) + ' คน'),
+      C.upkeep && C.upkeep(s).grain ? h('small', { class: 'meta' }, 'ค่าซ่อมแซมรอบละข้าว ' + C.upkeep(s).grain + ' ฟืน ' + C.upkeep(s).heat + ' · จ่ายไม่ไหวจะมีหลังหนึ่งทรุดพัง') : null,
       C.STAGES.map((st, i) => h('div', { class: 'cdev' + (C.stageOpen(s, i) ? '' : ' shut') },
         h('b', null, 'ขั้นที่ ' + (i + 1) + ' ' + st.n),
         C.BLIST.filter(id => G.BUILDINGS[id].st === i).map(id => {

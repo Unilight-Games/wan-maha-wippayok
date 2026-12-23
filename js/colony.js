@@ -66,6 +66,18 @@
   C.cap = s => 30 + C.beds(s);
   C.vis = s => C.BLIST.reduce((a, id) => a + (bld(s, id) ? CB[id].vis : 0), 0);
   C.lure = (s, k) => C.BLIST.filter(id => bld(s, id) && CB[id].lure === k).length;
+  // ค่าซ่อมแซม (23 ธ.ค. ตามที่ Non เคาะ): สิ่งปลูกสร้างของนิคมหลังละข้าวหนึ่งในห้ากับฟืนหนึ่งในห้าทุกรอบดูแลกลุ่ม ยิ่งสร้างมาก ยิ่งต้องจ่ายมาก
+  C.UPKEEP = .2;
+  C.upkeep = s => { const n = C.BLIST.filter(id => bld(s, id)).length; return { n, grain: Math.round(n * C.UPKEEP), heat: Math.round(n * C.UPKEEP) }; };
+  // สิ่งปลูกสร้างพังลงหนึ่งหลัง: ภัยใหญ่เลือกหลังที่ล่อภัยชนิดนั้นก่อน ค่าซ่อมที่จ่ายไม่ไหวสุ่มหลังใดก็ได้
+  C.raze = function (s, lure, res, why) {
+    const all = C.BLIST.filter(id => bld(s, id)); if (!all.length) return null;
+    const pref = lure ? all.filter(id => CB[id].lure === lure) : [], pool = pref.length ? pref : all;
+    const id = pool[H().ri(s, pool.length)]; delete s.home.b[id];
+    if (res) res.notes.push(why === 'upkeep' ? 'ข้าวกับฟืนของนิคมไม่พอซ่อมแซมสิ่งปลูกสร้าง ' + CB[id].n + 'จึงทรุดพังลง ต้องสร้างใหม่' : 'การบุกครั้งนี้พัง' + CB[id].n + 'ลงจนใช้การไม่ได้ ต้องสร้างใหม่');
+    s.mem.push({ t: s.t, x: CB[id].n + 'ของ' + s.home.name + 'พังลง' });
+    return id;
+  };
   C.stageOpen = (s, st) => { if (!st) return true; const S = C.STAGES[st]; return C.BLIST.filter(id => CB[id].st === st - 1 && bld(s, id)).length >= S.need && C.pop(s) >= S.pop; };
   // เหตุที่ยังสร้างไม่ได้ (ไม่นับราคา)
   C.reqMiss = function (s, id) {
@@ -137,7 +149,7 @@
     const T0 = s.t;
     s.col = { since: T0, role, grain: 0, heat: 0, safe: 50, health: 60, order: 60, ration: 'full', labor: 'balance', gate: 'open', fest: 0, hist: [] };
     if (role === 'leader') s.leader = true; else s.leader = false;
-    const Nh = G.needs(s), keepF = Math.min(s.res.food, Nh.food * 3), keepW = Math.min(s.res.fuel, Math.max(2, Nh.fuel * 3));
+    const Nh = G.needs(s), keepF = Math.min(s.res.food, Math.max(2, Nh.food * 2)), keepW = Math.min(s.res.fuel, Math.max(2, Nh.fuel * 2));
     s.col.grain = Math.max(0, s.res.food - keepF) + C.need(s) * 2; // ทุกครัวในนิคมเอาข้าวมารวมกัน
     s.col.heat = Math.max(0, s.res.fuel - keepW) + Math.max(2, C.heatNeed(s)) * 2;
     s.res.food = keepF; s.res.fuel = keepW;
@@ -145,6 +157,7 @@
     if (role !== 'leader') autoPolicy(s);
     s.home.tier = 3;
     if (res) res.notes.push('จากนี้' + s.home.name + 'คือนิคม ของที่กลุ่มสะสมไว้ย้ายเข้ายุ้งฉางกับกองฟืนของนิคม บ้านของคุณได้ส่วนแบ่งทุกรอบดูแลกลุ่ม ส่วนบทบาทของคุณคือ' + C.ROLES[role].n);
+    if (res) res.notes.push('บ้านของคุณเก็บเสบียงกับฟืนไว้ได้พอใช้สองฤดู ส่วนที่เกินจะถูกฝากเข้ายุ้งกับกองฟืนของนิคมเอง');
     s.mem.push({ t: s.t, x: s.home.name + 'กลายเป็นนิคม และคุณเป็น' + C.ROLES[role].n });
   };
 
@@ -172,7 +185,7 @@
     const ward = G.magic && G.magic.dailyOn(s, 'ward') ? 10 : 0;
     const safe = 35 + (bld(s, 'wall') ? 20 : 0) + (bld(s, 'watch') ? 15 : 0) + (c.labor === 'guard' ? 15 : 0) + (c.role === 'guard' ? 10 : 0)
       + (bld(s, 'ditch') ? 6 : 0) + (bld(s, 'bell') ? 5 : 0) + (bld(s, 'gatehouse') ? 8 : 0) + (bld(s, 'forge') ? 4 : 0)
-      + Math.min(15, Math.floor(P / 3)) + ward + (c.gate === 'open' ? -10 : 5) + (T >= 4 ? 5 : 0)
+      + Math.min(10, Math.floor(P / 4)) - Math.min(15, Math.floor(Math.max(0, P - 40) / 4)) + ward + (c.gate === 'open' ? -10 : 5) + (T >= 4 ? 5 : 0)
       - (s.flags.marked ? 10 : 0) - (s.flags.traderenemy ? 10 : 0) - (s.flags.huntedbykin ? 10 : 0) + (s.flags.jammer ? 5 : 0);
     const cap = C.cap(s), crowd = P > cap ? Math.min(20, Math.floor((P - cap) / 2)) : 0; // คนเกินที่นอน แออัดจนป่วยง่าย
     const city = Math.min(12, Math.floor(Math.max(0, P - 40) / 8)); // คนอยู่รวมกันมาก โรคติดต่อกันง่ายแม้มีที่นอนพอ
@@ -222,6 +235,9 @@
     let froze = false;
     if (c.heat < 0) { froze = hneed > 0; c.heat = 0; }
     const wcap = C.woodCap(s); if (c.heat > wcap) c.heat = wcap;
+    // ค่าซ่อมแซมสิ่งปลูกสร้าง จ่ายไม่ไหวหลังหนึ่งทรุดพัง
+    const up = C.upkeep(s);
+    if (up.n) { const short = c.grain < up.grain || c.heat < up.heat; c.grain = Math.max(0, c.grain - up.grain); c.heat = Math.max(0, c.heat - up.heat); if (short) C.raze(s, null, res, 'upkeep'); }
     // ค่าเป้าแล้วขยับเข้าหาทีละหนึ่งในสาม
     const tg = target(s);
     c.safe = clamp(Math.round(c.safe + (tg.safe - c.safe) / 3), 0, 100);
@@ -245,6 +261,16 @@
     const k = ({ full: 1, lean: .75, strict: .5 })[c.ration];
     let fsh = Math.floor(Nh.food * k + .25), wsh = Math.floor(Nh.fuel * k + .25);
     if (starved) fsh = 0; if (froze) wsh = 0;
+    // ยุ้งว่าง ชาวนิคมขอแบ่งจากทุกครัว บ้านของคุณเสียเท่าที่ต้องกินหนึ่งรอบ · ว่างสองฤดูติดกัน นิคมระส่ำจนบ้านทุกหลังถูกแย่งของจนหมด (23 ธ.ค. ตามที่ Non เคาะ)
+    c.emptyRun = starved ? (c.emptyRun || 0) + 1 : 0; c.coldRun = froze ? (c.coldRun || 0) + 1 : 0;
+    if (starved && s.res.food > 0) {
+      if (c.emptyRun >= 2) { chip(res, 'food', -s.res.food); s.res.food = 0; c.order = clamp(c.order - 5, 0, 100); res.notes.push('ยุ้งว่างมาสองฤดูติดกัน นิคมระส่ำจนผู้คนบุกเข้าแย่งของกินในทุกบ้าน เสบียงในบ้านของคุณถูกกวาดไปจนหมด'); }
+      else { const tk = Math.min(s.res.food, Math.ceil(Nh.food)); s.res.food -= tk; chip(res, 'food', -tk); res.notes.push('ชาวนิคมมาขอแบ่งเสบียงจากทุกครัว บ้านของคุณต้องแบ่งออกไป ' + tk + ' ส่วน'); }
+    }
+    if (froze && s.res.fuel > 0) {
+      if (c.coldRun >= 2) { chip(res, 'fuel', -s.res.fuel); s.res.fuel = 0; res.notes.push('ฟืนของนิคมหมดมาสองฤดูติดกัน ผู้คนที่หนาวจนสิ้นหวังบุกเข้ารื้อฟืนจากทุกบ้าน ฟืนในบ้านของคุณถูกขนไปจนหมด'); }
+      else { const tk = Math.min(s.res.fuel, Math.max(1, Math.ceil(Nh.fuel))); s.res.fuel -= tk; chip(res, 'fuel', -tk); res.notes.push('ชาวนิคมมาขอแบ่งฟืนจากทุกครัว บ้านของคุณต้องแบ่งออกไป ' + tk + ' ส่วน'); }
+    }
     const wage = { food: (c.role === 'leader' ? 1 : 0) + (c.role === 'keeper' && C.seasons(s) >= 2 ? 1 : 0), fuel: c.role === 'guard' ? 1 : 0 };
     const half = s.t % 6 < 3;
     if (fsh + wage.food) { s.res.food += fsh + wage.food; chip(res, 'food', fsh + wage.food); }

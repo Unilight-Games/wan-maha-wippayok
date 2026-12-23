@@ -61,7 +61,10 @@
     if (s.col) {
       // ในนิคม ที่เก็บของคือของครัวเรือน ยุ้งฉางกับกองฟืนเป็นของนิคม
       const hm = 1 + comps.length;
-      return { food: 6 + 3 * hm + (ad(s, 'smoke') ? 4 : 0), fuel: 6 + 3 * hm, candle: 6 + 2 * hm };
+      // ฝากยุ้ง (23 ธ.ค. ตามที่ Non เคาะ): บ้านในนิคมเก็บเสบียงกับฟืนได้พอใช้สองฤดู ส่วนที่เกินเข้ายุ้งกับกองฟืนของนิคม (ดู upkeep)
+      // เดิมเก็บได้ 6 + 3 ต่อคน ครัวเรือนเต็มที่เก็บสามในสี่ของเวลา ถือเสบียงแปดถึงสิบสองฤดู และของที่ล้นเน่าทิ้ง
+      const nn = G.needs(s);
+      return { food: Math.max(2, Math.round(2 * nn.food)) + (ad(s, 'smoke') ? 2 : 0), fuel: Math.max(2, Math.round(2 * nn.fuel)), candle: 6 + 2 * hm };
     }
     if (s.home) {
       const T = Math.max(0, G.homeTier(s));
@@ -1439,6 +1442,13 @@
     if (bld(s, 'chandlery') && s.t < 408 && s.res.food > need * 4) { s.res.food -= 1; s.res.candle += 1; chip(res, 'food', -1); chip(res, 'candle', 1); }
     // ที่เก็บของ
     const cap = G.cap(s);
+    // ในนิคม ของที่เกินที่เก็บของบ้านเข้ายุ้งกับกองฟืนของนิคม ไม่เน่าทิ้ง
+    if (s.col) {
+      const df = Math.max(0, s.res.food - cap.food), dw = Math.max(0, s.res.fuel - cap.fuel);
+      if (df) { s.col.grain += df; s.res.food = cap.food; chip(res, 'food', -df); }
+      if (dw) { s.col.heat += dw; s.res.fuel = cap.fuel; chip(res, 'fuel', -dw); }
+      if ((df || dw) && !s.col.depSeen) { s.col.depSeen = 1; res.notes.push('ของที่เกินที่เก็บในบ้านของคุณถูกฝากเข้ายุ้งกับกองฟืนของนิคม'); }
+    }
     if (s.res.food > cap.food) { chip(res, 'food', cap.food - s.res.food); s.res.food = cap.food; res.notes.push(s.home ? 'เสบียงล้นเกินกว่าที่เก็บจะรองรับได้ ส่วนที่กองเกินออกมาจึงเน่าเสียและถูกฝูงสัตว์คุ้ยทึ้งกินไป' : 'เสบียงมีมากเกินกำลังที่ทุกคนจะแบกหามไหว จำต้องตัดใจทิ้งส่วนที่เกินไว้เบื้องหลัง'); }
     if (s.res.candle > cap.candle) { chip(res, 'candle', cap.candle - s.res.candle); s.res.candle = cap.candle; }
     if (s.res.fuel > cap.fuel) { chip(res, 'fuel', cap.fuel - s.res.fuel); s.res.fuel = cap.fuel; res.notes.push(s.home ? 'ท่อนฟืนกองสูงเกินพื้นที่กำบัง ส่วนที่โผล่พ้นหลังคาเปียกชื้นหิมะจนจุดไฟไม่ติดอีกต่อไป' : 'กองฟืนหนักเกินกว่าแรงคนในกลุ่มจะขนย้ายไหว จำต้องจำใจทิ้งส่วนที่เกินไว้กลางทาง'); }
