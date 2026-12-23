@@ -33,15 +33,92 @@
     open: 'มีคนมาขออยู่เมื่อนิคมปลอดภัยและมีข้าว · ความปลอดภัยลดลง 10', closed: 'ไม่รับคนใหม่ · ความปลอดภัยสูงขึ้น 5'
   };
 
+  /* สิ่งปลูกสร้างของนิคม (23 ธ.ค. ตามที่ Non สั่ง) สร้างตามลำดับสี่ขั้น
+     ขั้นถัดไปเปิดเมื่อสร้างของขั้นก่อนครบตามจำนวน และคนในนิคมถึงเกณฑ์ · ราคาจ่ายจากยุ้งกับกองฟืนของนิคม บางหลังต้องใช้ของจากครัวเรือน
+     beds ที่นอนของคนใหม่ นิคมรับคนได้ 30 คนบวกที่นอนของทุกหลัง · vis ทำให้นิคมถูกเห็นจากที่ไกลขึ้น โอกาสถูกบุกเพิ่มตาม
+     lure: beast กลิ่นข้าวและสัตว์ในคอกล่อสัตว์ร้าย · band ข่าวเรื่องของมีค่าล่อโจรกับทัพ
+     req: รายการสิ่งปลูกสร้างที่ต้องมีก่อน รายการซ้อนคือมีอย่างใดอย่างหนึ่งก็พอ */
+  C.STAGES = [
+    { n: 'ตั้งหลัก', need: 0, pop: 0 },
+    { n: 'ตั้งตัว', need: 2, pop: 24 },
+    { n: 'เมืองเล็ก', need: 3, pop: 40 },
+    { n: 'นิคมใหญ่', need: 3, pop: 60 }
+  ];
+  const CB = {
+    longhouse: { n: 'เรือนยาว', st: 0, cost: 'cgrain-8 cheat-10', req: [], beds: 14, vis: .04, fx: 'นิคมรับคนได้มากขึ้น 14 คน · ใช้ฟืนน้อยลง 1 ทุกรอบดูแลกลุ่ม' },
+    granary: { n: 'ยุ้งฉางยกพื้น', st: 0, cost: 'cgrain-6 cheat-8', req: ['store'], beds: 2, vis: .04, lure: 'beast', fx: 'ยุ้งเก็บข้าวได้มากขึ้นอีกสามรอบ ข้าวที่ล้นยุ้งเน่าน้อยลงครึ่งหนึ่ง · กลิ่นข้าวล่อสัตว์ร้าย' },
+    ditch: { n: 'คูดินรอบนิคม', st: 0, cost: 'cgrain-10 cheat-6', req: ['wall'], beds: 2, vis: .02, fx: 'ความปลอดภัยของนิคม +6' },
+    workshop: { n: 'โรงช่าง', st: 1, cost: 'cgrain-10 cheat-10 salv-2', req: ['longhouse'], beds: 6, vis: .05, fx: 'นิคมหาอาหารและฟืนได้มากขึ้นหนึ่งในยี่สิบ · เสียงค้อนดังไปไกล' },
+    well: { n: 'บ่อน้ำลึก', st: 1, cost: 'cgrain-8 cheat-6', req: [['filter', 'healer']], beds: 4, vis: .02, fx: 'สุขภาพของนิคม +6' },
+    pens: { n: 'คอกสัตว์', st: 1, cost: 'cgrain-12 cheat-6', req: ['smokehouse'], beds: 4, vis: .05, lure: 'beast', fx: 'ยุ้งได้ข้าวเพิ่ม 2 ทุกรอบดูแลกลุ่ม · กลิ่นสัตว์ในคอกล่อสัตว์ร้าย' },
+    bell: { n: 'หอระฆัง', st: 1, cost: 'cgrain-6 cheat-8 salv-1', req: ['watch'], beds: 2, vis: .02, fx: 'ความปลอดภัยของนิคม +5 · ไล่ผู้บุกกลับไปได้บ่อยขึ้น' },
+    market: { n: 'ลานตลาด', st: 2, cost: 'cgrain-10 cheat-6', req: ['workshop'], beds: 10, vis: .07, lure: 'band', fx: 'คนแปลกหน้ามาขออยู่มากขึ้น · ระเบียบของนิคม +5 · แลกของตอนพักทบทวนได้ราคาดีขึ้น · ข่าวเรื่องของในตลาดล่อโจร' },
+    infirmary: { n: 'เรือนรักษา', st: 2, cost: 'cgrain-10 cheat-10 med-2', req: ['healer', 'well'], beds: 4, vis: .02, fx: 'สุขภาพของนิคม +8 · คนตายจากโรคระบาดน้อยลงครึ่งหนึ่ง' },
+    gatehouse: { n: 'ป้อมประตู', st: 2, cost: 'cgrain-14 cheat-14 salv-2', req: ['ditch', 'bell'], beds: 4, vis: .03, fx: 'ความปลอดภัยของนิคม +8 · ไล่ผู้บุกกลับไปได้บ่อยขึ้น' },
+    archive: { n: 'หอบันทึก', st: 2, cost: 'cgrain-6 cheat-6 candle-3', req: ['school'], beds: 2, vis: .01, fx: 'ระเบียบของนิคม +6 · บทเรียนเพิ่ม 1 ทุกครั้งที่พักทบทวน' },
+    forge: { n: 'โรงตีเหล็ก', st: 3, cost: 'cgrain-14 cheat-18 salv-3', req: ['workshop'], beds: 6, vis: .08, lure: 'band', fx: 'ความปลอดภัยของนิคม +4 · หาอาหารและฟืนได้มากขึ้นอีกเล็กน้อย · ควันกับเสียงค้อนเห็นและได้ยินจากที่ไกล' },
+    innerfields: { n: 'ไร่ในแนวกำแพง', st: 3, cost: 'cgrain-16 cheat-10', req: ['field', 'ditch'], beds: 8, vis: .04, fx: 'ยุ้งได้ข้าวเพิ่ม 3 ทุกรอบดูแลกลุ่ม · ในยุคที่มนุษย์ถูกไล่ล่า ไร่ในกำแพงยังทำต่อได้' },
+    hall: { n: 'หอประชุม', st: 3, cost: 'cgrain-12 cheat-12', req: ['archive'], beds: 6, vis: .03, fx: 'ระเบียบของนิคม +10 · เมื่อนิคมระส่ำ คนหนีออกไปน้อยลงครึ่งหนึ่ง' }
+  };
+  C.BLIST = Object.keys(CB);
+  for (const [id, b] of Object.entries(CB)) G.BUILDINGS[id] = Object.assign({ col: true }, b);
+  C.beds = s => C.BLIST.reduce((a, id) => a + (bld(s, id) ? CB[id].beds : 0), 0);
+  C.cap = s => 30 + C.beds(s);
+  C.vis = s => C.BLIST.reduce((a, id) => a + (bld(s, id) ? CB[id].vis : 0), 0);
+  C.lure = (s, k) => C.BLIST.filter(id => bld(s, id) && CB[id].lure === k).length;
+  C.stageOpen = (s, st) => { if (!st) return true; const S = C.STAGES[st]; return C.BLIST.filter(id => CB[id].st === st - 1 && bld(s, id)).length >= S.need && C.pop(s) >= S.pop; };
+  // เหตุที่ยังสร้างไม่ได้ (ไม่นับราคา)
+  C.reqMiss = function (s, id) {
+    const B = CB[id], miss = [];
+    if (!C.stageOpen(s, B.st)) {
+      const S = C.STAGES[B.st], prev = C.BLIST.filter(x => CB[x].st === B.st - 1 && bld(s, x)).length;
+      if (prev < S.need) miss.push('สร้างของขั้น' + C.STAGES[B.st - 1].n + 'อย่างน้อย ' + S.need + ' หลัง');
+      if (C.pop(s) < S.pop) miss.push('คนในนิคมอย่างน้อย ' + S.pop + ' คน');
+    }
+    for (const r of B.req) { const any = [].concat(r); if (!any.some(x => bld(s, x))) miss.push(any.map(x => G.BUILDINGS[x].n).join('หรือ')); }
+    if (G.pk(s) === 'sea') miss.push('ที่มั่นบนแผ่นดิน');
+    return miss;
+  };
+  C.parseCost = str => { const o = { grain: 0, heat: 0, hh: {} }; for (const t of str.split(' ')) { const m = t.match(/^(cgrain|cheat|food|fuel|candle|med|salv)-(\d+)$/); if (!m) continue; if (m[1] === 'cgrain') o.grain = +m[2]; else if (m[1] === 'cheat') o.heat = +m[2]; else o.hh[m[1]] = +m[2]; } return o; };
+  // สภานิคมจ่ายของที่ปกติมาจากครัวเรือนด้วยข้าวในยุ้งแทน ตามค่าแลกของ G.TRADE_V
+  const hhAsGrain = hh => Object.entries(hh).reduce((a, [k, v]) => a + Math.ceil(v * ((G.TRADE_V || {})[k] || 2)), 0);
+  C.canAfford = function (s, id, council, margin) {
+    const c = s.col; if (!c) return false;
+    const k = C.parseCost(CB[id].cost), m = margin == null ? 1 : margin;
+    const g = k.grain + (council ? hhAsGrain(k.hh) : 0);
+    if (c.grain - g < m * C.need(s) || c.heat - k.heat < m * Math.max(1, C.heatNeed(s))) return false;
+    if (!council) for (const [r, v] of Object.entries(k.hh)) if ((s.res[r] || 0) < v) return false;
+    return true;
+  };
+  C.avail = s => s.col && s.home ? C.BLIST.filter(id => !bld(s, id) && !C.reqMiss(s, id).length) : [];
+  C.costText = str => str.split(' ').map(t => { const m = t.match(/^(\w+)-(\d+)$/); if (!m) return ''; return (m[1] === 'cgrain' ? 'ข้าวในยุ้ง' : m[1] === 'cheat' ? 'ฟืนของนิคม' : G.RES_TH[m[1]]) + ' ' + m[2]; }).filter(Boolean).join(' ');
+  C.build = function (s, id, res, council) {
+    const c = s.col, k = C.parseCost(CB[id].cost);
+    c.grain = Math.max(0, c.grain - k.grain - (council ? hhAsGrain(k.hh) : 0)); c.heat = Math.max(0, c.heat - k.heat);
+    if (!council) for (const [r, v] of Object.entries(k.hh)) s.res[r] = Math.max(0, (s.res[r] || 0) - v);
+    s.home.b[id] = s.t; s.grown = s.grown || []; s.grown.push({ t: s.t, kind: 'build', id });
+    // คำสั่งของผู้นำมีผลเขียนอยู่ในปุ่มแล้ว ผลจึงเล่าแค่ว่าสร้างเสร็จ ส่วนมติของสภาบอกผลด้วยเพราะผู้เล่นไม่ได้กดเอง
+    const line = council ? 'สภานิคมลงมติใช้ข้าวกับฟืนของนิคมสร้าง' + CB[id].n + 'เสร็จ · ' + CB[id].fx : 'ชาวนิคมลงแรงตามคำสั่งของคุณจนสร้าง' + CB[id].n + 'เสร็จ';
+    if (res) res.notes.push(line);
+    s.mem.push({ t: s.t, x: s.home.name + 'สร้าง' + CB[id].n });
+    return line;
+  };
+  // สภานิคมสร้างเองปีละหลัง เมื่อตัวละครไม่ได้เป็นผู้นำ และของในยุ้งเหลือพอกินอีกสองรอบหลังจ่าย
+  function council(s, res) {
+    const c = s.col; if (c.role === 'leader' || s.t - (c.lastB || c.since) < 12) return;
+    const id = C.avail(s).find(x => C.canAfford(s, x, true, 2));
+    if (id) { c.lastB = s.t; C.build(s, id, res, true); }
+  }
+
   C.on = s => !!s.col;
   C.pop = s => G.pop(s);
   C.need = s => Math.max(1, Math.ceil(C.pop(s) / 4) - (s.col && s.col.ration === 'lean' ? Math.ceil(C.pop(s) / 20) : s.col && s.col.ration === 'strict' ? Math.ceil(C.pop(s) / 10) : 0));
   C.heatNeed = s => {
     const P = C.pop(s), warmHalf = s.t >= 408 && s.t % 12 >= 3 && s.t % 12 < 9;
     if (warmHalf) return 0;
-    return Math.max(1, Math.ceil(P / 6) + (s.t >= 24 && s.t < 54 ? 1 : 0) - (bld(s, 'hearth') ? 1 : 0) - (bld(s, 'shelter') ? 1 : 0));
+    return Math.max(1, Math.ceil(P / 6) + (s.t >= 24 && s.t < 54 ? 1 : 0) - (bld(s, 'hearth') ? 1 : 0) - (bld(s, 'shelter') ? 1 : 0) - (bld(s, 'longhouse') ? 1 : 0));
   };
-  C.granaryCap = s => C.need(s) * (4 + (bld(s, 'store') ? 3 : 0) + (bld(s, 'smokehouse') ? 2 : 0));
+  C.granaryCap = s => C.need(s) * (4 + (bld(s, 'store') ? 3 : 0) + (bld(s, 'smokehouse') ? 2 : 0) + (bld(s, 'granary') ? 3 : 0));
   C.woodCap = s => Math.max(4, Math.ceil(C.pop(s) / 6) + 1) * (3 + (bld(s, 'woodshed') ? 3 : 0));
   C.seasons = s => s.col ? s.col.grain / C.need(s) : 0;
   C.heatSeasons = s => { const n = C.heatNeed(s); return s.col ? (n ? s.col.heat / n : 9) : 0; };
@@ -94,14 +171,17 @@
     const c = s.col, P = C.pop(s), T = Math.max(3, G.homeTier(s)), sg = C.seasons(s);
     const ward = G.magic && G.magic.dailyOn(s, 'ward') ? 10 : 0;
     const safe = 35 + (bld(s, 'wall') ? 20 : 0) + (bld(s, 'watch') ? 15 : 0) + (c.labor === 'guard' ? 15 : 0) + (c.role === 'guard' ? 10 : 0)
+      + (bld(s, 'ditch') ? 6 : 0) + (bld(s, 'bell') ? 5 : 0) + (bld(s, 'gatehouse') ? 8 : 0) + (bld(s, 'forge') ? 4 : 0)
       + Math.min(15, Math.floor(P / 3)) + ward + (c.gate === 'open' ? -10 : 5) + (T >= 4 ? 5 : 0)
       - (s.flags.marked ? 10 : 0) - (s.flags.traderenemy ? 10 : 0) - (s.flags.huntedbykin ? 10 : 0) + (s.flags.jammer ? 5 : 0);
-    const crowd = P > 30 ? Math.min(20, Math.floor((P - 30) / 2)) : 0;
-    const health = 55 + (bld(s, 'healer') ? 15 : 0) + (bld(s, 'filter') ? 10 : 0) + (c.role === 'healer' ? 10 : 0) - crowd
+    const cap = C.cap(s), crowd = P > cap ? Math.min(20, Math.floor((P - cap) / 2)) : 0; // คนเกินที่นอน แออัดจนป่วยง่าย
+    const city = Math.min(12, Math.floor(Math.max(0, P - 40) / 8)); // คนอยู่รวมกันมาก โรคติดต่อกันง่ายแม้มีที่นอนพอ
+    const health = 55 + (bld(s, 'healer') ? 15 : 0) + (bld(s, 'filter') ? 10 : 0) + (c.role === 'healer' ? 10 : 0) - crowd - city + (bld(s, 'well') ? 6 : 0) + (bld(s, 'infirmary') ? 8 : 0)
       - (sg < 1 ? 15 : 0) - (c.heat <= 0 && C.heatNeed(s) > 0 ? 10 : 0) + (s.t >= 408 ? 5 : 0) - (c.ration === 'strict' ? 10 : 0);
     const order = 45 + ({ full: 10, lean: -5, strict: -20 })[c.ration] + (sg >= 2 ? 5 : sg < 1 ? -15 : 0) + (c.role === 'teacher' ? 5 : 0)
       + (c.role === 'leader' ? s.group.trust * 4 : 0) + (bld(s, 'graves') ? 5 : 0) + (bld(s, 'school') ? 5 : 0) + (c.fest > s.t ? 10 : 0)
-      + ((s.cult && s.cult.law === 'voice') ? 5 : 0) + ((s.cult && s.cult.food === 'equal') ? 5 : 0);
+      + ((s.cult && s.cult.law === 'voice') ? 5 : 0) + ((s.cult && s.cult.food === 'equal') ? 5 : 0)
+      + (bld(s, 'market') ? 5 : 0) + (bld(s, 'archive') ? 6 : 0) + (bld(s, 'hall') ? 10 : 0);
     return { safe, health, order };
   }
   C.target = target;
@@ -117,10 +197,13 @@
     const warmHalf = s.t >= 408 && s.t % 12 >= 3 && s.t % 12 < 9;
     let rate = s.t >= 408 ? (warmHalf ? .43 : .19) : .24;
     rate *= ({ balance: 1, fields: 1.25, wood: .9, guard: .9 })[c.labor];
-    rate *= (.6 + .4 * c.health / 100) * (.8 + .2 * c.order / 100) * (s.act === 3 ? .85 : 1);
+    rate *= (.6 + .4 * c.health / 100) * (.8 + .2 * c.order / 100) * (s.act === 3 ? .85 : 1) * (bld(s, 'workshop') ? 1.05 : 1) * (bld(s, 'forge') ? 1.03 : 1);
     // องก์ 3: นิคมมนุษย์ทำไร่ไกลจากรั้วไม่ได้ เพราะคนล่ามนุษย์ซุ่มอยู่รอบนอก เวรยามที่คุมแรงงานไว้ช่วยได้ครึ่งหนึ่ง
-    if (G.act3(s.t) === 3 && G.isKin(s, 'rimmen')) rate *= 1 - (s.t >= 624 ? .25 : .15) * (c.labor === 'guard' ? .5 : 1);
-    let prod = P * rate * (.8 + .1 * (d6(s) - 1)) + (bld(s, 'field') ? 2 : 0) + (c.role === 'hunter' ? 2 : 0) + (bld(s, 'smokehouse') ? 1 : 0);
+    if (G.act3(s.t) === 3 && G.isKin(s, 'rimmen')) rate *= 1 - (s.t >= 624 ? .25 : .15) * (c.labor === 'guard' ? .5 : 1) * (bld(s, 'innerfields') ? .7 : 1);
+    // นิคมยิ่งใหญ่ ยิ่งต้องเดินไปหาอาหารไกลขึ้น สัตว์และของป่ารอบนิคมร่อยหรอ (เกินสี่สิบคน ผลผลิตต่อคนลดลง สูงสุดหนึ่งในสี่)
+    // สิ่งปลูกสร้างที่ผลิตอาหารเอง (แปลงเห็ด คอกสัตว์ ไร่ในแนวกำแพง) จึงเป็นสิ่งที่นิคมใหญ่ต้องพึ่ง
+    rate *= 1 - Math.min(.25, Math.max(0, P - 40) / 240);
+    let prod = P * rate * (.8 + .1 * (d6(s) - 1)) + (bld(s, 'field') ? 2 : 0) + (c.role === 'hunter' ? 2 : 0) + (bld(s, 'smokehouse') ? 1 : 0) + (bld(s, 'pens') ? 2 : 0) + (bld(s, 'innerfields') ? 3 : 0);
     prod = Math.max(0, Math.round(prod));
     const need = C.need(s);
     c.grain += prod - need;
@@ -128,9 +211,9 @@
     if (c.grain < 0) { starved = true; c.grain = 0; }
     // ยุ้งเต็ม ส่วนที่เกินเน่าหรือถูกหนูกิน (ผู้ดูแลคลังช่วยได้ครึ่งหนึ่ง)
     const gcap = C.granaryCap(s);
-    if (c.grain > gcap) { const rot = Math.ceil((c.grain - gcap) * (c.role === 'keeper' ? .25 : .5)); c.grain -= rot; if (rot >= 2) res.notes.push('ข้าวในยุ้งของนิคมล้นจนเน่าไป ' + rot + ' ส่วน'); }
+    if (c.grain > gcap) { const rot = Math.ceil((c.grain - gcap) * (c.role === 'keeper' ? .25 : .5) * (bld(s, 'granary') ? .5 : 1)); c.grain -= rot; if (rot >= 2) res.notes.push('ข้าวในยุ้งของนิคมล้นจนเน่าไป ' + rot + ' ส่วน'); }
     // ฟืน
-    let wrate = .17 * ({ balance: 1, fields: .8, wood: 1.35, guard: .9 })[c.labor];
+    let wrate = .17 * ({ balance: 1, fields: .8, wood: 1.35, guard: .9 })[c.labor] * (bld(s, 'workshop') ? 1.05 : 1) * (bld(s, 'forge') ? 1.03 : 1);
     const dep = G.pk(s) === 'blackforest' || G.hasAd(s, 'coal') || G.hasAd(s, 'peat') ? 0 : Math.min(3, Math.floor((s.t - (s.home.founded || s.t)) / 72));
     wrate *= 1 - .1 * dep;
     const hprod = Math.max(0, Math.round(P * wrate * (.8 + .1 * (d6(s) - 1)) + (G.hasAd(s, 'coal') ? 2 : 0) + (c.role === 'guard' ? 0 : 0)));
@@ -146,14 +229,15 @@
     c.order = clamp(Math.round(c.order + (tg.order - c.order) / 3), 0, 100);
     // คนเกิด คนมา คนตาย คนไป
     let dpop = 0;
-    if (!starved && c.health >= 40 && C.seasons(s) >= 1 && R(s) < P * .012) dpop += 1; // คนเกิดช้าลงเมื่อยุ้งพร่อง
-    if (c.gate === 'open' && c.safe >= 40 && C.seasons(s) >= 2 && C.heatSeasons(s) >= 1.5 && c.order >= 35 && R(s) < 1 - P / 90) { // นิคมที่ใหญ่แล้ว คนแปลกหน้ามาขออยู่น้อยลง
-      const n = ri(s, 3) + (G.homeTier(s) >= 4 ? 1 : 0); if (n) { dpop += n; res.notes.push('มีคนแปลกหน้า ' + n + ' คนมาขออยู่ใน' + s.home.name); if (ri(s, 8) === 0) { res.notes.push('หนึ่งในผู้ลี้ภัยหน้าใหม่หลุดหัวเราะผิดที่ผิดจังหวะขึ้นมาตั้งแต่คืนแรก'); c.health = clamp(c.health - 8, 0, 100); } }
+    if (!starved && c.health >= 40 && C.seasons(s) >= 1 && R(s) < P * .012 * (P > C.cap(s) ? .3 : 1)) dpop += 1; // คนเกิดช้าลงเมื่อยุ้งพร่อง และเมื่อคนเกินที่นอน
+    // คนแปลกหน้ามาขออยู่เมื่อมีที่นอน: นิคมรับได้ 30 คนบวกที่นอนของสิ่งปลูกสร้าง ยิ่งใกล้เต็ม ยิ่งมาน้อย (เดิมใช้เพดาน 90 คนตายตัว)
+    if (c.gate === 'open' && c.safe >= 40 && C.seasons(s) >= 2 && C.heatSeasons(s) >= 1.5 && c.order >= 35 && R(s) < 1 - P / C.cap(s)) {
+      const n = ri(s, 3) + (G.homeTier(s) >= 4 ? 1 : 0) + (bld(s, 'market') ? 1 : 0); if (n) { dpop += n; res.notes.push('มีคนแปลกหน้า ' + n + ' คนมาขออยู่ใน' + s.home.name); if (ri(s, 8) === 0) { res.notes.push('หนึ่งในผู้ลี้ภัยหน้าใหม่หลุดหัวเราะผิดที่ผิดจังหวะขึ้นมาตั้งแต่คืนแรก'); c.health = clamp(c.health - 8, 0, 100); } }
     }
     if (starved) { const n = Math.ceil(P * .08); dpop -= n; res.notes.push('ยุ้งฉางของนิคมว่าง คนในนิคม ' + n + ' คนต้องอดตายหรือทิ้งถิ่นหนีหายไปในรอบนี้'); c.order = clamp(c.order - 10, 0, 100); s.lack = s.lack || {}; s.lack.food = s.t; }
     if (froze) { const n = Math.ceil(P * .05); dpop -= n; res.notes.push('ฟืนของนิคมหมด คนแก่กับเด็ก ' + n + ' คนหนาวแข็งตายไม่ตื่นขึ้นมาอีกในเช้าที่อากาศเยือกแข็งที่สุด'); }
-    if (c.health < 25) { const n = Math.ceil(P * .04); dpop -= n; res.notes.push('โรคลามไปทั่วนิคม คนป่วยตายไป ' + n + ' คน'); if (ri(s, 3) === 0) H().applyFx(s, 'expose', res); }
-    if (c.order < 25) { const n = Math.ceil(P * .06); dpop -= n; res.notes.push('มีคน ' + n + ' คนแอบเก็บข้าวของหลบหนีออกจากนิคมไปกลางดึก เพราะหมดศรัทธาว่าที่นี่จะรอดพ้นความตายไปได้'); }
+    if (c.health < 25) { const n = Math.ceil(P * .04 * (bld(s, 'infirmary') ? .5 : 1)); dpop -= n; res.notes.push('โรคลามไปทั่วนิคม คนป่วยตายไป ' + n + ' คน'); if (ri(s, 3) === 0) H().applyFx(s, 'expose', res); }
+    if (c.order < 25) { const n = Math.ceil(P * .06 * (bld(s, 'hall') ? .5 : 1)); dpop -= n; res.notes.push('มีคน ' + n + ' คนแอบเก็บข้าวของหลบหนีออกจากนิคมไปกลางดึก เพราะหมดศรัทธาว่าที่นี่จะรอดพ้นความตายไปได้'); }
     if (dpop) { const b = s.group.size; s.group.size = Math.max(0, b + dpop); chip(res, 'size', s.group.size - b); }
     if (c.order < 15 && c.role === 'leader' && ri(s, 3) === 0) { s.leader = false; c.role = 'folk'; s.group.trust = clamp(s.group.trust - 2, -5, 5); res.notes.push('สภานิคมลงมติปลดคุณออกจากตำแหน่งผู้นำ ชาวนิคมหมดความยำเกรงและไม่ยอมฟังคำสั่งของคุณอีกต่อไป'); s.mem.push({ t: s.t, x: 'ถูกปลดจากตำแหน่งผู้นำนิคม' }); }
     // ส่วนแบ่งของครัวเรือน
@@ -170,7 +254,8 @@
     if (k < 1 && !starved) res.notes.push(k <= .5 ? 'นิคมบังคับใช้กฎปันส่วนอย่างโหดหิน บ้านของคุณจึงได้รับอาหารเหลือเพียงครึ่งส่วนเท่านั้น' : 'นิคมประกาศลดการปันส่วนลง บ้านของคุณได้รับอาหารเหลือเพียงสามในสี่ส่วน');
     c.hist.push({ t: s.t, p: G.pop(s), g: Math.round(C.seasons(s) * 10) / 10, sf: c.safe, hl: c.health, od: c.order }); if (c.hist.length > 40) c.hist.shift();
     // คนเหลือน้อยจนนิคมแตก
-    if (G.pop(s) < 9) C.dissolve(s, res);
+    if (G.pop(s) < 9) { C.dissolve(s, res); return; }
+    council(s, res);
   };
 
   // งานของตัวละครเองในนิคม: แรงงานของคนอื่นไปเข้านิคม ครัวเรือนได้แค่สิ่งที่ตัวเองหา

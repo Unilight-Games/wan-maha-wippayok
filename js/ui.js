@@ -332,7 +332,22 @@
         h('span', tip('cheat', hn ? 'กองฟืนของนิคมพอใช้อีก ' + hs.toFixed(1) + ' รอบดูแลกลุ่ม' : 'ครึ่งปีที่อุ่นยังไม่ต้องใช้ฟืน', { class: hn && hs < 1 ? 'low' : '' }), icon('i03_fuel'), 'ฟืน ' + c.heat, h('small', null, hn ? 'พอ ' + hs.toFixed(1) + ' รอบ' : 'ยังไม่ต้องใช้'))),
       h('div', { class: 'qparts' }, mini('safe', 'ปลอดภัย', c.safe), mini('health', 'สุขภาพ', c.health), mini('order', 'ระเบียบ', c.order)),
       lead ? null : h('small', { class: 'meta' }, 'สภานิคมเป็นคนตั้งนโยบาย คุณดูได้แต่เปลี่ยนไม่ได้'),
-      pol('ration'), pol('labor'), pol('gate'));
+      pol('ration'), pol('labor'), pol('gate'), colDev(s));
+  }
+  // ลำดับการพัฒนานิคม (23 ธ.ค. ตามที่ Non สั่ง): สี่ขั้น สร้างแล้วมีเครื่องหมายถูก สร้างได้ขึ้นสีทอง ยังสร้างไม่ได้บอกว่าต้องมีอะไร
+  function colDev(s) {
+    const C = G.colony; if (!C || !C.STAGES || !s.home) return null;
+    const lead = s.col.role === 'leader';
+    return h('div', { class: 'cdevw' },
+      h('div', { class: 'meta' }, 'การพัฒนานิคม · ที่นอนพอสำหรับ ' + C.cap(s) + ' คน'),
+      C.STAGES.map((st, i) => h('div', { class: 'cdev' + (C.stageOpen(s, i) ? '' : ' shut') },
+        h('b', null, 'ขั้นที่ ' + (i + 1) + ' ' + st.n),
+        C.BLIST.filter(id => G.BUILDINGS[id].st === i).map(id => {
+          const B = G.BUILDINGS[id], done = !!s.home.b[id], miss = done ? [] : C.reqMiss(s, id);
+          const state = done ? 'สร้างแล้ว' : miss.length ? 'ต้องมี ' + miss.join(' · ') : 'สร้างได้แล้ว · ราคา ' + C.costText(B.cost);
+          return h('span', tip(B.n, [B.fx, state], { class: 'tag cb ' + (done ? 'ok' : miss.length ? 'lock' : 'av') }), (done ? '✓ ' : '') + B.n);
+        }))),
+      h('small', { class: 'meta' }, lead ? 'คุณสั่งสร้างได้ตอนพักทบทวน' : 'สภานิคมเลือกสร้างเองปีละหลัง เมื่อข้าวในยุ้งพอกินอีกสองรอบหลังจ่าย'));
   }
 
   // ตั้งชื่อลูกเอง (22 ธ.ค. ตามที่ Non สั่ง): ช่องพิมพ์ในแถวของลูกคนนั้น ไม่ใช้กล่อง prompt ของเบราว์เซอร์

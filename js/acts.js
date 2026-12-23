@@ -41,10 +41,12 @@
     return a === 1 ? .07 : a === 2 ? .21 : human(s) ? (s.t >= 624 ? .48 : .36) : .18;
   };
   // นิคมใหญ่เป็นเป้าที่เห็นชัด (23 ธ.ค. หลังตรวจพบว่านิคมแทบไม่ถูกบุก): ความปลอดภัยที่ใช้คิดโอกาสถูกบุกสูงสุด 80 และโอกาสเพิ่มตามจำนวนคนเกินสิบหก
+  // สิ่งปลูกสร้างของนิคม (23 ธ.ค. ตามที่ Non สั่ง ยิ่งสร้าง ยิ่งเป็นเป้า): ทุกหลังทำให้ถูกเห็นจากที่ไกลขึ้น (G.colony.vis) คนเกินสิบหกคิดหนึ่งในสามสิบสองต่อคน
+  A.draw = s => s.col ? 1 + Math.max(0, G.pop(s) - 16) / 32 + (G.colony.vis ? G.colony.vis(s) : 0) : 1;
   A.rate = function (s) {
     const b = A.base(s) * ((G.HARD && G.HARD.raid[G.act3(s.t) - 1]) || 1); if (!b) return 0; // ตัวคูณความยาก (23 ธ.ค.)
     const v = G.safety(s).v;
-    return s.col ? b * risk(Math.min(80, v)) * (1 + Math.max(0, G.pop(s) - 16) / 30) : b * risk(v);
+    return s.col ? Math.min(.9, b * risk(Math.min(80, v)) * A.draw(s)) : b * risk(v);
   };
 
   function take(s, k, f, res) {
@@ -52,8 +54,10 @@
     const d = Math.min(b, Math.max(1, Math.round(b * f)));
     s.res[k] = b - d; G._eng.chip(res, k, -d); return d;
   }
+  // นิคมที่ถูกเห็นจากที่ไกล ผู้บุกมากันมากขึ้นและขนไปได้มากขึ้น (สูงสุด 1.4 เท่า)
   function takeCol(s, k, f, res) {
     const c = s.col, b = c[k]; if (b <= 0) return 0;
+    f *= Math.min(1.4, .85 + .15 * A.draw(s));
     const d = Math.min(b, Math.max(1, Math.round(b * f)));
     c[k] = b - d; G._eng.chip(res, 'c' + k, -d); return d;
   }
@@ -128,7 +132,7 @@
      หมาป่าสนธยาเป็นนักล่าบนสุดของป่าสน · ริปเปอร์ไร้ตาล่าด้วยเสียงในซากปรักหักพัง ค่ายที่พูดเบาเสมอมันจึงหาไม่เจอ */
   const beast = s => G.pk(s) === 'blackforest' ? 'twilight' : G.town(s) && !H().ad(s, 'hush') ? 'ripper' : 'dire';
   const BEAST_N = { twilight: 'หมาป่าสนธยา', dire: 'หมาป่าโลกันต์' };
-  const MON = { w: 3, go: (s, res, { ri }) => {
+  const MON = { w: 3, lure: 'beast', go: (s, res, { ri }) => {
     const b = beast(s);
     if (b === 'ripper') {
       const lost = people(s, s.col ? 1 : ri(s, 2), res); fx(s, 'san-1', res); if (!lost) wound(s, 2, 'beastraid', res);
@@ -146,18 +150,36 @@
     const meat = 1 + ri(s, 2); s.res.food += meat; G._eng.chip(res, 'food', meat);
     note(res, T(s, 'wolf_rep', { beast: BEAST_N[b] }));
   } };
-  const BAND = { w: 2, go: (s, res, { ri }) => {
+  const BAND = { w: 2, lure: 'band', go: (s, res, { ri }) => {
     if (s.col) { takeCol(s, 'grain', .12, res); takeCol(s, 'heat', .1, res); fx(s, 'csafe-3 corder-2', res); }
     const f = take(s, 'food', .2 + ri(s, 3) * .05, res); take(s, 'fuel', .15, res); take(s, 'salv', .3, res);
     if (ri(s, 3) === 0) wound(s, 2, 'bandit', res);
     note(res, T(s, f ? 'bandit_got' : 'bandit_none'));
   }, rep: (s, res) => note(res, T(s, 'bandit_rep')) };
-  const TRIBE = { w: 2, go: (s, res, { ri }) => {
+  const TRIBE = { w: 2, lure: 'band', go: (s, res, { ri }) => {
     if (s.col) { takeCol(s, 'grain', .15, res); fx(s, 'csafe-4 corder-3', res); }
     const f = take(s, 'food', .3 + ri(s, 3) * .05, res); take(s, 'fuel', .25, res); const lost = people(s, ri(s, 3), res);
     wound(s, 2, 'bandit', res);
     note(res, T(s, f ? 'tribe_got' : 'tribe_none'), lost ? T(s, 'tribe_lost', { n: lost }) : '', T(s, 'tribe_close'));
   }, rep: (s, res) => note(res, T(s, 'tribe_rep')) };
+
+  /* ภัยของนิคมที่ใหญ่และเห็นชัด (23 ธ.ค.): เกิดเมื่อนิคมถูกเห็นจากที่ไกลมาก (A.draw 1.8 ขึ้นไป)
+     ฝูงสัตว์ร้ายทั้งฝูงตามกลิ่นยุ้งกับคอก · กองโจรใหญ่มาเรียกส่วย นิคมที่ป้องกันอ่อนยอมจ่าย นิคมที่แข็งพอสู้กลับและเสียคน */
+  const COLBEAST = { w: 2, lure: 'beast', big: 1, go: (s, res, { ri }) => {
+    const b = beast(s) === 'ripper' ? 'dire' : beast(s);
+    takeCol(s, 'grain', .15 + ri(s, 3) * .04 + (H().bld(s, 'pens') ? .08 : 0), res);
+    const lost = people(s, 1 + ri(s, 2), res); fx(s, 'csafe-4 corder-2 san-1', res);
+    if (ri(s, 2) === 0) wound(s, 2, 'wolves', res);
+    note(res, T(s, 'colbeast_got', { beast: BEAST_N[b], n: lost }));
+  }, rep: (s, res, { ri }) => {
+    const b = beast(s) === 'ripper' ? 'dire' : beast(s), meat = 2 + ri(s, 3); s.res.food += meat; G._eng.chip(res, 'food', meat);
+    note(res, T(s, 'colbeast_rep', { beast: BEAST_N[b] }));
+  } };
+  const COLBAND = { w: 2, lure: 'band', big: 1, go: (s, res, { ri }) => {
+    if (s.col.safe < 55) { takeCol(s, 'grain', .3, res); takeCol(s, 'heat', .2, res); fx(s, 'corder-4', res); note(res, T(s, 'colband_tribute')); return; }
+    const lost = people(s, 1 + ri(s, 3), res); fx(s, 'csafe-5 corder-2', res); wound(s, 2, 'bandit', res);
+    note(res, T(s, 'colband_fight', { n: lost }));
+  }, rep: (s, res) => { s.noto = (s.noto || 0) + 1; note(res, T(s, 'colband_rep')); } };
 
   // ใครมาบุกในแต่ละองก์ · องก์ 3 คนที่มาบุกเป็นเผ่าอื่นแทนผู้แสยะยิ้ม (ตามที่ Non สั่ง)
   const LISTS = {
@@ -178,12 +200,17 @@
     if (s.pendingEnd) return;
     const p = A.rate(s); if (!p) return;
     const h = H(); if (h.R(s) >= p) return;
-    const a = G.act3(s.t), list = a === 3 ? (human(s) ? LISTS[3] : LISTS.o) : LISTS[a];
-    const v = h.wpick(s, list, x => x.w);
+    const a = G.act3(s.t), base = a === 3 ? (human(s) ? LISTS[3] : LISTS.o) : LISTS[a];
+    // นิคมที่เห็นชัดเจอภัยใหญ่เพิ่ม · สิ่งปลูกสร้างที่ล่อสัตว์ร้ายหรือโจรทำให้ภัยชนิดนั้นมาบ่อยขึ้น หลังละครึ่งเท่า
+    const list = s.col && A.draw(s) >= 1.8 && a >= 2 ? base.concat([COLBEAST, COLBAND]) : base;
+    const lw = x => s.col && x.lure && G.colony.lure ? 1 + .5 * G.colony.lure(s, x.lure) : 1;
+    const v = h.wpick(s, list, x => x.w * lw(x));
     s.yh = s.yh || {}; s.yh.actRaid = 1;
     // แนวป้องกันมีโอกาสไล่ผู้บุกกลับไป ยิ่งป้องกันแน่น ยิ่งไล่ได้บ่อย · ค่ายที่ซ่อนตัวเก่งถูกพบน้อย แต่ถ้าถูกพบก็ต้องรับเต็ม
     // คนล่ามนุษย์ในองก์ 3 มากันเป็นขบวนที่เตรียมตัวมา ไล่กลับยากกว่าภัยอื่น
-    if (v.rep && h.R(s) < Math.min(.75, G.safety(s).def / (v.hunt ? 200 : 130))) { s.yh.raidRep = 1; v.rep(s, res, h); return; }
+    // หอระฆังกับป้อมประตูของนิคมช่วยไล่กลับได้บ่อยขึ้น
+    const bonus = s.col ? (h.bld(s, 'bell') ? .05 : 0) + (h.bld(s, 'gatehouse') ? .07 : 0) : 0;
+    if (v.rep && h.R(s) < Math.min((s.col ? .6 : .75) + bonus, G.safety(s).def / (v.hunt || v.big ? 200 : 130) + bonus)) { s.yh.raidRep = 1; v.rep(s, res, h); return; }
     v.go(s, res, h);
   };
 })(typeof window !== 'undefined' ? window.G : globalThis.G);

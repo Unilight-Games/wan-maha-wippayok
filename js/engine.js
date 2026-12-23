@@ -453,6 +453,7 @@
       if (has(s, 'learned')) s.lessons += 1;
       if (cu(s, 'teach', 'letters')) s.lessons += 1;
       if (bld(s, 'school')) s.lessons += 1;
+      if (bld(s, 'archive')) s.lessons += 1;
       if (G.homeTier(s) >= 3) s.lessons += 1;
       if (offers(s).some(o => s.lessons >= o.cost)) { s.cur = 'Y'; s.phase = 'event'; return; }
     }
@@ -536,11 +537,13 @@
       let b = 0;
       for (const id of Object.keys(G.BUILDINGS)) {
         const B = G.BUILDINGS[id];
-        if (s.home.b[id] || (B.land && G.pk(s) === 'sea')) continue;
+        if (B.col || s.home.b[id] || (B.land && G.pk(s) === 'sea')) continue; // สิ่งปลูกสร้างของนิคมมีทางของตัวเองด้านล่าง
         let okNeed = true; try { okNeed = !B.need || B.need(s); } catch (e) { okNeed = false; }
         if (!okNeed || !canPay(s, B.cost)) continue;
         out.push({ kind: 'build', id, cost: 0, rcost: B.cost }); if (++b >= 2) break;
       }
+      // ผู้นำนิคมสั่งสร้างสิ่งปลูกสร้างของนิคมตามลำดับขั้น จ่ายจากยุ้งกับกองฟืนของนิคม (23 ธ.ค.)
+      if (s.col && s.col.role === 'leader' && G.colony) { let cb = 0; for (const id of G.colony.avail(s)) { if (!G.colony.canAfford(s, id, false, 1)) continue; out.push({ kind: 'colbuild', id, cost: 0 }); if (++cb >= 2) break; } }
     }
     // สอนคนข้างกาย: ไม่ใช้บทเรียน แต่นับเป็นหนึ่งในสามอย่างของการพัก · เด็กอายุ 5 ปีขึ้นไปหรือผู้ใหญ่ที่ยังไม่รู้
     let tn = 0;
@@ -565,7 +568,7 @@
     const lightNeed = s.act >= 2 && s.t < 408;
     const spare = { food: s.res.food - 2 * need, fuel: s.res.fuel - 4, candle: s.res.candle - 4, salv: s.res.salv, med: s.res.med - 2 };
     const want = { candle: lightNeed ? 4 - s.res.candle : -9, fuel: 6 - s.res.fuel, food: 3 * need - s.res.food, med: 2 - s.res.med, salv: -1 };
-    const good = ad(s, 'tradetongue') || !!s.caravan;
+    const good = ad(s, 'tradetongue') || !!s.caravan || bld(s, 'market');
     // ภาษาการค้าหรือพ่อค้าในคาราวานให้ราคาดีขึ้นได้เฉพาะเมื่อยังขาดทุนเล็กน้อยตามค่าของ G.TRADE_V ทุกการแลกจึงได้ค่าน้อยกว่าที่ให้ไป แลกวนกลับมาไม่มีทางได้กำไร
     // (เดิมแลกเสบียง 3 เป็นของแลก 1 เป็นเทียน 2 เป็นเสบียง 6 ได้)
     const V = G.TRADE_V, fair = (n, m, give, get) => m * V[get] <= .95 * n * V[give];
@@ -588,6 +591,7 @@
         if (o.kind === 'caravan') return { t: (o.id === 'here' ? 'ย้ายทั้งชุมชนไปตั้งถิ่นใหม่ใน' + G.PLACES[s.place].n : 'ย้ายทั้งชุมชนไป' + G.PLACES[o.id].n) + ' · รื้อสิ่งปลูกสร้างเป็นเกวียน ' + o.carts + ' เล่ม และทิ้งบ้านนี้ไว้', buy: o };
         if (o.kind === 'teach') { const c = G.compsAlive(s).find(x => x.name === o.who); return { t: 'สอน' + G.skL(o.id) + 'ให้' + (c ? G.callName(c) : o.who) + ' · ' + G.SKILLS[o.id].fx, buy: o }; }
         if (o.kind === 'trade') return { t: 'แลก' + G.RES_TH[o.give] + ' ' + o.n + ' กับ' + G.RES_TH[o.get] + ' ' + o.m + (s.caravan ? ' กับพ่อค้าที่สวนทางมา' : s.home && G.homeTier(s) >= 1 ? ' กับค่ายข้างเคียง' : ' กับคนในละแวก'), cost: o.rcost, buy: o };
+        if (o.kind === 'colbuild') return { t: 'สั่งสร้าง' + G.BUILDINGS[o.id].n + ' (ใช้' + G.colony.costText(G.BUILDINGS[o.id].cost) + ') · ' + G.BUILDINGS[o.id].fx, buy: o };
         if (o.kind === 'build') return { t: 'สร้าง' + G.BUILDINGS[o.id].n + ' (ใช้' + o.rcost.split(' ').map(x => { const mm = x.match(/^(\w+)-(\d+)$/); return G.RES_TH[mm[1]] + ' ' + mm[2]; }).join(' ') + ') · ' + G.BUILDINGS[o.id].fx, cost: o.rcost, buy: o };
         if (o.kind === 'spell') { const SP = G.magic.SPELLS[o.id]; if (o.noteach) return { t: G.magic.offerLabel(s, o) + ' · ' + SP.fx, req: () => false, rq: G.magic.T('rest_lock'), buy: o }; return { t: G.magic.offerLabel(s, o) + ' (บทเรียน ' + o.cost + ') · ' + SP.fx, req: s2 => s2.lessons >= o.cost, rq: 'บทเรียนไม่พอ ต้องมี ' + o.cost, buy: o }; }
         const label = o.kind === 'stat'
@@ -611,6 +615,7 @@
       s.mem.push({ t: s.t, x: 'สอน' + G.skL(o.id) + 'ให้' + c.name });
       return ['คุณสอน' + G.skL(o.id) + 'ให้' + G.callName(c) + 'ข้างกองไฟหลายคืน จนวันหนึ่ง' + c.name + 'ทำได้เองโดยไม่ต้องหันมามองคุณ · ตอนนี้' + c.name + G.skK(o.id) + 'แล้ว', ''];
     }
+    if (o.kind === 'colbuild') { if (!s.col || !G.colony.canAfford(s, o.id, false, 0)) return ['ของในยุ้งกับกองฟืนของนิคมไม่พอแล้ว', '']; return [G.colony.build(s, o.id, null, false), '']; }
     if (o.kind === 'build') { s.home.b[o.id] = s.t; s.grown.push({ t: s.t, kind: 'build', id: o.id }); return ['ทุกคนลงแรงจนเสร็จ ' + s.home.name + 'มี' + G.BUILDINGS[o.id].n + 'แล้ว · ' + G.BUILDINGS[o.id].fx, '']; }
     if (o.kind === 'spell') {
       s.lessons -= o.cost;
@@ -658,6 +663,14 @@
     return { mod, adv, dis: d, cancel: !!tagAdv && dis, why: [...new Set(why)] };
   };
 
+  /* ฉากเปิดหลายแบบ (23 ธ.ค.): อีเวนต์ที่มี textAlt สุ่มหนึ่งแบบจาก text กับ textAlt ต่อชีวิต แบบที่ได้คงที่ตลอดชีวิตนั้น
+     ใช้กับหมุดที่ทุกบ้านต้องผ่าน เพื่อให้ชีวิตถัดไปเห็นฉากต่างไป ทางเลือกและผลยังเหมือนเดิม */
+  function altText(s, e) {
+    if (!e.textAlt || !e.textAlt.length) return e.text;
+    let h = (s.seed ^ (s.gen * 2654435761)) >>> 0; for (const ch of e.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const L = [e.text].concat(e.textAlt); return L[h % L.length];
+  }
+  G.altText = altText;
   G.view = function (s) {
     const e = G.event(s.cur, s);
     if (e.pre) { s.preDone = s.preDone || {}; if (!s.preDone[e.id]) { s.preDone[e.id] = 1; applyFx(s, e.pre, null); } }
@@ -681,7 +694,7 @@
       if (!locked && !base && c.tag && c.s && G.magic) { const sp = G.magic.spellFor(s, c.tag); if (sp) out.push(mk(true, sp, true, true)); }
       return out;
     }).filter(x => !(x.locked && (e.ch[x.i].hide || (e.ch[x.i].spell && !(s.mag && s.mag.sp.length))))); // ทางร่ายเวทซ่อนไว้สำหรับคนที่ไม่รู้เวทเลย // ทางเลือกที่ซ่อนเมื่อยังใช้ไม่ได้ (ไม่รบกวนผู้เล่นที่ไม่มีทางได้ใช้)
-    let tx; try { tx = val(s, e.text); } catch (err) { tx = e.title; }
+    let tx; try { tx = val(s, altText(s, e)); } catch (err) { tx = e.title; }
     return { id: e.id, title: G.fmt(s, val(s, e.title)), text: G.fmt(s, tx), art: G.artFor(s, (G.ART_MAP && G.ART_MAP[e.id]) || val(s, e.art) || G.PLACES[s.place].art), choices, from: s.chainFrom || null, chain: e.L === 'K' || e.L === 'O', news: s.newsq && s.newsq.length ? s.newsq.slice() : null };
   };
 
