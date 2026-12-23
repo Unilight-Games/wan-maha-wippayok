@@ -95,7 +95,7 @@
 
     let d = '';
     try { d = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (err) { d = ''; }
-    L.push('', '', 'บันทึกจากเกมวันมหาวิปโยค' + (d ? ' เมื่อ ' + d : ''));
+    L.push('', '', 'บันทึกจากเกมคีรันนา วันมหาวิปโยค' + (d ? ' เมื่อ ' + d : ''));
     return { name: pc.name, y: e.y, file: G.lifeBookFile(pc.name, e.y), text: L.join('\n').replace(/\n{3,}/g, '\n\n') };
   };
 })(typeof window !== 'undefined' ? (window.G = window.G || {}) : (globalThis.G = globalThis.G || {}));

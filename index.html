@@ -2,8 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>วันมหาวิปโยค</title>
-<meta name="description" content="วันมหาวิปโยค เกมเอาชีวิตรอดท่ามกลางยุคล่มสลายแห่งคีรันนา ถือกำเนิดเป็นใครก็ได้ในวันที่ท้องฟ้าดับสูญ แล้วฝ่าฟันเลือกทางรอดทีละก้าวจวบจนลมหายใจสุดท้าย">
+<title>คีรันนา วันมหาวิปโยค</title>
+<meta name="description" content="คีรันนา วันมหาวิปโยค เกมเอาชีวิตรอดท่ามกลางยุคล่มสลายแห่งคีรันนา ถือกำเนิดเป็นใครก็ได้ในวันที่ท้องฟ้าดับสูญ แล้วฝ่าฟันเลือกทางรอดทีละก้าวจวบจนลมหายใจสุดท้าย">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,6 +40,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #title.dousing .box{opacity:0;pointer-events:none}
 #title h1{font-weight:800;font-size:clamp(2.6rem,9vw,4.8rem);line-height:1.15;margin:0;letter-spacing:.02em;text-shadow:0 2px 0 #000,0 0 26px rgba(0,0,0,.9),0 0 22px rgba(230,150,60,.35)}
 @media (min-width:600px){#title h1{white-space:nowrap}}
+h1 .ser{display:block}h1 .ttl{display:block;font-size:.5em;font-weight:700;color:#d8c8a6;margin-top:.15em}
 #title .rule{height:12px;width:min(420px,72%);margin:.35rem auto .7rem;background:url(assets/ui/ui_divider.png) center/100% 100% no-repeat;image-rendering:pixelated}
 #title .sub{color:#e8dfcf;margin:.2rem auto 1.3rem;max-width:620px;text-shadow:0 1px 3px #000,0 0 14px #000,0 0 26px #000}
 #title .menu{max-width:440px;margin:0 auto;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.5rem;background:rgba(12,10,14,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid rgba(214,180,120,.3);box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.6)}
@@ -599,7 +600,7 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
   <img class="bg px" src="assets/scenes/n_chapel_lit.png" alt="">
   <div class="shade"></div>
   <div class="box">
-    <h1>วันมหาวิปโยค</h1>
+    <h1><span class="ser">คีรันนา</span><span class="ttl">วันมหาวิปโยค</span></h1>
     <div class="rule" aria-hidden="true"></div>
     <p class="sub">ในวันที่ท้องฟ้าเหนือเกรสแลนด์ดับมืดลงตลอดกาล คุณถือกำเนิดขึ้นเป็นใครก็ได้ในวันนั้น และมีเพียงชีวิตเดียวให้ดิ้นรนพาไปให้ไกลที่สุด</p>
     <div class="menu">
@@ -656,60 +657,60 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
 
 <div class="modal hidden" id="modal"><div class="win frame"><div class="inner" id="modalIn"></div></div></div>
 
-<script src="js/data.js?v=20261223s"></script>
-<script src="js/data_places.js?v=20261223s"></script>
-<script src="js/data_adapt.js?v=20261223s"></script>
-<script src="js/data_rarity.js?v=20261223s"></script>
-<script src="js/events.js?v=20261223s"></script>
-<script src="js/events_chains.js?v=20261223s"></script>
-<script src="js/events_systems.js?v=20261223s"></script>
-<script src="js/events_round1.js?v=20261223s"></script>
-<script src="js/events_round2.js?v=20261223s"></script>
-<script src="js/events_eras.js?v=20261223s"></script>
-<script src="js/events_prose.js?v=20261223s"></script>
-<script src="js/events_prose2.js?v=20261223s"></script>
-<script src="js/events_survive.js?v=20261223s"></script>
-<script src="js/events_survive2.js?v=20261223s"></script>
-<script src="js/events_survive3.js?v=20261223s"></script>
-<script src="js/events_caravan.js?v=20261223s"></script>
-<script src="js/events_relief.js?v=20261223s"></script>
-<script src="js/events_openings.js?v=20261223s"></script>
-<script src="js/events_openings2.js?v=20261223s"></script>
-<script src="js/events_family_rimmen.js?v=20261223s"></script>
-<script src="js/events_family_nightelf.js?v=20261223s"></script>
-<script src="js/events_family_orc.js?v=20261223s"></script>
-<script src="js/events_family_beast.js?v=20261223s"></script>
-<script src="js/events_family_cross.js?v=20261223s"></script>
-<script src="js/events_dreams.js?v=20261223s"></script>
-<script src="js/events_dreams2.js?v=20261223s"></script>
-<script src="js/events_bonds.js?v=20261223s"></script>
-<script src="js/events_smiler.js?v=20261223s"></script>
-<script src="js/events_legacy.js?v=20261223s"></script>
-<script src="js/scene_light.js?v=20261223s"></script>
-<script src="js/events_finale.js?v=20261223s"></script>
-<script src="js/events_choices.js?v=20261223s"></script>
-<script src="js/events_magic.js?v=20261223s"></script>
-<script src="js/events_secrets.js?v=20261223s"></script>
-<script src="js/events_colony.js?v=20261223s"></script>
-<script src="js/events_hunt.js?v=20261223s"></script>
-<script src="js/events_places.js?v=20261223s"></script>
-<script src="js/events_home2.js?v=20261223s"></script>
-<script src="js/engine.js?v=20261223s"></script>
-<script src="js/data_magic_text.js?v=20261223s"></script>
-<script src="js/magic.js?v=20261223s"></script>
-<script src="js/data_legacy.js?v=20261223s"></script>
-<script src="js/deeds.js?v=20261223s"></script>
-<script src="js/colony.js?v=20261223s"></script>
-<script src="js/data_raid.js?v=20261223s"></script>
-<script src="js/acts.js?v=20261223s"></script>
-<script src="js/systems.js?v=20261223s"></script>
-<script src="js/data_art.js?v=20261223s"></script>
-<script src="js/data_music.js?v=20261223s"></script>
-<script src="js/audio.js?v=20261223s"></script>
-<script src="js/tips.js?v=20261223s"></script>
-<script src="js/lifebook.js?v=20261223s"></script>
-<script src="js/data_chapel.js?v=20261223s"></script>
-<script src="js/chapel.js?v=20261223s"></script>
-<script src="js/ui.js?v=20261223s"></script>
+<script src="js/data.js?v=20261223t"></script>
+<script src="js/data_places.js?v=20261223t"></script>
+<script src="js/data_adapt.js?v=20261223t"></script>
+<script src="js/data_rarity.js?v=20261223t"></script>
+<script src="js/events.js?v=20261223t"></script>
+<script src="js/events_chains.js?v=20261223t"></script>
+<script src="js/events_systems.js?v=20261223t"></script>
+<script src="js/events_round1.js?v=20261223t"></script>
+<script src="js/events_round2.js?v=20261223t"></script>
+<script src="js/events_eras.js?v=20261223t"></script>
+<script src="js/events_prose.js?v=20261223t"></script>
+<script src="js/events_prose2.js?v=20261223t"></script>
+<script src="js/events_survive.js?v=20261223t"></script>
+<script src="js/events_survive2.js?v=20261223t"></script>
+<script src="js/events_survive3.js?v=20261223t"></script>
+<script src="js/events_caravan.js?v=20261223t"></script>
+<script src="js/events_relief.js?v=20261223t"></script>
+<script src="js/events_openings.js?v=20261223t"></script>
+<script src="js/events_openings2.js?v=20261223t"></script>
+<script src="js/events_family_rimmen.js?v=20261223t"></script>
+<script src="js/events_family_nightelf.js?v=20261223t"></script>
+<script src="js/events_family_orc.js?v=20261223t"></script>
+<script src="js/events_family_beast.js?v=20261223t"></script>
+<script src="js/events_family_cross.js?v=20261223t"></script>
+<script src="js/events_dreams.js?v=20261223t"></script>
+<script src="js/events_dreams2.js?v=20261223t"></script>
+<script src="js/events_bonds.js?v=20261223t"></script>
+<script src="js/events_smiler.js?v=20261223t"></script>
+<script src="js/events_legacy.js?v=20261223t"></script>
+<script src="js/scene_light.js?v=20261223t"></script>
+<script src="js/events_finale.js?v=20261223t"></script>
+<script src="js/events_choices.js?v=20261223t"></script>
+<script src="js/events_magic.js?v=20261223t"></script>
+<script src="js/events_secrets.js?v=20261223t"></script>
+<script src="js/events_colony.js?v=20261223t"></script>
+<script src="js/events_hunt.js?v=20261223t"></script>
+<script src="js/events_places.js?v=20261223t"></script>
+<script src="js/events_home2.js?v=20261223t"></script>
+<script src="js/engine.js?v=20261223t"></script>
+<script src="js/data_magic_text.js?v=20261223t"></script>
+<script src="js/magic.js?v=20261223t"></script>
+<script src="js/data_legacy.js?v=20261223t"></script>
+<script src="js/deeds.js?v=20261223t"></script>
+<script src="js/colony.js?v=20261223t"></script>
+<script src="js/data_raid.js?v=20261223t"></script>
+<script src="js/acts.js?v=20261223t"></script>
+<script src="js/systems.js?v=20261223t"></script>
+<script src="js/data_art.js?v=20261223t"></script>
+<script src="js/data_music.js?v=20261223t"></script>
+<script src="js/audio.js?v=20261223t"></script>
+<script src="js/tips.js?v=20261223t"></script>
+<script src="js/lifebook.js?v=20261223t"></script>
+<script src="js/data_chapel.js?v=20261223t"></script>
+<script src="js/chapel.js?v=20261223t"></script>
+<script src="js/ui.js?v=20261223t"></script>
 </body>
 </html>

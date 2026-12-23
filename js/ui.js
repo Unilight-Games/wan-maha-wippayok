@@ -881,7 +881,7 @@
     snd(null, 'title'); sfx('swell');
     $('cinema').classList.remove('lit'); $('cinema').classList.add('dim');
     const newLife = () => { $('cinema').classList.add('hidden'); cin = null; startLife(); };
-    const el = h('div', { class: 'cin-logo' }, h('h1', null, 'วันมหาวิปโยค'),
+    const el = h('div', { class: 'cin-logo' }, h('h1', null, h('span', { class: 'ser' }, 'คีรันนา'), h('span', { class: 'ttl' }, 'วันมหาวิปโยค')),
       h('p', { class: 's' }, e.id === 'unity' ? 'จากวันฟ้าดับ สู่คืนแสงแรกของลักซอนเนีย' : 'เรื่องของ' + s.pc.name + ' จบลงในปีที่ ' + e.y + ' หลังวันฟ้าดับ'),
       h('div', { class: 'row' },
         h('button', { class: 'btn main', onclick: newLife }, 'เกิดใหม่'),
@@ -1013,7 +1013,7 @@
       at(19000, () => { root.classList.add('dark'); SN.cue('crowdOut'); SN.mood('dread'); sfx('swell'); });
       at(23000, () => { clearTimeout(spawn); spawn = null; for (const el of fall.children) setTimeout(() => el.classList.add('out'), Math.random() * 6000); });
       at(30500, me);
-      at(36500, () => { mid.textContent = ''; const L = h('div', { class: 'ilogo' }, h('h1', null, 'วันมหาวิปโยค')); mid.append(L); SN.mood('title'); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('on'))); });
+      at(36500, () => { mid.textContent = ''; const L = h('div', { class: 'ilogo' }, h('h1', null, h('span', { class: 'ser' }, 'คีรันนา'), h('span', { class: 'ttl' }, 'วันมหาวิปโยค'))); mid.append(L); SN.mood('title'); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('on'))); });
       at(43500, finish);
     } else {
       let n = 0; const go = () => { drop1(); if (++n < 60) spawn = setTimeout(go, 40); }; go();
