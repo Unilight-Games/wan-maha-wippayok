@@ -133,10 +133,10 @@
       h('div', { class: 'kicker' }, 'วันฟ้าดับ · ปีที่ 0'),
       h('h2', null, 'คุณเกิดเป็น' + card.n),
       h('dl', { class: 'facts' },
-        h('dt', null, 'ชื่อ'), h('dd', null, pc.name + (pc.sex === 'm' ? ' (ชาย)' : ' (หญิง)')),
+        h('dt', null, 'ชื่อ'), h('dd', null, pc.name + (pc.sex === 'm' ? ' (ชาย)' : ' (หญิง)'), h('button', { class: 'btn small reroll', onclick: () => { if (G.rerollName(S)) { save(); birth(); } } }, 'สุ่มชื่อใหม่')),
         h('dt', null, 'เผ่า'), h('dd', null, K.n + (pc.sub ? ' สาย' + pc.sub : '')),
         h('dt', null, 'อายุ'), h('dd', null, pc.age + ' ปี'),
-        h('dt', null, 'ที่อยู่'), h('dd', null, s.spawnL + ' · ' + G.PLACES[s.place].n),
+        h('dt', null, 'ที่อยู่'), h('dd', null, G.realmText(s, s.spawnL) + ' · ' + G.PLACES[s.place].n),
         ...(G.opWhere(s) ? [h('dt', null, 'วันฟ้าดับ'), h('dd', null, G.opWhere(s))] : []),
         h('dt', null, 'อาคานา'), h('dd', null, G.ARC[pc.arc]),
         ...(pc.arc >= 1 && G.magic && S.mag ? [h('dt', null, 'เวทที่รู้'), h('dd', null, G.magic.list(S).length ? [G.magic.list(S).map(id => G.magic.SPELLS[id].n).join(' · '), S.mag.from ? h('small', { class: 'from' }, S.mag.from) : null] : G.magic.noneLine(S))] : []),
@@ -173,8 +173,14 @@
     tipEl.style.left = Math.round(x) + 'px'; tipEl.style.top = Math.round(y) + 'px';
   }
   function tipHide() { if (!tipFor) return; tipEl.classList.remove('on'); tipFor = null; }
-  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = tipOf(e.target); if (el) { if (el !== tipFor) tipShow(el); } else tipHide(); });
-  document.addEventListener('pointerout', e => { if (e.pointerType !== 'touch' && !e.relatedTarget) tipHide(); });
+  let tipWait = 0, tipWaitEl = null;
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch') return; const el = tipOf(e.target);
+    if (el && el.hasAttribute('data-delay')) { if (el === tipFor || el === tipWaitEl) return; clearTimeout(tipWait); tipHide(); tipWaitEl = el; tipWait = setTimeout(() => { tipWaitEl = null; if (el.isConnected && el.matches(':hover')) tipShow(el); }, +el.getAttribute('data-delay') || 300); return; }
+    clearTimeout(tipWait); tipWaitEl = null;
+    if (el) { if (el !== tipFor) tipShow(el); } else tipHide();
+  });
+  document.addEventListener('pointerout', e => { if (e.pointerType === 'touch') return; if (tipWaitEl && (!e.relatedTarget || !tipWaitEl.contains(e.relatedTarget))) { clearTimeout(tipWait); tipWaitEl = null; } if (!e.relatedTarget) tipHide(); });
   document.addEventListener('focusin', e => { const el = tipOf(e.target); if (el) tipShow(el); else tipHide(); });
   document.addEventListener('pointerdown', e => {
     clearTimeout(lpT); lpEat = false;
@@ -263,7 +269,7 @@
     el.append(...[
       h('div', { class: 'who' }, pc.name),
       h('div', { class: 'meta' }, (pc.blood && G.BLOOD[pc.blood] ? G.BLOOD[pc.blood].n : G.KINS[pc.kin].n) + (pc.sub ? ' สาย' + pc.sub : '') + ' · อายุ ' + pc.age),
-      h('div', { class: 'meta' }, G.placeName(s) + ' · ' + s.spawnL + (s.gen > 1 ? ' · รุ่นที่ ' + s.gen : '')),
+      h('div', { class: 'meta' }, G.placeName(s) + ' · ' + G.realmText(s, s.spawnL) + (s.gen > 1 ? ' · รุ่นที่ ' + s.gen : '')),
       bar('hp' + (W ? ' warn' : ''), 'hp', 'เลือด', pc.hp, pc.hpMax, [W ? 'ตอนนี้: ' + G.WOUND_TH[W] : '', pc.fw > 0 ? 'แผลสด อีก ' + pc.fw + ' เดือนจึงเริ่มฟื้นเลือดเอง' : '']),
       bar('san' + (M ? ' warn' : ''), 'san', 'สติ', pc.san, pc.sanMax, M ? 'ตอนนี้: ใจสั่น' : ''),
       res,
@@ -284,6 +290,7 @@
         sec('home', s.col ? 'บ้านและธรรมเนียม' : 'บ้าน ชุมชน และธรรมเนียม', homeBlock(s)),
         sec('skills', 'ทักษะและการปรับตัว', skills(s), (s.pc.sk || []).length + ' ทักษะ · บทเรียน ' + (s.lessons || 0)),
         sec('comps', 'คนข้างกาย', [
+        s.heirloom && G.INH ? h('div', { class: 'loomline', 'data-tiph': G.INH.LOOM_PANEL, 'data-tip': G.INH.LOOM_TIP.replace('{n}', s.heirloom.owners.length).replace('{names}', s.heirloom.owners.join(' · ')) }, h('b', null, G.INH.LOOM_PANEL + ': '), s.heirloom.n) : null,
         h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ' }[c.how] || 'ตาย'))))
           .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร')))]),
         h('div', { class: 'sidebtns' },
@@ -659,10 +666,10 @@
       store(MKEY, META); s.recorded = 1;
     }
     if (e.id === 'unity') return cinema();
-    snd(e.art, 'requiem'); if (e.kind === 'death') sfx('death'); else sfx('bell');
+    const ek = s.pc.name + ':' + s.t + ':' + s.gen; if (ending.key !== ek) { ending.key = ek; snd(e.art, 'requiem'); if (e.kind === 'death') sfx('death'); else sfx('bell'); }
     box.textContent = '';
     const L = s.led;
-    const heirs = e.heirs.map(x => h('button', { class: 'btn', onclick: () => { G.continueAs(S, x.i); S.recorded = 0; save(); show('play'); render(); } }, 'เดินต่อเป็น' + G.tagName(x.rel, x.name) + ' อายุ ' + x.age));
+    const heirs = e.heirs.map(x => h('button', { class: 'btn', onclick: () => { G.continueAs(S, x.i); S.recorded = 0; save(); show('play'); render(); } }, 'เดินต่อเป็น' + G.tagName(x.rel, x.name) + ' อายุ ' + x.age + (x.will && G.INH ? ' · ' + G.INH.WILL : '')));
     box.append(h('div', { class: 'frame blood' }, h('div', { class: 'inner scene' }, h('img', { class: 'px', src: 'assets/scenes/' + G.artFor(S, e.art) + '.png', alt: '' }))),
       h('div', { class: 'frame' }, h('div', { class: 'inner fade', style: 'padding:1.1rem 1.4rem' },
         h('div', { class: 'kicker', style: 'font-family:var(--ui);color:var(--gold);letter-spacing:.12em;font-size:.82rem' }, e.kind === 'fate' ? 'ชะตา' : 'จุดจบ'),
@@ -683,7 +690,8 @@
           h('div', null, h('b', null, (e.qavg || 0) + ' / ' + (e.qpeak || 0)), 'คุณภาพชีวิตเฉลี่ย / สูงสุด')),
         spark(e.qh || []),
         deedsBlock(s),
-        s.lineage.length > 1 ? [h('h4', null, 'สายตระกูลนี้'), h('ul', { class: 'lineage' }, s.lineage.map((x, i) => h('li', null, 'รุ่นที่ ' + (i + 1) + ' · ' + x.name + ' เผ่า' + x.kin + ' · ' + x.end + ' · ปีที่ ' + x.y + ' · ฉายา ' + x.title)))] : null,
+        s.lineage.length > 1 ? [h('h4', null, 'สายตระกูลนี้'), h('ul', { class: 'lineage' }, s.lineage.map((x, i) => h('li', null, (x.will && G.INH ? G.INH.WILL : 'รุ่นที่ ' + (i + 1)) + ' · ' + x.name + ' เผ่า' + x.kin + ' · ' + x.end + ' · ปีที่ ' + x.y + ' · ฉายา ' + x.title)))] : null,
+        bequestBlock(s),
         heirs.length ? [h('h4', null, 'มีคนที่ยังอยู่'), h('div', { class: 'heirs' }, heirs)] : null,
         h('div', { style: 'display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem' },
           h('button', { class: 'btn main', onclick: cinema }, heirs.length ? 'ปิดฉากสายเลือดนี้' : 'ปิดฉากเรื่องนี้'),
@@ -692,6 +700,20 @@
           h('button', { class: 'btn', onclick: log }, 'อ่านบันทึกชีวิตนี้'),
           h('button', { class: 'btn', onclick: () => { drop(KEY); S = null; title(); } }, 'หน้าแรก')))));
     show('ending'); save();
+  }
+
+  /* คำสั่งเสีย (24 ธ.ค. Non สั่ง): เลือกหนึ่งอย่างที่จะทิ้งไว้ให้คนที่อยู่ต่อ ก่อนเลือกทายาทหรือเกิดใหม่ (js/inherit.js) */
+  function bequestBlock(s) {
+    if (!G.inherit || PREVIEW) return null;
+    if (s.bequest && s.bequest.done) return h('div', { class: 'bequest done' }, h('h4', null, G.INH.BQ_HEAD), h('p', null, s.bequest.done));
+    const opts = G.inherit.bequestOpts(s); if (!opts.length) return null;
+    return h('div', { class: 'bequest' }, h('h4', null, G.INH.BQ_HEAD), h('p', { class: 'sub' }, G.fmt(s, G.INH.BQ_SUB)),
+      h('div', { class: 'bqopts' }, opts.map(o => h('button', { class: 'btn bq', onclick: () => {
+        G.inherit.setBequest(S, o.k);
+        const rec = (S.legRecs || [])[(S.legRecs || []).length - 1];
+        if (rec && !PREVIEW) { META.legacy = (META.legacy || []).map(r => r.d === rec.d ? rec : r); store(MKEY, META); }
+        save(); sfx('page'); ending();
+      } }, h('b', null, o.t), h('small', null, o.d)))));
   }
 
   /* ภาพจำและบัญชีความดีความชั่ว (23 ธ.ค. ตามที่ Non สั่ง): ชื่อฉากจบตามสิ่งที่สะสมมา รายการความดี ความชั่ว
@@ -1003,7 +1025,7 @@
     const me = () => {
       mid.textContent = '';
       const K = s.pc.blood && G.BLOOD[s.pc.blood] ? G.BLOOD[s.pc.blood].n : G.KINS[s.pc.kin].n;
-      const el = h('div', { class: 'ime' }, h('b', null, s.pc.name), h('small', null, K + ' · ' + s.spawnL), h('p', null, 'หนึ่งในล้านผู้คนที่ต้องเอาชีวิตรอด นี่คือจุดจบของคุณ'));
+      const el = h('div', { class: 'ime' }, h('b', null, s.pc.name), h('small', null, K + ' · ' + G.realmText(s, s.spawnL)), h('p', null, 'หนึ่งในล้านผู้คนที่ต้องเอาชีวิตรอด นี่คือจุดจบของคุณ'));
       mid.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); sfx('bell');
     };
     SN.scene('k01_day0_last_light'); SN.mood(null); SN.cue('crowd');
@@ -1040,21 +1062,50 @@
     }
   });
 
-  /* แท็กคำเรียกหน้าชื่อคน: ข้อความเกมเขียนเป็น {แม่} ฟาเอลา หน้าจอแปลง {…} เป็นป้ายเล็ก (Non สั่ง 22 ธ.ค.)
+  /* ชื่อคนในเรื่อง: ข้อความเกมเขียนคำเรียกไว้หน้าชื่อเป็น {แม่} ฟาเอลา
+     24 ธ.ค. Non สั่งให้เอาป้ายคำเรียกออกเพราะทำให้อ่านติดขัด หน้าจอจึงลบ {…} ทิ้งแล้วห่อชื่อที่ตามมาไว้
+     ชี้เมาส์ที่ชื่อค้างไว้ 0.3 วินาที (บนมือถือแตะที่ชื่อ) จึงขึ้นกล่องบอกว่าคนนั้นเป็นอะไรกับตัวละคร
      ดูทุกข้อความที่เพิ่มเข้าหน้าเว็บ รวมถึงกล่องคำอธิบาย บทนำ และฉากจบ */
-  const NTAG = /\{([^{}\u0000-\u007f][^{}]{0,40})\}/g;
+  const NTAG = /\{([^{}\u0000-\u007f][^{}]{0,40})\} ?/g;
+  function knownNames() {
+    const L = new Set();
+    const s = S;
+    if (s) {
+      (s.comps || []).forEach(c => c && c.name && L.add(c.name));
+      Object.values(s.npc || {}).forEach(n => n && n.name && L.add(n.name));
+      (s.lineage || []).forEach(x => x && x.name && L.add(x.name));
+      if (s.pc && s.pc.name) L.add(s.pc.name);
+      if (s.inh && s.inh.from) L.add(s.inh.from);
+    }
+    for (const k in (G.NAMES || {})) for (const x of ['m', 'f']) (G.NAMES[k][x] || []).forEach(n => L.add(n));
+    return [...L].sort((a, b) => b.length - a.length);
+  }
+  function nameTip(rel, name) {
+    const s = S, c = s && (s.comps || []).find(x => x.name === name);
+    const r = c ? c.rel : rel;
+    const hd = (G.KINREL || []).concat(G.KINREL2 || []).includes(r) ? r + 'ของคุณ' : r;
+    let bd = '';
+    if (c) bd = 'อายุ ' + c.age + ' ปี' + (c.alive ? '' : ' · จากไปแล้ว');
+    return { hd, bd };
+  }
   function tagText(node) {
     const t = node.nodeValue; if (!t || t.indexOf('{') < 0) return;
     const p = node.parentNode; if (!p) return;
     const tn = p.nodeName;
     if (tn === 'SCRIPT' || tn === 'STYLE' || tn === 'TEXTAREA') return;
-    if (tn === 'OPTION' || tn === 'TITLE' || (p.classList && p.classList.contains('ntag'))) { const u = t.replace(NTAG, '$1'); if (u !== t) node.nodeValue = u; return; }
+    if (tn === 'OPTION' || tn === 'TITLE' || (p.classList && p.classList.contains('nname'))) { const u = t.replace(NTAG, ''); if (u !== t) node.nodeValue = u; return; }
     NTAG.lastIndex = 0; if (!NTAG.test(t)) return; NTAG.lastIndex = 0;
+    const names = knownNames();
     const f = document.createDocumentFragment(); let last = 0, m;
     while ((m = NTAG.exec(t))) {
       if (m.index > last) f.append(t.slice(last, m.index));
-      const sp = document.createElement('span'); sp.className = 'ntag'; sp.textContent = m[1]; f.append(sp);
-      last = m.index + m[0].length;
+      const at = m.index + m[0].length, nm = names.find(n => t.startsWith(n, at));
+      if (nm) {
+        const q = nameTip(m[1], nm);
+        const sp = document.createElement('span'); sp.className = 'nname'; sp.textContent = nm;
+        sp.setAttribute('data-tiph', q.hd); if (q.bd) sp.setAttribute('data-tip', q.bd); sp.setAttribute('data-delay', '300');
+        f.append(sp); last = at + nm.length; NTAG.lastIndex = last;
+      } else last = at;
     }
     if (last < t.length) f.append(t.slice(last));
     p.replaceChild(f, node);

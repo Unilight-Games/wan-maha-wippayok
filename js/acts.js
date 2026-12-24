@@ -23,7 +23,9 @@
       - Math.round(7 * Math.sqrt(Math.max(0, pop - 2))) - Math.min(15, Math.round(((s.res.food || 0) + (s.res.fuel || 0) + (s.res.candle || 0)) / 5))
       - (s.home ? 8 + 4 * T : 0) - 4 * Math.max(0, s.noto || 0)
       - (fl.marked ? 15 : 0) - (fl.huntedbykin ? 20 : 0) - (fl.traderenemy ? 10 : 0) - (cu(s, 'smiler', 'exile') ? 10 : 0);
-    let def = 10 + (bld(s, 'wall') ? 25 : 0) + (bld(s, 'watch') ? 15 : 0) + (ad(s, 'watchsleep') ? 10 : 0) + (has(s, 'fight') ? 10 : 0) + 5 * Math.min(2, skilled('fight'))
+    // คนถืออาวุธ (24 ธ.ค.): ตัวละครที่ใช้อาวุธเป็นและอายุถึงเกณฑ์ +20 เจนศึกอีก +10 · คนข้างกายที่ใช้อาวุธเป็นและอายุถึงเกณฑ์คนละ +6 สูงสุดสามคน
+    const armed = comps.filter(c => (c.sk || []).includes('fight') && (c.age == null || c.age >= (G.AGE_MIN || 16))).length;
+    let def = 10 + (bld(s, 'wall') ? 25 : 0) + (bld(s, 'watch') ? 15 : 0) + (ad(s, 'watchsleep') ? 10 : 0) + (G.fighter(s) ? 20 : 0) + (G.veteran(s) ? 10 : 0) + 6 * Math.min(3, armed)
       + Math.min(25, Math.round(4 * Math.sqrt(Math.max(0, pop - 1)))) + 4 * T + (s.pet && s.pet.alive ? 6 : 0)
       + (s.group.trust >= 3 ? 6 : s.group.trust <= -2 ? -10 : 0) + (cu(s, 'stranger', 'closed') ? 10 : 0) + (cu(s, 'law', 'exile') ? 5 : 0)
       + (cu(s, 'mark', 'fang') ? 8 : 0) + (cu(s, 'mark', 'hands') ? 4 : 0) + (cu(s, 'oath', 'nosmile') ? 6 : 0) + (warded ? 15 : 0)
@@ -49,24 +51,42 @@
     return s.col ? Math.min(.9, b * risk(Math.min(80, v)) * A.draw(s)) : b * risk(v);
   };
 
+  /* ยืนขวาง (24 ธ.ค. Non สั่งให้ทักษะการต่อสู้มีผลมากกว่านี้): ภัยที่ฝ่าแนวป้องกันเข้ามาได้ ถ้าตัวละครอายุ 16 ปีขึ้นไปและใช้อาวุธเป็น
+     คุณจับอาวุธยืนขวาง ทอยแบบเดียวกับทางเลือกที่ใช้กำลังและได้เปรียบเพราะทักษะ (บาดเจ็บหักล้างได้เปรียบ) เจนศึก +1 ขบวนคนล่ามนุษย์กับภัยใหญ่ของนิคม -1
+     สำเร็จ: ของที่เสียเหลือครึ่ง ไม่มีใครถูกพาไป แผลเบาลงอีกหนึ่ง · สำเร็จบางส่วน: ของที่เสียเหลือสามในสี่ คนหายน้อยลงหนึ่ง · พลาด: เหมือนไม่ได้ขวาง */
+  const STAND_F = { ok: .5, mix: .75 };
+  function stand(s, v) {
+    if (!v.foe || !G.fighter(s)) return null;
+    const h = H(), ri = G.rollInfo(s, 'STR', true), d = [h.d6(s), h.d6(s)];
+    if (ri.adv || ri.dis) d.push(h.d6(s));
+    d.sort((a, b) => ri.dis ? a - b : b - a);
+    const k = d.slice(0, 2), tot = k[0] + k[1] + ri.mod + (G.veteran(s) ? 1 : 0) - (v.hunt || v.big ? 1 : 0);
+    let t = tot >= 10 ? 'ok' : tot >= 7 ? 'mix' : 'bad';
+    if (k[0] === 6 && k[1] === 6) t = 'ok'; if (k[0] === 1 && k[1] === 1) t = 'bad';
+    s.battles = (s.battles || 0) + 1;
+    return t;
+  }
   function take(s, k, f, res) {
+    f *= STAND_F[s._stand] || 1;
     const b = s.res[k]; if (b <= 0) return 0;
     const d = Math.min(b, Math.max(1, Math.round(b * f)));
     s.res[k] = b - d; G._eng.chip(res, k, -d); return d;
   }
   // นิคมที่ถูกเห็นจากที่ไกล ผู้บุกมากันมากขึ้นและขนไปได้มากขึ้น (สูงสุด 1.4 เท่า)
   function takeCol(s, k, f, res) {
+    f *= STAND_F[s._stand] || 1;
     const c = s.col, b = c[k]; if (b <= 0) return 0;
     f *= Math.min(1.4, .85 + .15 * A.draw(s));
     const d = Math.min(b, Math.max(1, Math.round(b * f)));
     c[k] = b - d; G._eng.chip(res, 'c' + k, -d); return d;
   }
   function people(s, n, res) {
+    if (s._stand === 'ok') n = 0; else if (s._stand === 'mix') n = Math.max(0, n - 1);
     const b = s.group.size, d = Math.min(b, n); if (!d) return 0;
     s.group.size = b - d; G._eng.chip(res, 'size', -d); return d;
   }
   // บาดแผลจากภัยของยุค ใช้เพดานเลือดหนึ่งแบบเดียวกับผลของทางเลือก
-  function wound(s, n, cause, res) { s._ev = 1; s._evRes = res; s._evFloor = 0; H().applyFx(s, 'hp-' + n + ':' + cause, res); s._ev = 0; s._evRes = null; }
+  function wound(s, n, cause, res) { if (s._stand === 'ok' && n > 1) n -= 1; s._ev = 1; s._evRes = res; s._evFloor = 0; H().applyFx(s, 'hp-' + n + ':' + cause, res); s._ev = 0; s._evRes = null; }
   const fx = (s, str, res) => H().applyFx(s, str, res);
 
   // ข้อความตอนถูกบุกอยู่ใน js/data_raid.js (แท็บ "ข้อความตอนถูกบุก" ใน Google Sheet) สุ่มหนึ่งแบบต่อครั้ง
@@ -119,7 +139,7 @@
   ];
 
   const ACT3O = [
-    { w: 3, go: ACT2[2].go },
+    { w: 3, foe: 'p', go: ACT2[2].go },
     { w: 1, go: (s, res) => { fx(s, 'san-1 trust-1', res); note(res, T(s, 'kinsearch')); } }
   ];
 
@@ -128,6 +148,8 @@
   ACT2[1].rep = (s, res) => note(res, T(s, 'smiler_rep'));
   ACT2[2].rep = (s, res) => note(res, T(s, 'starving_rep'));
   ACT3H[0].hunt = ACT3H[1].hunt = 1;
+  // ชนิดของผู้บุกสำหรับการยืนขวาง: b สัตว์ร้าย p คน s ผู้แสยะยิ้ม · การตามหาของเผ่าอื่นไม่ใช่การบุกจึงไม่มี
+  ACT2[0].foe = ACT2[2].foe = 'p'; ACT2[1].foe = 's'; ACT3H[0].foe = ACT3H[1].foe = ACT3H[2].foe = 'p';
   ACT3H[0].rep = ACT3H[1].rep = (s, res) => { s.noto = (s.noto || 0) + 1; note(res, T(s, 'hunt_rep')); };
 
   /* ภัยใหม่ (23 ธ.ค.): มอนสเตอร์ โจร และฝูงปล้นของเผ่าอื่น
@@ -135,7 +157,7 @@
      หมาป่าสนธยาเป็นนักล่าบนสุดของป่าสน · ริปเปอร์ไร้ตาล่าด้วยเสียงในซากปรักหักพัง ค่ายที่พูดเบาเสมอมันจึงหาไม่เจอ */
   const beast = s => G.pk(s) === 'blackforest' ? 'twilight' : G.town(s) && !H().ad(s, 'hush') ? 'ripper' : 'dire';
   const BEAST_N = { twilight: 'หมาป่าสนธยา', dire: 'หมาป่าโลกันต์' };
-  const MON = { w: 3, lure: 'beast', go: (s, res, { ri }) => {
+  const MON = { w: 3, lure: 'beast', foe: 'b', go: (s, res, { ri }) => {
     const b = beast(s);
     if (b === 'ripper') {
       const lost = people(s, s.col ? 1 : ri(s, 2), res); fx(s, 'san-1', res); if (!lost) wound(s, 2, 'beastraid', res);
@@ -153,13 +175,13 @@
     const meat = 1 + ri(s, 2); s.res.food += meat; G._eng.chip(res, 'food', meat);
     note(res, T(s, 'wolf_rep', { beast: BEAST_N[b] }));
   } };
-  const BAND = { w: 2, lure: 'band', go: (s, res, { ri }) => {
+  const BAND = { w: 2, lure: 'band', foe: 'p', go: (s, res, { ri }) => {
     if (s.col) { takeCol(s, 'grain', .12, res); takeCol(s, 'heat', .1, res); fx(s, 'csafe-3 corder-2', res); }
     const f = take(s, 'food', .2 + ri(s, 3) * .05, res); take(s, 'fuel', .15, res); take(s, 'salv', .3, res);
     if (ri(s, 3) === 0) wound(s, 2, 'bandit', res);
     note(res, T(s, f ? 'bandit_got' : 'bandit_none'));
   }, rep: (s, res) => note(res, T(s, 'bandit_rep')) };
-  const TRIBE = { w: 2, lure: 'band', go: (s, res, { ri }) => {
+  const TRIBE = { w: 2, lure: 'band', foe: 'p', go: (s, res, { ri }) => {
     if (s.col) { takeCol(s, 'grain', .15, res); fx(s, 'csafe-4 corder-3', res); }
     const f = take(s, 'food', .3 + ri(s, 3) * .05, res); take(s, 'fuel', .25, res); const lost = people(s, ri(s, 3), res);
     wound(s, 2, 'bandit', res);
@@ -168,7 +190,7 @@
 
   /* ภัยของนิคมที่ใหญ่และเห็นชัด (23 ธ.ค.): เกิดเมื่อนิคมถูกเห็นจากที่ไกลมาก (A.draw 1.8 ขึ้นไป)
      ฝูงสัตว์ร้ายทั้งฝูงตามกลิ่นยุ้งกับคอก · กองโจรใหญ่มาเรียกส่วย นิคมที่ป้องกันอ่อนยอมจ่าย นิคมที่แข็งพอสู้กลับและเสียคน */
-  const COLBEAST = { w: 2, lure: 'beast', big: 1, go: (s, res, { ri }) => {
+  const COLBEAST = { w: 2, lure: 'beast', big: 1, foe: 'b', go: (s, res, { ri }) => {
     const b = beast(s) === 'ripper' ? 'dire' : beast(s);
     takeCol(s, 'grain', .15 + ri(s, 3) * .04 + (H().bld(s, 'pens') ? .08 : 0), res);
     const lost = people(s, 1 + ri(s, 2), res); fx(s, 'csafe-4 corder-2 san-1', res); G.colony.raze(s, 'beast', res);
@@ -178,7 +200,7 @@
     const b = beast(s) === 'ripper' ? 'dire' : beast(s), meat = 2 + ri(s, 3); s.res.food += meat; G._eng.chip(res, 'food', meat);
     note(res, T(s, 'colbeast_rep', { beast: BEAST_N[b] }));
   } };
-  const COLBAND = { w: 2, lure: 'band', big: 1, go: (s, res, { ri }) => {
+  const COLBAND = { w: 2, lure: 'band', big: 1, foe: 'p', go: (s, res, { ri }) => {
     if (s.col.safe < 55) { takeCol(s, 'grain', .3, res); takeCol(s, 'heat', .2, res); fx(s, 'corder-4', res); note(res, T(s, 'colband_tribute')); return; }
     const lost = people(s, 1 + ri(s, 3), res); fx(s, 'csafe-5 corder-2', res); wound(s, 2, 'bandit', res); G.colony.raze(s, 'band', res);
     note(res, T(s, 'colband_fight', { n: lost }));
@@ -214,6 +236,11 @@
     // หอระฆังกับป้อมประตูของนิคมช่วยไล่กลับได้บ่อยขึ้น
     const bonus = s.col ? (h.bld(s, 'bell') ? .05 : 0) + (h.bld(s, 'gatehouse') ? .07 : 0) : 0;
     if (v.rep && h.R(s) < Math.min((s.col ? .6 : .75) + bonus, G.safety(s).def / (v.hunt || v.big ? 200 : 130) + bonus)) { s.yh.raidRep = 1; v.rep(s, res, h); return; }
-    v.go(s, res, h);
+    // ยืนขวาง: นิคมที่ป้องกันอ่อนยอมจ่ายส่วยให้กองโจรใหญ่โดยไม่สู้
+    const st = v === COLBAND && s.col && s.col.safe < 55 ? null : stand(s, v);
+    s._stand = st; const n0 = res.notes.length;
+    try { v.go(s, res, h); } finally { s._stand = null; }
+    // ลำดับข้อความ: ภัยที่เกิด แล้วการยืนขวาง แล้วแผลที่ปัดให้เบาลง
+    if (st) { const add = res.notes.splice(n0), par = G.FIGHT_T ? add.filter(x => x === G.FIGHT_T.parry) : []; res.notes.push(...add.filter(x => !par.includes(x)), T(s, 'stand_' + v.foe + '_' + st), ...par); }
   };
 })(typeof window !== 'undefined' ? window.G : globalThis.G);

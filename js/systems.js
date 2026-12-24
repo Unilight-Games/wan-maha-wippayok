@@ -128,7 +128,7 @@
     const e = s.end || {};
     return {
       name: s.pc.name, kin: s.pc.kin, kinN: G.KINS[s.pc.kin] ? G.KINS[s.pc.kin].n : '', sex: s.pc.sex, card: s.pc.card, gen: s.gen,
-      place: s.place, placeN: G.PLACES[s.place] ? G.PLACES[s.place].n : '', spawnL: s.spawnL, x: s.spawnX, y: s.spawnY,
+      place: s.place, placeN: G.PLACES[s.place] ? G.PLACES[s.place].n : '', spawnL: G.realmText(s, s.spawnL), x: s.spawnX, y: s.spawnY,
       home: s.home ? s.home.name : null, homeT: s.home ? s.home.founded : null, leader: !!s.leader, cult,
       endT: s.t, endY: yr(s), age: s.pc.age, cause: e.id || null, endN: e.t || '', title: e.title || '', kind: e.kind || '',
       kids, saved: s.led ? s.led.saved : 0, killed: s.led ? s.led.killed : 0, noto: s.noto || 0,
@@ -335,7 +335,7 @@
     if (lines.length) s.heirIntro = (s.heirIntro || '') + '\n\n' + lines.join(' ');
     if (bd >= 2) s.pc.san = Math.min(s.pc.sanMax, s.pc.san + 1);
     if ((c.inf || 0) >= 1) s.pc.fever = Math.max(s.pc.fever || 0, Math.min(2, c.inf));
-    s.log.push({ t: s.t, mark: 'heir', gen: s.gen, name: s.pc.name, rel: c.rel, prev: prev.name, kin: G.KINS[s.pc.kin] ? G.KINS[s.pc.kin].n : '' });
+    s.log.push({ t: s.t, mark: 'heir', gen: s.gen, name: s.pc.name, rel: c.rel, prev: prev.name, kin: G.KINS[s.pc.kin] ? G.KINS[s.pc.kin].n : '', will: !!s.pc.will });
     S.ensure(s);
   };
 
@@ -415,7 +415,7 @@
     let gen = 0;
     const lin = s.lineage || [];
     for (const x of log) {
-      if (x.mark === 'heir') { gen = x.gen; out.push({ kind: 'gen', text: 'รุ่นที่ ' + x.gen + ' · ' + x.name + (x.kin ? ' เผ่า' + x.kin : ''), sub: x.rel + 'ของ' + x.prev }); continue; }
+      if (x.mark === 'heir') { gen = x.gen; out.push({ kind: 'gen', text: (x.will && G.INH ? G.INH.WILL : 'รุ่นที่ ' + x.gen) + ' · ' + x.name + (x.kin ? ' เผ่า' + x.kin : ''), sub: x.rel + 'ของ' + x.prev }); continue; }
       if (!gen) { gen = 1; const first = lin[0]; out.push({ kind: 'gen', text: 'รุ่นที่ 1 · ' + (first ? first.name : s.pc.name) + (first ? ' เผ่า' + first.kin : ''), sub: '' }); }
       if (!x.title || x.title === 'พักทบทวน') continue;
       out.push({ kind: 'ev', y: Math.floor(x.t / 12), title: x.title, choice: x.choice, tier: x.tier });

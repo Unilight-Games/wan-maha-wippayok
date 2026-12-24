@@ -26,8 +26,10 @@
     if (e.title) L.push('ฉายา ' + e.title);
     L.push('');
     L.push('เผ่า' + kin + (pc.sub ? ' สาย' + pc.sub : '') + (pc.sex === 'f' ? ' · หญิง' : pc.sex === 'm' ? ' · ชาย' : '') + (card ? ' · ต้นกำเนิด ' + card.n : '') + (G.ARC && G.ARC[pc.arc] ? ' · อาคานา ' + G.ARC[pc.arc] : ''));
-    L.push('เริ่มเรื่องที่' + (s.spawnL || '') + (s.startPlace && !String(s.spawnL || '').includes(s.startPlace) ? ' ใน' + s.startPlace : '') + (s.gen > 1 ? ' · รุ่นที่ ' + s.gen + ' ของสายตระกูล' : ''));
+    L.push('เริ่มเรื่องที่' + G.realmText(s, s.spawnL || '') + (s.startPlace && !String(s.spawnL || '').includes(s.startPlace) ? ' ใน' + s.startPlace : '') + (s.gen > 1 ? ' · รุ่นที่ ' + s.gen + ' ของสายตระกูล' : ''));
     if (e.t) L.push((e.kind === 'fate' ? 'ชะตา: ' : 'จุดจบ: ') + plain(e.t) + ' · ' + (e.y != null ? e.y : Math.floor(s.t / 12)) + ' ปี ' + (s.t % 12) + ' เดือนหลังวันฟ้าดับ · อายุ ' + (e.age != null ? e.age : pc.age) + ' ปี');
+    if (s.bequest && s.bequest.done && G.INH) L.push(G.INH.BQ_HEAD + ': ' + plain(s.bequest.done));
+    if (s.heirloom && G.INH) L.push(G.INH.LOOM_PANEL + ': ' + plain(s.heirloom.n) + ' (' + G.INH.LOOM_TIP.replace('{n}', s.heirloom.owners.length).replace('{names}', s.heirloom.owners.join(' · ')) + ')');
 
     // คำบรรยายฉากจบกับบรรทัดสรุปชีวิตแบบเดียวกับหน้าจบ
     const paras = [].concat(e.story ? String(e.story).split('\n\n') : [], (e.lines || []).slice(2)).map(plain).filter(x => x.trim());
@@ -77,7 +79,7 @@
 
     if ((s.lineage || []).length > 1) {
       sec('สายตระกูลนี้');
-      s.lineage.forEach((x, i) => L.push('• รุ่นที่ ' + (i + 1) + ' · ' + x.name + ' เผ่า' + x.kin + ' · ' + plain(x.end) + ' · ปีที่ ' + x.y + ' · ฉายา ' + x.title));
+      s.lineage.forEach((x, i) => L.push('• ' + (x.will && G.INH ? G.INH.WILL : 'รุ่นที่ ' + (i + 1)) + ' · ' + x.name + ' เผ่า' + x.kin + ' · ' + plain(x.end) + ' · ปีที่ ' + x.y + ' · ฉายา ' + x.title));
     }
 
     // ทางที่เลือกตลอดชีวิต แบบย่อหนึ่งบรรทัดต่อหนึ่งปี ผลเต็มอ่านได้ในเกมก่อนออกจากหน้าจบ

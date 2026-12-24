@@ -23,6 +23,12 @@
   function pickN(s, arr, n) { const a = arr.slice(), out = []; while (a.length && out.length < n) out.push(a.splice(ri(s, a.length), 1)[0]); return out; }
   const has = (s, id) => (s.pc.sk || []).includes(id);
   G.hasSkill = has;
+  /* ทักษะการต่อสู้ (24 ธ.ค. Non สั่งให้มีผลมากกว่านี้) ผลเต็มเริ่มที่อายุ 16 ปีตามกติกาอายุขั้นต่ำของการสู้
+     ใช้อาวุธเป็น: ได้เปรียบเมื่อต้องสู้ · แผลจากการต่อสู้ลดลงหนึ่ง (hurt) · ยืนขวางผู้บุก (acts.js) · ค่ายป้องกันแน่นขึ้น (G.safety)
+     เจนศึก: ทอยเมื่อต้องสู้ +1 ยืนขวางมั่นขึ้น ค่ายแน่นขึ้นอีก · ได้เมื่อผ่านศึกมาตั้งแต่หกครั้งขึ้นไป (s.battles) */
+  G.fighter = s => (has(s, 'fight') || (s.pc.adv || []).includes('fight')) && s.pc.age >= (G.AGE_MIN || 16);
+  G.veteran = s => has(s, 'veteran') && G.fighter(s);
+  G.VET_AT = 6;
   const ad = (s, id) => !!(s.pc && s.pc.ad && s.pc.ad.includes(id));
   G.hasAd = ad;
   G.setFocus = (s, f) => { if (G.FOCUS[f]) s.focus = f; };
@@ -173,6 +179,7 @@
       res: {}, group: { size: 0, trust: 0 }, comps: [], pet: null, mem: [], used: {}, seen: [], log: [],
       sched: [], verbsAct: {}, lastUp: 0, notes: [], recent: (meta && meta.recent) || []
     };
+    G.rollRealms(s);
     const unlocked = (meta && meta.unlocked) || {};
     const kinId = opt.kin || wpick(s, Object.keys(G.KIN_W), k => G.KIN_W[k]);
     const cards = G.CARDS.filter(c => c.kin === kinId);
@@ -381,15 +388,34 @@
   G.begin = function (s) { s.phase = 'event'; G.next(s); return s; };
 
   /* ---------------------------------------------------------------- ข้อความ */
+  /* ชื่ออาณาจักรของแต่ละชีวิต (24 ธ.ค. Non สั่งให้สุ่มใหม่ทุกรอบ): ข้อความเขียนด้วยชื่อเดิมใน G.STATES
+     ทุกชีวิตจับชื่อแปดชื่อจาก G.REALM_POOL รวมชื่อเดิม ด้วยตัวสุ่มของตัวเองจาก seed จึงไม่กระทบลำดับสุ่มของเรื่อง
+     ทายาทอยู่ในโลกเดียวกันจึงใช้ชื่อชุดเดิมต่อ ชีวิตใหม่ได้ชุดใหม่ */
+  G.REALM_CORE = { hendorn: 'เฮนดอร์น', urvaldan: 'อูร์วาลดัน', fiorkan: 'ฟิออร์คาน', gorcang: 'กอร์ชาง', borrhek: 'บอร์เร็ค', paktkan: 'พัคท์คาน', trevkith: 'เทรฟคิธ', prathkan: 'พราธคาน' };
+  G.rollRealms = function (s) {
+    let x = (s.seed ^ 0x5bd1e995) >>> 0 || 1;
+    const rnd = n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
+    const pool = [...new Set((G.REALM_POOL || []).concat(Object.values(G.REALM_CORE)))];
+    const out = {};
+    for (const k of Object.keys(G.REALM_CORE)) { const i = rnd(pool.length); out[k] = pool.splice(i, 1)[0]; }
+    s.realm = out;
+  };
+  let realmRe = null;
+  G.realmText = function (s, str) {
+    if (!s || !s.realm || typeof str !== 'string') return str;
+    if (!realmRe) realmRe = new RegExp(Object.values(G.REALM_CORE).join('|'), 'g');
+    const back = {}; for (const k in G.REALM_CORE) back[G.REALM_CORE[k]] = s.realm[k] || G.REALM_CORE[k];
+    return str.replace(realmRe, m => back[m] || m);
+  };
   G.fmt = function (s, str) {
     if (!str) return '';
     const c = G.comp(s), p = G.parentComp(s);
-    return String(str).replace(/\{p\}/g, s.pc.name).replace(/\{c\}/g, c ? c.name : 'คนข้างกาย').replace(/\{cr\}/g, c ? (G.KINREL.includes(c.rel) ? c.rel : c.name) : 'คนข้างกาย').replace(/\{cc\}/g, c ? G.callName(c) : 'คนข้างกาย')
+    return G.realmText(s, String(str).replace(/\{p\}/g, s.pc.name).replace(/\{c\}/g, c ? c.name : 'คนข้างกาย').replace(/\{cr\}/g, c ? (G.KINREL.includes(c.rel) ? c.rel : c.name) : 'คนข้างกาย').replace(/\{cc\}/g, c ? G.callName(c) : 'คนข้างกาย')
       .replace(/\{pr\}/g, p ? p.rel : 'พ่อแม่').replace(/\{lk\}/g, s.lockedName || 'คนที่ถูกขัง')
       .replace(/\{pet\}/g, s.pet ? s.pet.name : 'มัน').replace(/\{home\}/g, s.home ? s.home.name : 'ที่หลบ')
       .replace(/\{n:(\w+)\}/g, (m, k) => (s.npc && s.npc[k] ? s.npc[k].name : 'เขา'))
       .replace(/\{place\}/g, G.placeName(s)).replace(/\{spawn\}/g, s.spawnL)
-      .replace(/\{mate\}/g, G.mateName(s)).replace(/\{matekin\}/g, () => { const P = G.partner(s), n = P || (s.court && s.npc && s.npc[s.court]); return n && G.KINS[n.kin] ? G.KINS[n.kin].n : 'อีกฝ่าย'; }).replace(/\{kid\}/g, () => { const k = G.myKids(s).sort((a, b) => a.age - b.age)[0]; return k ? k.name : 'ลูก'; });
+      .replace(/\{mate\}/g, G.mateName(s)).replace(/\{matekin\}/g, () => { const P = G.partner(s), n = P || (s.court && s.npc && s.npc[s.court]); return n && G.KINS[n.kin] ? G.KINS[n.kin].n : 'อีกฝ่าย'; }).replace(/\{kid\}/g, () => { const k = G.myKids(s).sort((a, b) => a.age - b.age)[0]; return k ? k.name : 'ลูก'; }));
   };
   const val = (s, x) => typeof x === 'function' ? x(s) : x;
 
@@ -559,12 +585,14 @@
     // สอนคนข้างกาย: ไม่ใช้บทเรียน แต่นับเป็นหนึ่งในสามอย่างของการพัก · เด็กอายุ 5 ปีขึ้นไปหรือผู้ใหญ่ที่ยังไม่รู้
     let tn = 0;
     for (const c of G.compsAlive(s).filter(c => c.age >= 5).sort((a, b) => (a.kind === 'kid' ? 0 : 1) - (b.kind === 'kid' ? 0 : 1) || (a.sk || []).length - (b.sk || []).length)) {
-      const can = (s.pc.sk || []).filter(x => !(c.sk || []).includes(x));
+      const can = (s.pc.sk || []).filter(x => !(c.sk || []).includes(x) && !(G.SKILLS[x] && G.SKILLS[x].exp));
       if (!can.length) continue;
       out.push({ kind: 'teach', id: can[(Math.floor(s.t / 12) + tn) % can.length], who: c.name, cost: 0 }); if (++tn >= 3) break;
     }
     let n = 0;
-    for (const id of cand) {
+    // เจนศึก: ศึกที่รอดมาเป็นครู ไม่ต้องมีคนสอน (24 ธ.ค.)
+    if (G.fighter(s) && !has(s, 'veteran') && (s.battles || 0) >= G.VET_AT) { out.push({ kind: 'skill', id: 'veteran', cost: 5, vet: 1, tname: '' }); n++; }
+    for (const id of cand.filter(x => !G.SKILLS[x].exp)) {
       const sk = G.SKILLS[id], tc = teachers[id];
       if (sk.tier === 2 && !tc && !has(s, 'learned')) continue;
       out.push({ kind: 'skill', id, cost: (sk.tier === 2 ? 6 : 4) - (tc ? 1 : 0), tname: tc ? G.tagName(tc.rel, tc.name) : '' });
@@ -607,7 +635,7 @@
         if (o.kind === 'spell') { const SP = G.magic.SPELLS[o.id]; if (o.noteach) return { t: G.magic.offerLabel(s, o) + ' · ' + SP.fx, req: () => false, rq: G.magic.T('rest_lock'), buy: o }; return { t: G.magic.offerLabel(s, o) + ' (บทเรียน ' + o.cost + ') · ' + SP.fx, req: s2 => s2.lessons >= o.cost, rq: 'บทเรียนไม่พอ ต้องมี ' + o.cost, buy: o }; }
         const label = o.kind === 'stat'
           ? 'ฝึก' + G.STAT_TH[o.id] + ' จาก ' + (s.pc.st[o.id] >= 0 ? '+' : '') + s.pc.st[o.id] + ' เป็น ' + (s.pc.st[o.id] + 1 >= 0 ? '+' : '') + (s.pc.st[o.id] + 1) + ' (บทเรียน ' + o.cost + ') · คุณใช้ค่านี้มาแล้ว ' + s.use[o.id] + ' ครั้ง'
-          : 'เรียน' + G.skL(o.id) + (o.tname ? 'จาก' + o.tname : 'ด้วยตัวเอง') + ' (บทเรียน ' + o.cost + ') · ' + G.SKILLS[o.id].fx;
+          : (o.vet && G.FIGHT_T ? G.FIGHT_T.vetOffer : 'เรียน' + G.skL(o.id) + (o.tname ? 'จาก' + o.tname : 'ด้วยตัวเอง')) + ' (บทเรียน ' + o.cost + ') · ' + G.SKILLS[o.id].fx;
         return { t: label, req: s2 => s2.lessons >= o.cost, rq: 'บทเรียนไม่พอ ต้องมี ' + o.cost, buy: o };
       }).concat([{ t: 'เก็บบทเรียนไว้ใช้ครั้งหน้า', buy: { kind: 'keep' } }]) };
   }
@@ -642,7 +670,7 @@
     }
     s.pc.sk.push(o.id);
     if (o.tname) s.mem.push({ t: s.t, x: 'เรียน' + G.skL(o.id) + 'จาก' + o.tname });
-    return [(o.tname ? o.tname + 'สอน' + G.skL(o.id) + 'ให้คุณข้างกองไฟหลายคืน' : 'คุณฝึก' + G.SKILLS[o.id].n + 'เองจากความผิดพลาดซ้ำแล้วซ้ำเล่า') + ' จากนี้: ' + G.SKILLS[o.id].fx, ''];
+    return [(o.vet && G.FIGHT_T ? G.FIGHT_T.vetLearn : o.tname ? o.tname + 'สอน' + G.skL(o.id) + 'ให้คุณข้างกองไฟหลายคืน' : 'คุณฝึก' + G.SKILLS[o.id].n + 'เองจากความผิดพลาดซ้ำแล้วซ้ำเล่า') + ' จากนี้: ' + G.SKILLS[o.id].fx, ''];
   }
 
   /* ---------------------------------------------------------------- ค่าใช้จ่าย */
@@ -699,6 +727,7 @@
       const t = G.fmt(s, val(s, c.t)), base = !!(c.tag && G.advTags(s).has(c.tag));
       const mk = (tagOn, spell, viaSpell, m) => {
         const ri = c.s ? G.rollInfo(s, c.s, tagOn) : { mod: 0, adv: false, dis: false, cancel: false, why: [] };
+        if (c.s && c.tag === 'fight' && G.veteran(s)) ri.mod += 1; // เจนศึก
         return { i, m, t: m ? t + ' โดยใช้เวท' + G.magic.SPELLS[spell].n : t, locked, why, age: ageOnly ? al : null, stat: c.s || null, mod: ri.mod, adv: ri.adv, dis: ri.dis, cancel: ri.cancel, disWhy: ri.why, advBy: tagOn ? (viaSpell ? G.magic.adv(s, spell) : G.tagSource(s, c.tag)) : '', cost: parseCost(c.cost), spell, viaSpell, risk: spell && G.magic ? G.magic.risk(s, spell) : null };
       };
       if (c.spell) { const via = !!(!locked && c.s && G.magic); return [mk(base || via, c.spell, via, false)]; } // ทางที่ร่ายเวทเองได้เปรียบจากเวทนั้น
@@ -766,6 +795,7 @@
       if (keep[0] === 6 && keep[1] === 6) { tier = 'ok'; crit = 'hi'; }
       if (keep[0] === 1 && keep[1] === 1) { tier = 'bad'; crit = 'lo'; }
       res.roll = { dice, keep, mod, total, stat: c.s, adv: v.adv, dis: v.dis, disWhy: v.disWhy, crit };
+      if (c.tag === 'fight' && G.fighter(s)) s.battles = (s.battles || 0) + 1;
       if (tier !== 'ok') s.lessons += 1; // คนเรียนจากราคาที่ต้องจ่าย ทางที่ราบรื่นไม่สอนอะไร
       res.tier = tier; out = c[tier];
       if (crit === 'lo') out = [out[0], (out[1] || '') + ' san-1', out[2]];
@@ -824,6 +854,7 @@
   const RAID = ['bandit', 'beastraid', 'wolves', 'army', 'eaten'], SMILE = ['smiler', 'bedside'];
   // บาดแผลทางกาย กับแผลจากความหนาว ทิ้งแผลสดไว้ ระหว่างที่แผลยังสด ร่างกายไม่ฟื้นเลือดเอง
   const BODYC = RAID.concat(SMILE, ['wound', 'hunted', 'lastarmy', 'mage', 'executed', 'purge', 'sea', 'gate']), COLDC = ['cold', 'burnsnow', 'ice'];
+  const FIGHTC = RAID.concat(SMILE, ['wound', 'hunted', 'lastarmy', 'purge']); // แผลที่คนใช้อาวุธเป็นปัดให้เบาลงได้
   function freshWound(s, n, res) {
     const mo = 3 * (n - 1) + (n >= 4 ? 3 : 0); if (mo <= 0) return;
     const was = s.pc.fw || 0; s.pc.fw = Math.max(was, mo);
@@ -831,12 +862,14 @@
   }
   function hurt(s, n, cause, res) {
     if (s.pendingEnd) return;
+    if (G.INH && G.INH.FOE[cause]) { s.lastFoe = cause; s.lastFoeT = s.t; } // ความแค้นในคำสั่งเสีย (js/inherit.js)
     // องก์หลังบาดแผลลึกขึ้น: องก์ 2 แผลหนักลึกขึ้นอีกหนึ่ง องก์ 3 แผลตั้งแต่ระดับกลางลึกขึ้นอีกหนึ่ง
     const A3 = G.act3(s.t);
     if (BODYC.includes(cause) && ((A3 === 2 && n >= 3) || (A3 === 3 && n >= 2))) n += 1;
     if (n > 1 && ad(s, 'watchsleep') && (cause === 'bandit' || cause === 'eaten')) n -= 1;
     if (s.home && n > 1 && ((bld(s, 'wall') && RAID.includes(cause)) || (bld(s, 'watch') && SMILE.includes(cause)) || (bld(s, 'filter') && cause === 'mercury'))) n -= 1;
     if (cu(s, 'time', 'snow') && cause === 'burnsnow' && n > 1) n -= 1;
+    if (n > 1 && FIGHTC.includes(cause) && G.fighter(s)) { n -= 1; if (res && res.notes && !res._parry && G.FIGHT_T) { res._parry = 1; res.notes.push(G.FIGHT_T.parry); } }
     if ((BODYC.includes(cause) || COLDC.includes(cause)) && n >= 2) freshWound(s, n, res);
     // ผลของทางเลือกในเรื่องหนึ่ง ทำให้บาดเจ็บหนักได้มากสุดจนเหลือเลือดหนึ่ง (ตามที่ Non สั่ง ห้ามมีคำตอบที่ตายแน่)
     if (s._ev) { const cap = Math.max(0, s.pc.hp - 1); if (n > cap) { n = cap; floorNote(s, res); } }
@@ -1649,22 +1682,37 @@
     if (G.deeds) G.deeds.finish(s); // ภาพจำตามบัญชีความดีความชั่วทั้งชีวิต (23 ธ.ค.)
     // ทายาท (ไม่มีในจุดจบที่ออกจากเกรสแลนด์หรือเมื่อรุ่นทดลองจบ)
     s.end.heirs = (o.fate === 'ship' || o.fate === 'floating' || o.fate === 'north' || o.fate === 'alive' || o.fate === 'eraend' || o.fate === 'unity') ? [] :
-      s.comps.map((c, i) => ({ c, i })).filter(x => x.c.alive && ['sibling', 'kid'].includes(x.c.kind) && x.c.age >= 5).map(x => ({ i: x.i, name: x.c.name, rel: x.c.rel, age: x.c.age }));
-    s.lineage.push({ name: s.pc.name, kin: G.KINS[s.pc.kin].n, age: s.pc.age, end: D.t, title: s.end.title, y });
+      s.comps.map((c, i) => ({ c, i })).filter(x => x.c.alive && !x.c.locked && ((['sibling', 'kid'].includes(x.c.kind) && x.c.age >= 5) || (x.c.age >= 14 && (x.c.bd || 0) >= 1 && (x.c.inf || 0) < 3)))
+        .map(x => ({ i: x.i, name: x.c.name, rel: x.c.rel, age: x.c.age, will: !['sibling', 'kid'].includes(x.c.kind) })).sort((a, b) => (a.will ? 1 : 0) - (b.will ? 1 : 0)); // ผู้สืบเจตนา (24 ธ.ค. Non สั่ง): ผู้ใหญ่ข้างกายที่ผูกพันเล่นต่อได้ด้วย
+    s.lineage.push({ name: s.pc.name, kin: G.KINS[s.pc.kin].n, age: s.pc.age, end: D.t, title: s.end.title, y, will: !!s.pc.will });
     if (G.sys && G.sys.end) G.sys.end(s);
   }
 
   /* ---------------------------------------------------------------- สายตระกูล */
   const KEEP = ['stonetest', 'threenights', 'candleclock', 'knowssmile', 'books', 'knowsway', 'jarlfriend', 'orcfriend', 'nightelffriend',
     'alliedhumans', 'huntedbykin', 'lockedsmiler', 'knowsfortress', 'informed', 'atebread'];
+  /* ปุ่มสุ่มชื่อใหม่ที่หน้าเกิด (24 ธ.ค. Non สั่ง): สุ่มจากคลังชื่อของเผ่าและเพศเดียวกัน ไม่ซ้ำชื่อเดิมและคนข้างกาย */
+  G.rerollName = function (s) {
+    if (!s || s.phase !== 'birth') return false;
+    const pool = (G.NAMES[s.pc.kin] || G.NAMES.rimmen)[s.pc.sex] || [];
+    const taken = new Set([s.pc.name].concat(s.comps.map(c => c.name)).concat(Object.values(s.npc || {}).map(n => n.name)));
+    const L = pool.filter(n => !taken.has(n)); if (!L.length) return false;
+    const was = s.pc.name, to = L[Math.floor(Math.random() * L.length)];
+    s.pc.name = to;
+    for (const m of s.mem || []) if (m && typeof m.x === 'string') m.x = m.x.split(was).join(to);
+    return true;
+  };
   G.continueAs = function (s, compIdx) {
+    const inhInfo = G.inherit ? G.inherit.capture(s, compIdx) : null; // สิ่งที่ค้างไว้ (js/inherit.js)
     const c = s.comps[compIdx], prev = s.pc, smiled = s.end && s.end.id === 'smile';
     const heirC = Object.assign({}, c), prevEnd = s.end;
     const flags = {}; for (const k of KEEP) if (s.flags[k]) flags[k] = 1;
     if (smiled) { flags.huntedbykin = 1; flags.lockedsmiler = 1; s.lockedName = prev.name; }
     s.flags = flags;
+    if (inhInfo) for (const f of inhInfo.keepFlags) flags[f] = 1; // เรื่องต่อเนื่องที่คนก่อนเริ่มไว้ ทายาทรับช่วงต่อ (24 ธ.ค.)
     // ปมลับเป็นของคนก่อน ทายาทไม่รับช่วงปมและเหตุการณ์ที่นัดไว้ของปมนั้น
-    s.secret = 0; s.sched = s.sched.filter(x => !x.sp);
+    // 24 ธ.ค. Non สั่งให้ส่งต่อเรื่องค้าง: ปมแบบงานให้ทายาทเลือกรับ ปมแบบภัยตามมาเอง ปมเฉพาะตัวกลับมาเป็นเรื่องที่ทายาทได้รู้ทีหลัง
+    if (G.inherit && inhInfo) G.inherit.secrets(s, inhInfo); else { s.secret = 0; s.sched = s.sched.filter(x => !x.sp); }
     if (s.col) { s.col.role = 'folk'; s.leader = false; } // ทายาทเป็นชาวบ้านคนหนึ่งในนิคม
     const K = G.KINS[c.kin] || G.KINS.rimmen;
     const st = {}; for (const k of ['STR', 'AGI', 'VIT', 'PER', 'INF', 'INT']) st[k] = K.st[k] || 0;
@@ -1678,7 +1726,9 @@
     s.comps.splice(compIdx, 1);
     for (const x of s.comps) if (x.alive && x.kind === 'kid' && x.rel === 'เด็กที่คุณรับไว้') x.rel = 'เด็กในกลุ่ม';
     // ครอบครัวของคนก่อน (22 ธ.ค.): คู่ครองของคนก่อนกลายเป็นพ่อหรือแม่ของทายาท ลูกคนอื่นเป็นพี่น้องหรือหลาน เรื่องหัวใจของทายาทเริ่มใหม่ทั้งหมด
-    for (const x of s.comps) {
+    if (G.inherit && !['kid', 'sibling'].includes(c.kind)) G.inherit.remap(s, prev, c);
+    else for (const x of s.comps) {
+      if ((x.kind === 'father' || x.kind === 'mother') && c.kind === 'kid' && c.mine) { x.kind = 'grand'; x.rel = prev.sex === 'm' ? (x.sex === 'm' ? 'ปู่' : 'ย่า') : (x.sex === 'm' ? 'ตา' : 'ยาย'); continue; }
       if (x.kind === 'partner') {
         if (c.mine) { x.kind = x.sex === 'm' ? 'father' : 'mother'; x.rel = x.sex === 'm' ? 'พ่อ' : 'แม่'; }
         else { x.kind = 'stranger'; x.rel = x.sex === 'm' ? 'พี่เขย' : 'พี่สะใภ้'; }
@@ -1706,6 +1756,7 @@
     const taughtL = s.pc.sk.map(x => G.SKILLS[x].n).concat(s.pc.ad.map(x => G.ADAPT[x].n)).concat(s.mag && s.mag.fromKind === 'heir' ? s.mag.sp.map(id => 'เวท' + G.magic.SPELLS[id].n) : []);
     const taught = taughtL.length ? '\n\nสิ่งที่' + prev.name + 'สอนไว้ติดตัวคุณมา: ' + taughtL.join(' · ') : '';
     s.heirIntro = (smiled ? prev.name + 'ถูกไข้มานากลืนกินจนไม่หลงเหลือความเป็นมนุษย์แล้ว ร่างวิปริตนั้นยังคงเดินเพ่นพ่านอยู่ในความมืดและยังจดจำชื่อของคุณได้แม่นยำ' : 'คุณคือคนที่ต้องเดินต่อหลังจาก' + prev.name + 'จากไป') + taught;
+    if (G.inherit) G.inherit.apply(s, inhInfo);
     if (G.sys && G.sys.heir) G.sys.heir(s, prev, heirC, prevEnd);
     G.next(s);
   };
