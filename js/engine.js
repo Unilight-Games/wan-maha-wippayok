@@ -907,7 +907,7 @@
     if (s.pendingEnd) return;
     if (n >= 0) { s.pc.san = clamp(s.pc.san + n, 0, s.pc.sanMax); chip(res, 'san', n); return; }
     s.pc.san = clamp(s.pc.san + n, 0, s.pc.sanMax); chip(res, 'san', n);
-    if (s.pc.fever >= 1 && ri(s, 6) < 2) feverUp(s, res);
+    if (s.pc.fever >= 1 && !(s.fevCalm > s.t) && (s._noFev ? ri(s, 12) === 0 : ri(s, 6) < 2)) feverUp(s, res); // เรื่องที่เจอดันไข้หนึ่งในสาม ความลำบากประจำฤดู (upkeep) หนึ่งในสิบสอง · ช่วงที่ไข้สงบ (events_fever.js fvcalm) ไม่ดันเลย
     if (s.pc.san <= 0 && !s.pendingEnd) breakMind(s, res);
   }
 
@@ -1437,7 +1437,9 @@
   };
   function pickOdds(s, odds) { let x = R(s), last = 'food'; for (const k of WORK) { if (!(odds[k] > 0)) continue; last = k; x -= odds[k]; if (x < 0) return k; } return last; }
 
-  function upkeep(s, res) {
+  // ความลำบากประจำฤดู (มืด หิว แร้นแค้น ภาพหลอน) ดันไข้มานาได้น้อยกว่าความสยองในเรื่องที่เจอ (24 ธ.ค.) เพราะไข้ขึ้นจากเวท มานาในบรรยากาศ และการเผชิญหน้ากับความวิปลาสเป็นหลัก
+  function upkeep(s, res) { s._noFev = 1; try { return upkeep0(s, res); } finally { s._noFev = 0; } }
+  function upkeep0(s, res) {
     s.yh = s.yh || {};
     if (s.col && G.colony) { G.colony.season(s, res); if (s.pendingEnd) return; }
     forage(s, res); if (s.pendingEnd) return;
