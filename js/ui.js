@@ -1046,7 +1046,6 @@
     } catch (err) { return false; }
   }
   async function shotCard(sn) {
-    if (cin) clearTimeout(cin.timer); // ฉากสรุปในฉากปิดรอจนกว่าจะแตะ
     let c = await drawCard(sn, true), blob = await cardBlob(c);
     if (!blob) { c = await drawCard(sn, false); blob = await cardBlob(c); } // ภาพฉากที่เบราว์เซอร์ไม่ยอมให้ส่งออก วาดใหม่โดยไม่มีภาพฉาก
     if (!blob) { note('เบราว์เซอร์นี้สร้างไฟล์ภาพให้ไม่ได้'); return; }
@@ -1092,19 +1091,28 @@
   function fadeIn(el) { $('cstage').append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); return el; }
   // จางหายแล้วเอาออกจากเวที ไม่อย่างนั้นชิ้นที่มองไม่เห็นยังกินที่และดันชิ้นถัดไปไปทางขวา (24 ธ.ค.)
   function fadeOut(el, then) { el.classList.add('off'); el.classList.remove('on'); cinAfter(1700, () => { el.remove(); then(); }); }
+  // ฉากที่เป็นตัวอักษรรอให้คลิกหรือแตะก่อนจึงไปต่อ ไม่หายเองตามเวลา (25 ธ.ค. Non บอกว่าตัวอักษรหายเร็วเกินไป)
+  // รับคลิกหลังข้อความเริ่มขึ้นแล้วครู่หนึ่ง กันคลิกเบิ้ลข้ามชิ้นที่ยังไม่ได้อ่าน
+  function cinWait(go) {
+    const c = cin, hint = $('chint');
+    cin.adv = null; hint.textContent = ''; hint.classList.remove('ready');
+    cin.timer = setTimeout(() => {
+      if (cin !== c) return;
+      cin.adv = () => { cin.adv = null; hint.textContent = ''; hint.classList.remove('ready'); go(); };
+      hint.textContent = 'คลิกหรือแตะเพื่อไปต่อ'; hint.classList.add('ready');
+    }, RM ? 150 : 900);
+  }
 
   function cinCard() {
     const sn = cin.sn;
     snd(sn.art || null, 'elegy'); sfx('bell');
     const el = fadeIn(h('div', { class: 'cin-card cin-fade' }, h('div', { class: 'k' }, 'ปีที่ ' + sn.y + ' หลังวันฟ้าดับ'),
       h('div', { class: 't' }, sn.unity ? 'คืนแสงแรกของลักซอนเนีย' : sn.name), sn.unity ? null : h('div', { style: 'color:#a39a88;margin-top:.4rem' }, sn.t)));
-    const go = () => fadeOut(el, () => cinStage(1));
-    cin.adv = go; cinAfter(5200, go);
+    cinWait(() => fadeOut(el, () => cinStage(1)));
   }
   function cinEpi() {
     const paras = (cin.sn.epi || []).slice(); // คำบรรยายฉากจบ (ถ้ามี) อยู่ในบทส่งท้ายแล้ว
     if (!paras.length) return cinStage(2);
-    $('chint').textContent = 'แตะเพื่อไปต่อ';
     let i = 0;
     const one = () => {
       if (i >= paras.length) return cinStage(2);
@@ -1120,8 +1128,7 @@
         el.remove(); paras.splice(i, 0, parts.slice(cut).join('\n\n')); txt = parts.slice(0, cut).join('\n\n');
       }
       fadeIn(el);
-      const go = () => { cin.adv = null; fadeOut(el, one); };
-      cin.adv = go; cinAfter(Math.max(6500, Math.min(17000, 3800 + txt.length * 62)), go);
+      cinWait(() => fadeOut(el, one));
     };
     one();
   }
@@ -1162,12 +1169,10 @@
     $('cinema').classList.remove('dim');
     const box = h('div', { class: 'cin-sum cin-fade' }, statusEls(sn),
       h('div', { class: 'cin-act' },
-        h('button', { class: 'btn small', onclick: () => { clearTimeout(cin.timer); pickPic(sn.d, () => { if (cin && cin.stage === 3) { box.remove(); cinStage(3); } }); } }, loadPic(sn.d) ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
+        h('button', { class: 'btn small', onclick: () => { pickPic(sn.d, () => { if (cin && cin.stage === 3) { box.remove(); cinStage(3); } }); } }, loadPic(sn.d) ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
         h('button', { class: 'btn small', onclick: () => shotCard(sn) }, 'บันทึกภาพสถานะสุดท้าย')));
     const el = fadeIn(box);
-    $('chint').textContent = 'แตะเพื่อไปต่อ';
-    const go = () => fadeOut(el, () => cinStage(4));
-    cin.adv = go; cinAfter(19000, go);
+    cinWait(() => fadeOut(el, () => cinStage(4)));
   }
   function cinLogo() {
     const sn = cin.sn, live = cin.live;

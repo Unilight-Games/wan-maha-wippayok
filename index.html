@@ -54,6 +54,8 @@ h1 .ser{display:block}h1 .ttl{display:block;font-size:.5em;font-weight:700;color
 #title .last{margin:1rem auto 0;font-family:var(--ui);font-size:.88rem;color:#e6dccb;max-width:560px;text-shadow:0 1px 3px #000,0 0 12px #000}
 #title .fsrow{display:flex;gap:.35rem;justify-content:center;align-items:center;margin-top:1rem;font-family:var(--ui);font-size:.82rem;color:#d9cfbd;text-shadow:0 1px 3px #000}
 #title .fsrow span{margin-right:.2rem}
+#title .langrow{display:flex;justify-content:center;margin-top:.7rem}
+#title .langrow a{text-decoration:none;color:var(--ink);display:inline-block}
 .fsb{font:inherit;font-family:var(--ui);font-size:.82rem;color:var(--ink);background:rgba(16,14,20,.75);border:1px solid #4a4250;padding:.18rem .65rem;cursor:pointer}
 .fsb[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:#231d14}
 #title .note{margin-top:1rem;font-size:.8rem;color:#b9ae9c;font-family:var(--ui);text-shadow:0 1px 3px #000}
@@ -289,6 +291,8 @@ h4{font-family:var(--ui);font-size:.76rem;letter-spacing:.12em;color:var(--gold)
 #cinema .cctl{position:absolute;right:1rem;bottom:1rem;display:flex;gap:.5rem;z-index:2;opacity:.55;transition:opacity .3s}
 #cinema .cctl:hover,#cinema .cctl:focus-within{opacity:1}
 #cinema .chint{position:absolute;left:0;right:0;bottom:1.2rem;text-align:center;font-family:var(--ui);font-size:.75rem;color:#6d665b;letter-spacing:.12em;pointer-events:none}
+#cinema .chint.ready{color:#a39a88;animation:chintPulse 2.4s ease-in-out infinite}
+@keyframes chintPulse{0%,100%{opacity:.5}50%{opacity:1}}
 .cin-fade{opacity:0;transform:translateY(10px);transition:opacity 2.6s ease,transform 2.6s ease}
 .cin-fade.on{opacity:1;transform:none}
 .cin-fade.off{opacity:0;transform:translateY(-6px);transition:opacity 1.6s ease,transform 1.6s ease}
@@ -333,7 +337,7 @@ h4{font-family:var(--ui);font-size:.76rem;letter-spacing:.12em;color:var(--gold)
 .cin-logo.on .s{opacity:1}
 .cin-logo .row{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-top:2.2rem;opacity:0;transition:opacity 2s ease 6s}
 .cin-logo.on .row{opacity:1}
-@media (prefers-reduced-motion:reduce){.cin-fade,.cin-fade.off,#cinema .cbg,.cin-logo h1,.cin-logo .s,.cin-logo .row{transition-duration:.01s!important;transition-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){#cinema .chint.ready{animation:none}.cin-fade,.cin-fade.off,#cinema .cbg,.cin-logo h1,.cin-logo .s,.cin-logo .row{transition-duration:.01s!important;transition-delay:0s!important}}
 
 /* พงศาวดารผู้รอดชีวิต */
 .chron ul.log li.on{background:#1d1a22}
@@ -667,67 +671,67 @@ details.sec>summary:hover,details.sec>summary:focus-visible{color:#f0d48a;outlin
 
 <div class="modal hidden" id="modal"><div class="win frame"><div class="inner" id="modalIn"></div></div></div>
 
-<script src="js/data.js?v=20261224j"></script>
-<script src="js/data_places.js?v=20261224j"></script>
-<script src="js/data_adapt.js?v=20261224j"></script>
-<script src="js/data_rarity.js?v=20261224j"></script>
-<script src="js/events.js?v=20261224j"></script>
-<script src="js/events_chains.js?v=20261224j"></script>
-<script src="js/events_systems.js?v=20261224j"></script>
-<script src="js/events_round1.js?v=20261224j"></script>
-<script src="js/events_round2.js?v=20261224j"></script>
-<script src="js/events_eras.js?v=20261224j"></script>
-<script src="js/events_prose.js?v=20261224j"></script>
-<script src="js/events_prose2.js?v=20261224j"></script>
-<script src="js/events_survive.js?v=20261224j"></script>
-<script src="js/events_survive2.js?v=20261224j"></script>
-<script src="js/events_survive3.js?v=20261224j"></script>
-<script src="js/events_caravan.js?v=20261224j"></script>
-<script src="js/events_relief.js?v=20261224j"></script>
-<script src="js/events_openings.js?v=20261224j"></script>
-<script src="js/events_openings2.js?v=20261224j"></script>
-<script src="js/events_family_rimmen.js?v=20261224j"></script>
-<script src="js/events_family_nightelf.js?v=20261224j"></script>
-<script src="js/events_family_orc.js?v=20261224j"></script>
-<script src="js/events_family_beast.js?v=20261224j"></script>
-<script src="js/events_family_cross.js?v=20261224j"></script>
-<script src="js/events_dreams.js?v=20261224j"></script>
-<script src="js/events_dreams2.js?v=20261224j"></script>
-<script src="js/events_bonds.js?v=20261224j"></script>
-<script src="js/events_smiler.js?v=20261224j"></script>
-<script src="js/events_legacy.js?v=20261224j"></script>
-<script src="js/scene_light.js?v=20261224j"></script>
-<script src="js/events_finale.js?v=20261224j"></script>
-<script src="js/events_choices.js?v=20261224j"></script>
-<script src="js/events_magic.js?v=20261224j"></script>
-<script src="js/events_secrets.js?v=20261224j"></script>
-<script src="js/events_colony.js?v=20261224j"></script>
-<script src="js/events_hunt.js?v=20261224j"></script>
-<script src="js/events_places.js?v=20261224j"></script>
-<script src="js/events_home2.js?v=20261224j"></script>
-<script src="js/engine.js?v=20261224j"></script>
-<script src="js/data_magic_text.js?v=20261224j"></script>
-<script src="js/magic.js?v=20261224j"></script>
-<script src="js/data_legacy.js?v=20261224j"></script>
-<script src="js/deeds.js?v=20261224j"></script>
-<script src="js/colony.js?v=20261224j"></script>
-<script src="js/data_raid.js?v=20261224j"></script>
-<script src="js/data_age.js?v=20261224j"></script>
-<script src="js/acts.js?v=20261224j"></script>
-<script src="js/systems.js?v=20261224j"></script>
-<script src="js/data_inherit.js?v=20261224j"></script>
-<script src="js/inherit.js?v=20261224j"></script>
-<script src="js/data_fight.js?v=20261224j"></script>
-<script src="js/events_yule.js?v=20261224j"></script>
-<script src="js/events_redeem.js?v=20261224j"></script>
-<script src="js/events_fever.js?v=20261224j"></script>
-<script src="js/data_art.js?v=20261224j"></script>
-<script src="js/data_music.js?v=20261224j"></script>
-<script src="js/audio.js?v=20261224j"></script>
-<script src="js/tips.js?v=20261224j"></script>
-<script src="js/lifebook.js?v=20261224j"></script>
-<script src="js/data_chapel.js?v=20261224j"></script>
-<script src="js/chapel.js?v=20261224j"></script>
-<script src="js/ui.js?v=20261224j"></script>
+<script src="js/data.js?v=20261225a"></script>
+<script src="js/data_places.js?v=20261225a"></script>
+<script src="js/data_adapt.js?v=20261225a"></script>
+<script src="js/data_rarity.js?v=20261225a"></script>
+<script src="js/events.js?v=20261225a"></script>
+<script src="js/events_chains.js?v=20261225a"></script>
+<script src="js/events_systems.js?v=20261225a"></script>
+<script src="js/events_round1.js?v=20261225a"></script>
+<script src="js/events_round2.js?v=20261225a"></script>
+<script src="js/events_eras.js?v=20261225a"></script>
+<script src="js/events_prose.js?v=20261225a"></script>
+<script src="js/events_prose2.js?v=20261225a"></script>
+<script src="js/events_survive.js?v=20261225a"></script>
+<script src="js/events_survive2.js?v=20261225a"></script>
+<script src="js/events_survive3.js?v=20261225a"></script>
+<script src="js/events_caravan.js?v=20261225a"></script>
+<script src="js/events_relief.js?v=20261225a"></script>
+<script src="js/events_openings.js?v=20261225a"></script>
+<script src="js/events_openings2.js?v=20261225a"></script>
+<script src="js/events_family_rimmen.js?v=20261225a"></script>
+<script src="js/events_family_nightelf.js?v=20261225a"></script>
+<script src="js/events_family_orc.js?v=20261225a"></script>
+<script src="js/events_family_beast.js?v=20261225a"></script>
+<script src="js/events_family_cross.js?v=20261225a"></script>
+<script src="js/events_dreams.js?v=20261225a"></script>
+<script src="js/events_dreams2.js?v=20261225a"></script>
+<script src="js/events_bonds.js?v=20261225a"></script>
+<script src="js/events_smiler.js?v=20261225a"></script>
+<script src="js/events_legacy.js?v=20261225a"></script>
+<script src="js/scene_light.js?v=20261225a"></script>
+<script src="js/events_finale.js?v=20261225a"></script>
+<script src="js/events_choices.js?v=20261225a"></script>
+<script src="js/events_magic.js?v=20261225a"></script>
+<script src="js/events_secrets.js?v=20261225a"></script>
+<script src="js/events_colony.js?v=20261225a"></script>
+<script src="js/events_hunt.js?v=20261225a"></script>
+<script src="js/events_places.js?v=20261225a"></script>
+<script src="js/events_home2.js?v=20261225a"></script>
+<script src="js/engine.js?v=20261225a"></script>
+<script src="js/data_magic_text.js?v=20261225a"></script>
+<script src="js/magic.js?v=20261225a"></script>
+<script src="js/data_legacy.js?v=20261225a"></script>
+<script src="js/deeds.js?v=20261225a"></script>
+<script src="js/colony.js?v=20261225a"></script>
+<script src="js/data_raid.js?v=20261225a"></script>
+<script src="js/data_age.js?v=20261225a"></script>
+<script src="js/acts.js?v=20261225a"></script>
+<script src="js/systems.js?v=20261225a"></script>
+<script src="js/data_inherit.js?v=20261225a"></script>
+<script src="js/inherit.js?v=20261225a"></script>
+<script src="js/data_fight.js?v=20261225a"></script>
+<script src="js/events_yule.js?v=20261225a"></script>
+<script src="js/events_redeem.js?v=20261225a"></script>
+<script src="js/events_fever.js?v=20261225a"></script>
+<script src="js/data_art.js?v=20261225a"></script>
+<script src="js/data_music.js?v=20261225a"></script>
+<script src="js/audio.js?v=20261225a"></script>
+<script src="js/tips.js?v=20261225a"></script>
+<script src="js/lifebook.js?v=20261225a"></script>
+<script src="js/data_chapel.js?v=20261225a"></script>
+<script src="js/chapel.js?v=20261225a"></script>
+<script src="js/ui.js?v=20261225a"></script>
 </body>
 </html>
