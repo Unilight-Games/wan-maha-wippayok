@@ -660,11 +660,12 @@
       META.recent = [s.seen.slice()].concat(META.recent || []).slice(0, 3);
       META.legUsed = Object.assign({}, META.legUsed || {}, s.legUsed || {}); // คำปิดท้ายที่ใช้ไปแล้ว ชีวิตถัดไปได้แบบอื่น
       let book = ''; try { book = G.lifeBook(s).text; } catch (err) { book = ''; }
-      META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, score: e.score, gen: s.gen, d: Date.now(), book }].concat(META.lives).slice(0, 40);
+      META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, score: e.score, gen: s.gen, d: Date.now(), rd: recD(s), book }].concat(META.lives).slice(0, 40);
       META.lives.forEach((x, i) => { if (i >= 20 && x.book) delete x.book; }); // เก็บประวัติเต็มไว้แค่ยี่สิบชีวิตล่าสุด
       const rec = (s.legRecs || [])[(s.legRecs || []).length - 1];
       if (rec) META.legacy = [rec].concat((META.legacy || []).filter(r => r.d !== rec.d)).slice(0, 60);
       store(MKEY, META); s.recorded = 1;
+      saveSnap(endSnap(s));
     }
     if (e.id === 'unity') return cinema();
     const ek = s.pc.name + ':' + s.t + ':' + s.gen; if (ending.key !== ek) { ending.key = ek; snd(e.art, 'requiem'); if (e.kind === 'death') sfx('death'); else sfx('bell'); }
@@ -673,6 +674,7 @@
     const heirs = e.heirs.map(x => h('button', { class: 'btn', onclick: () => { G.continueAs(S, x.i); S.recorded = 0; save(); show('play'); render(); } }, 'เดินต่อเป็น' + G.tagName(x.rel, x.name) + ' อายุ ' + x.age + (x.will && G.INH ? ' · ' + G.INH.WILL : '')));
     box.append(h('div', { class: 'frame blood' }, h('div', { class: 'inner scene' }, h('img', { class: 'px', src: 'assets/scenes/' + G.artFor(S, e.art) + '.png', alt: '' }))),
       h('div', { class: 'frame' }, h('div', { class: 'inner fade', style: 'padding:1.1rem 1.4rem' },
+        loadPic(recD(s)) ? h('img', { class: 'endpic side', src: loadPic(recD(s)), alt: '' }) : null,
         h('div', { class: 'kicker', style: 'font-family:var(--ui);color:var(--gold);letter-spacing:.12em;font-size:.82rem' }, e.kind === 'fate' ? 'ชะตา' : 'จุดจบ'),
         h('h2', null, s.pc.name),
         h('div', { class: 'cause' }, e.t),
@@ -696,6 +698,8 @@
           h('button', { class: 'btn main', onclick: cinema }, heirs.length ? 'ปิดฉากสายเลือดนี้' : 'ปิดฉากเรื่องนี้'),
           h('button', { class: 'btn', onclick: () => { drop(KEY); startLife(); } }, 'เกิดใหม่เป็นคนอื่น'),
           h('button', { class: 'btn', onclick: () => saveBook(G.lifeBook(S)) }, 'บันทึกประวัติตัวละคร'),
+          h('button', { class: 'btn', onclick: () => pickPic(recD(S), () => ending()) }, loadPic(recD(s)) ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
+          h('button', { class: 'btn', onclick: () => shotCard(endSnap(S)) }, 'บันทึกภาพสถานะสุดท้าย'),
           h('button', { class: 'btn', onclick: log }, 'อ่านบันทึกชีวิตนี้'),
           h('button', { class: 'btn', onclick: () => { drop(KEY); S = null; title(); } }, 'หน้าแรก')))));
     show('ending'); save();
@@ -788,25 +792,197 @@
       h('div', { class: 'bookv' }, B.text)]);
   }
 
+  const recOf = d => d ? (META.legacy || []).find(r => r.d === d) || null : null;
   function history() {
     const clr = h('button', { class: 'btn small danger', style: 'margin-top:.8rem' }, 'ล้างประวัติทุกชีวิต');
     clr.dataset.txt = 'ล้างประวัติทุกชีวิต';
     clr.onclick = () => arm(clr, 'กดอีกครั้งเพื่อล้างประวัติถาวร', () => {
-      META.lives = []; META.recent = []; META.legacy = []; store(MKEY, META); close(); title(); note('ล้างประวัติชีวิตที่ผ่านมาและพงศาวดารแล้ว');
+      META.lives = []; META.recent = []; META.legacy = []; store(MKEY, META);
+      try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i) || ''; if (k.startsWith(SKEY) || k.startsWith(PKEY)) localStorage.removeItem(k); } } catch (err) { }
+      close(); title(); note('ล้างประวัติชีวิตที่ผ่านมาและพงศาวดารแล้ว');
     });
     modal([head('ชีวิตที่ผ่านมา'), h('ul', { class: 'log' }, META.lives.map(x => h('li', null, h('small', null, x.kin + (x.gen > 1 ? ' · รุ่นที่ ' + x.gen : '') + ' · คะแนน ' + x.score),
       h('div', null, x.name + ' · ' + x.title), h('div', { style: 'color:var(--dim)' }, x.end + ' · ปีที่ ' + x.y + ' · อายุ ' + x.age + ' ปี'),
-      x.book ? h('button', { class: 'btn small', style: 'margin-top:.3rem', onclick: () => saveBook({ name: x.name, file: G.lifeBookFile(x.name, x.y), text: x.book }) }, 'บันทึกประวัติตัวละคร') : null))), clr]);
+      x.book ? h('button', { class: 'btn small', style: 'margin-top:.3rem', onclick: () => saveBook({ name: x.name, file: G.lifeBookFile(x.name, x.y), text: x.book }) }, 'บันทึกประวัติตัวละคร') : null,
+      recOf(x.rd) ? h('button', { class: 'btn small', style: 'margin-top:.3rem;margin-left:.4rem', onclick: () => statusModal(recOf(x.rd)) }, 'สถานะสุดท้าย') : null))), clr]);
+  }
+
+  /* ---------------------------------------------------------------- ฉากปิดย้อนหลัง รูปตัวละคร และภาพสถานะสุดท้าย (24 ธ.ค. Non สั่ง)
+     ทุกชีวิตที่จบ เก็บภาพรวมของฉากปิดแยกตามรหัสในพงศาวดาร (rec.d) จึงเปิดฉากปิดและสถานะสุดท้ายย้อนหลังได้
+     รูปที่ผู้เล่นใส่ย่อเหลือด้านยาวไม่เกิน 420 จุดแล้วเก็บในเครื่องนี้ · ภาพสถานะสุดท้ายวาดลงผืนภาพ 1200×675 แล้วบันทึกเป็นไฟล์ PNG */
+  const SKEY = 'wmvy:scene:', PKEY = 'wmvy:pic:';
+  const recD = s => { const r = s && (s.legRecs || [])[(s.legRecs || []).length - 1]; return r ? r.d : null; };
+  const loadPic = d => { try { return d ? localStorage.getItem(PKEY + d) : null; } catch (err) { return null; } };
+  const loadSnap = d => d ? load(SKEY + d) : null;
+  function endSnap(s) {
+    const e = s.end || {}, safe = f => { try { return f(); } catch (err) { return null; } };
+    return { v: 1, d: recD(s), name: s.pc.name, kinN: G.KINS[s.pc.kin] ? G.KINS[s.pc.kin].n : '', gen: s.gen, unity: e.id === 'unity',
+      art: safe(() => G.artFor(s, e.id === 'unity' ? 'lamp_street' : e.art)) || '', y: e.y, age: e.age, t: e.t || '', title: e.title || '',
+      ltitle: e.ltitle || '', ltone: e.ltone || '', lin: (s.lineage || []).map(x => x.name), kids: s.kidsBorn || 0,
+      all: G.ledAll(s), own: G.ledOwn(s), dream: e.dream ? (e.dream.line || e.dream.n || '') : '',
+      rare: safe(() => G.sys.rarity(s)) || [], epi: safe(() => G.sys.epilogue(s)) || [], roll: safe(() => G.sys.roll(s)) || [] };
+  }
+  // เก็บภาพรวมของชีวิตที่ยังอยู่ในพงศาวดาร ถ้าที่เก็บในเครื่องเต็ม ทิ้งฉากของชีวิตเก่าก่อน
+  function saveSnap(sn) {
+    if (!sn || !sn.d || PREVIEW) return false;
+    const L = (META.legacy || []).map(r => String(r.d)), keep = new Set(L);
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i) || '', id = k.startsWith(SKEY) ? k.slice(SKEY.length) : k.startsWith(PKEY) ? k.slice(PKEY.length) : null;
+        if (id && !keep.has(id)) localStorage.removeItem(k);
+      }
+    } catch (err) { }
+    const txt = JSON.stringify(sn);
+    for (let n = L.length; n >= 0; n -= 5) {
+      try { localStorage.setItem(SKEY + sn.d, txt); return true; } catch (err) { for (const id of L.slice(Math.max(0, n - 5), n)) if (id !== String(sn.d)) { try { localStorage.removeItem(SKEY + id); } catch (er) { } } }
+    }
+    return false;
+  }
+  // ใส่รูปให้ตัวละคร: ย่อรูปก่อนเก็บ ถ้าที่เก็บไม่พอ ลองขนาดเล็กลง
+  function pickPic(d, done) {
+    if (!d) return;
+    const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      const url = URL.createObjectURL(f), im = new Image();
+      im.onload = () => {
+        URL.revokeObjectURL(url);
+        for (const [M, q] of [[420, .86], [320, .78], [240, .7]]) {
+          const k = Math.min(1, M / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+          const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+          try { localStorage.setItem(PKEY + d, c.toDataURL('image/jpeg', q)); note('ใส่รูปให้ตัวละครแล้ว รูปนี้เก็บไว้ในเครื่องนี้เท่านั้น'); if (done) done(true); return; } catch (err) { }
+        }
+        note('ที่เก็บข้อมูลในเครื่องนี้เต็ม ใส่รูปไม่ได้'); if (done) done(false);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); note('เปิดไฟล์นี้เป็นรูปไม่ได้'); if (done) done(false); };
+      im.src = url;
+    };
+    document.body.append(inp); inp.click();
+  }
+  function dropPic(d) { try { localStorage.removeItem(PKEY + d); } catch (err) { } }
+
+  // ตัวเลขของสถานะสุดท้าย: ใช้ร่วมกันทั้งฉากสรุปในฉากปิด หน้าต่างสถานะสุดท้าย และภาพที่บันทึก
+  function statRows(sn) {
+    const A = sn.all || {};
+    if (sn.part) return [[sn.y, 'ปีหลังวันฟ้าดับ'], [sn.age, 'อายุตอนจบ'], [sn.kids, 'ลูก'], [A.saved, 'คนที่ช่วยไว้'], [A.killed, 'ชีวิตที่พรากไป']];
+    return [[sn.y, 'ปีหลังวันฟ้าดับ'], [sn.lin.length || 1, 'ชั่วชีวิตในสายเลือด'], [sn.kids, 'ลูกที่เกิดมา'], [A.saved, 'คนที่ช่วยไว้'], [A.fed, 'ปากที่เลี้ยง'], [A.killed, 'ชีวิตที่พรากไป']];
+  }
+  function statusEls(sn) {
+    const pic = loadPic(sn.d);
+    return [pic ? h('img', { class: 'endpic', src: pic, alt: '' }) : null,
+      h('div', { class: 'tt' }, 'ฉายา · ' + sn.title),
+      h('h2', null, sn.name),
+      sn.ltitle ? h('div', { class: 'lg l-' + sn.ltone }, 'ภาพจำ · ' + sn.ltitle) : null,
+      h('div', { style: 'color:#cfc4ad' }, sn.t + ' · ปีที่ ' + sn.y + ' หลังวันฟ้าดับ · อายุ ' + sn.age + ' ปี'),
+      h('div', { class: 'grid' }, statRows(sn).map(([v, n]) => h('div', null, h('b', null, v == null ? 0 : v), n))),
+      sn.dream ? h('div', { class: 'dl' }, sn.dream) : null,
+      (sn.rare || []).length ? h('ul', { class: 'rare' }, sn.rare.map(t => h('li', null, t))) : null,
+      (sn.lin || []).length > 1 ? h('div', { class: 'lin' }, sn.lin.map((x, i) => 'รุ่นที่ ' + (i + 1) + ' ' + x).join(' · ')) : null];
+  }
+  // ชีวิตที่จบก่อนเกมเริ่มเก็บฉากปิด มีเฉพาะตัวเลขในพงศาวดาร
+  const recSnap = r => ({ v: 1, part: true, d: r.d, name: r.name, kinN: r.kinN || '', gen: r.gen || 1, unity: r.cause === 'unity', art: '', y: r.endY, age: r.age, t: r.endN || '', title: r.title || '',
+    ltitle: '', ltone: '', lin: [], kids: (r.kids || []).length, all: { saved: r.saved || 0, killed: r.killed || 0 }, dream: r.dream ? r.dream.n : '', rare: [], epi: [], roll: [] });
+
+  // หน้าต่างสถานะสุดท้ายของชีวิตในพงศาวดาร
+  function statusModal(r) {
+    const full = loadSnap(r.d), sn = full || recSnap(r), pic = loadPic(r.d);
+    const again = () => statusModal(r);
+    modal([head('สถานะสุดท้ายของ' + sn.name),
+      h('div', { class: 'cin-sum stat' }, statusEls(sn)),
+      sn.part ? h('p', { class: 'statnote' }, 'ชีวิตนี้จบก่อนที่เกมจะเริ่มเก็บฉากปิด จึงมีเฉพาะตัวเลขที่บันทึกไว้ในพงศาวดาร') : null,
+      h('div', { class: 'cin-act' },
+        full ? h('button', { class: 'btn small', onclick: () => { close(); cinema(full, true); } }, 'ดูฉากปิด') : null,
+        h('button', { class: 'btn small', onclick: () => pickPic(r.d, again) }, pic ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
+        pic ? h('button', { class: 'btn small', onclick: () => { dropPic(r.d); again(); } }, 'เอารูปออก') : null,
+        h('button', { class: 'btn small', onclick: () => shotCard(sn) }, 'บันทึกภาพสถานะสุดท้าย'))]);
+  }
+
+  // ภาพสถานะสุดท้าย: วาดลงผืนภาพเอง ตัดบรรทัดภาษาไทยตามคำ แล้วบันทึกเป็น PNG
+  const imgOf = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  function wrapTh(g, text, maxW) {
+    const seg = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(text)].map(x => x.segment) : String(text).split(/(\s+)/);
+    const lines = []; let cur = '';
+    for (const w of seg) { if (cur && g.measureText(cur + w).width > maxW) { lines.push(cur.trim()); cur = w.trimStart(); } else cur += w; }
+    if (cur.trim()) lines.push(cur.trim());
+    return lines;
+  }
+  async function drawCard(sn, withArt) {
+    const W = 1200, H = 675, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), SERIF = '"Noto Serif Thai", serif', UI = '"Chakra Petch", "Noto Serif Thai", sans-serif';
+    try { await Promise.all(['800 60px "Noto Serif Thai"', '600 26px "Noto Serif Thai"', '400 20px "Noto Serif Thai"', '600 20px "Chakra Petch"', '400 18px "Chakra Petch"'].map(f => document.fonts.load(f, String.fromCharCode(0xe01, 0xe32, 0xe22)))); } catch (err) { }
+    g.fillStyle = '#0b0a0d'; g.fillRect(0, 0, W, H);
+    const bg = withArt && sn.art ? await imgOf('assets/scenes/' + sn.art + '.png') : null;
+    if (bg) { const k = Math.max(W / bg.width, H / bg.height); g.imageSmoothingEnabled = false; g.globalAlpha = .55; g.drawImage(bg, (W - bg.width * k) / 2, (H - bg.height * k) / 2, bg.width * k, bg.height * k); g.globalAlpha = 1; }
+    const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(6,5,8,.92)'); gr.addColorStop(.62, 'rgba(6,5,8,.78)'); gr.addColorStop(1, 'rgba(6,5,8,.45)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(201,160,82,.55)'; g.lineWidth = 2; g.strokeRect(18, 18, W - 36, H - 36);
+    const pic = await imgOf(loadPic(sn.d));
+    let x0 = 70;
+    if (pic) {
+      const PW = 330, PH = 440, px = 60, py = 112, k = Math.max(PW / pic.width, PH / pic.height), sw = PW / k, sh = PH / k;
+      g.imageSmoothingEnabled = true; g.drawImage(pic, (pic.width - sw) / 2, (pic.height - sh) / 2, sw, sh, px, py, PW, PH);
+      g.strokeStyle = '#c9a052'; g.lineWidth = 3; g.strokeRect(px, py, PW, PH);
+      x0 = px + PW + 48;
+    }
+    const maxW = W - x0 - 70;
+    let y = 104;
+    g.textBaseline = 'alphabetic'; g.fillStyle = '#c9a052'; g.font = '600 20px ' + UI; g.fillText('ฉายา · ' + sn.title, x0, y);
+    y += 70; let fs = 60; g.font = '800 ' + fs + 'px ' + SERIF; while (g.measureText(sn.name).width > maxW && fs > 34) { fs -= 2; g.font = '800 ' + fs + 'px ' + SERIF; }
+    g.fillStyle = '#f3e7c9'; g.fillText(sn.name, x0, y);
+    if (sn.ltitle) { y += 42; g.font = '600 26px ' + SERIF; g.fillStyle = sn.ltone === 'bad' ? '#d98a7e' : '#e0c98f'; g.fillText('ภาพจำ · ' + sn.ltitle, x0, y); }
+    g.font = '400 20px ' + SERIF; g.fillStyle = '#cfc4ad';
+    for (const ln of wrapTh(g, sn.t + ' · ปีที่ ' + sn.y + ' หลังวันฟ้าดับ · อายุ ' + sn.age + ' ปี', maxW).slice(0, 2)) { y += 34; g.fillText(ln, x0, y); }
+    const rows = statRows(sn), cols = 3, gap = 12, bw = Math.floor((maxW - gap * (cols - 1)) / cols), bh = 86;
+    y += 26;
+    rows.forEach(([v, n], i) => {
+      const bx = x0 + (i % cols) * (bw + gap), by = y + Math.floor(i / cols) * (bh + gap);
+      g.fillStyle = 'rgba(16,14,20,.82)'; g.fillRect(bx, by, bw, bh); g.strokeStyle = '#3a3540'; g.lineWidth = 1; g.strokeRect(bx + .5, by + .5, bw - 1, bh - 1);
+      g.textAlign = 'center'; g.fillStyle = '#efe6d2'; g.font = '600 34px ' + UI; g.fillText(String(v == null ? 0 : v), bx + bw / 2, by + 44);
+      g.fillStyle = '#a39a88'; g.font = '400 17px ' + UI; g.fillText(n, bx + bw / 2, by + 72); g.textAlign = 'left';
+    });
+    y += Math.ceil(rows.length / cols) * (bh + gap);
+    if (sn.dream) { g.font = 'italic 400 19px ' + SERIF; g.fillStyle = '#cfc4ad'; for (const ln of wrapTh(g, sn.dream, maxW).slice(0, 2)) { y += 30; if (y > H - 90) break; g.fillText(ln, x0, y); } }
+    g.font = '400 16px ' + UI; g.fillStyle = '#8f877a';
+    const foot = (sn.lin || []).length > 1 ? sn.lin.map((x, i) => 'รุ่นที่ ' + (i + 1) + ' ' + x).join(' · ') : (sn.kinN ? 'เผ่า' + sn.kinN : '');
+    const fl = wrapTh(g, foot, W - 520)[0] || ''; g.fillText(fl, 46, H - 44);
+    g.textAlign = 'right'; g.fillStyle = '#c9a052'; g.font = '800 26px ' + SERIF; g.fillText('คีรันนา', W - 46, H - 70);
+    g.font = '600 16px ' + SERIF; g.fillStyle = '#a39a88'; g.fillText('วันมหาวิปโยค', W - 46, H - 44); g.textAlign = 'left';
+    return c;
+  }
+  const cardBlob = c => new Promise(res => { try { c.toBlob(b => res(b), 'image/png'); } catch (err) { res(null); } });
+  function dlBlob(file, blob) {
+    try {
+      const url = URL.createObjectURL(blob), desk = /Electron\//.test(navigator.userAgent || '');
+      const m = file.match(/\.(\w+)$/), ext = m ? m[1] : 'png';
+      const name = desk ? 'wmvyhex_' + [...new TextEncoder().encode(file.replace(/\.\w+$/, ''))].map(b => b.toString(16).padStart(2, '0')).join('') + '.' + ext : file;
+      const a = h('a', { href: url, download: name, style: 'display:none' }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 8000); return true;
+    } catch (err) { return false; }
+  }
+  async function shotCard(sn) {
+    if (cin) clearTimeout(cin.timer); // ฉากสรุปในฉากปิดรอจนกว่าจะแตะ
+    let c = await drawCard(sn, true), blob = await cardBlob(c);
+    if (!blob) { c = await drawCard(sn, false); blob = await cardBlob(c); } // ภาพฉากที่เบราว์เซอร์ไม่ยอมให้ส่งออก วาดใหม่โดยไม่มีภาพฉาก
+    if (!blob) { note('เบราว์เซอร์นี้สร้างไฟล์ภาพให้ไม่ได้'); return; }
+    const file = 'สถานะสุดท้าย ' + String(sn.name).replace(/[\\/:*?"<>|]/g, '') + ' ปีที่ ' + sn.y + '.png';
+    const ok = dlBlob(file, blob), url = URL.createObjectURL(blob);
+    modal([head('ภาพสถานะสุดท้ายของ' + sn.name),
+      h('p', { class: 'statnote' }, ok ? 'บันทึกเป็นไฟล์ ' + file + ' แล้ว ถ้าไม่เห็นไฟล์ คลิกขวาหรือกดค้างที่ภาพเพื่อบันทึกเอง' : 'เบราว์เซอร์นี้บันทึกไฟล์ให้ไม่ได้ คลิกขวาหรือกดค้างที่ภาพเพื่อบันทึกเอง'),
+      h('div', { class: 'shotv' }, h('img', { src: url, alt: 'ภาพสถานะสุดท้ายของ' + sn.name })),
+      h('div', { class: 'cin-act' }, h('button', { class: 'btn small', onclick: () => dlBlob(file, blob) }, 'บันทึกไฟล์อีกครั้ง'))]);
   }
 
   /* ---------------------------------------------------------------- ฉากปิด (22 ธ.ค. ตามที่ Non สั่ง)
-     ป้ายเวลา → บทส่งท้ายของตัวละครและครอบครัว → ม้วนทุกเหตุการณ์ในชีวิตขึ้นช้า ๆ → สรุปผลกับความหายาก → ชื่อเกม */
+     ป้ายเวลา → บทส่งท้ายของตัวละครและครอบครัว → ม้วนทุกเหตุการณ์ในชีวิตขึ้นช้า ๆ → สรุปผลกับความหายาก → ชื่อเกม
+     ฉากปิดเล่นจากภาพรวมของชีวิต (endSnap) ชีวิตที่เพิ่งจบสร้างภาพรวมตอนนี้ ชีวิตในพงศาวดารเปิดจากภาพรวมที่เก็บไว้ (replay) */
   let cin = null;
   const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  function cinema() {
-    const s = S, e = s.end;
-    cin = { s, stage: -1, timer: null, raf: null, fast: false, adv: null };
-    $('cbg').src = 'assets/scenes/' + G.artFor(S, e.id === 'unity' ? 'lamp_street' : e.art) + '.png';
+  function cinema(sn, replay) {
+    const live = !(sn && sn.v);
+    if (live) { sn = endSnap(S); saveSnap(sn); replay = false; }
+    cin = { sn, live, stage: -1, timer: null, raf: null, fast: false, adv: null };
+    $('cbg').src = sn.art ? 'assets/scenes/' + sn.art + '.png' : '';
     show('cinema'); $('cinema').classList.remove('lit', 'dim');
     setTimeout(() => $('cinema').classList.add('lit'), 80);
     cinStage(0);
@@ -833,15 +1009,15 @@
   function fadeOut(el, then) { el.classList.add('off'); el.classList.remove('on'); cinAfter(1700, () => { el.remove(); then(); }); }
 
   function cinCard() {
-    const s = cin.s, e = s.end;
-    snd(G.artFor(S, e.id === 'unity' ? 'lamp_street' : e.art), 'elegy'); sfx('bell');
-    const el = fadeIn(h('div', { class: 'cin-card cin-fade' }, h('div', { class: 'k' }, 'ปีที่ ' + e.y + ' หลังวันฟ้าดับ'),
-      h('div', { class: 't' }, e.id === 'unity' ? 'คืนแสงแรกของลักซอนเนีย' : s.pc.name), e.id === 'unity' ? null : h('div', { style: 'color:#a39a88;margin-top:.4rem' }, e.t)));
+    const sn = cin.sn;
+    snd(sn.art || null, 'elegy'); sfx('bell');
+    const el = fadeIn(h('div', { class: 'cin-card cin-fade' }, h('div', { class: 'k' }, 'ปีที่ ' + sn.y + ' หลังวันฟ้าดับ'),
+      h('div', { class: 't' }, sn.unity ? 'คืนแสงแรกของลักซอนเนีย' : sn.name), sn.unity ? null : h('div', { style: 'color:#a39a88;margin-top:.4rem' }, sn.t)));
     const go = () => fadeOut(el, () => cinStage(1));
     cin.adv = go; cinAfter(5200, go);
   }
   function cinEpi() {
-    const paras = G.sys.epilogue(cin.s); // คำบรรยายฉากจบ (ถ้ามี) อยู่ในบทส่งท้ายแล้ว
+    const paras = (cin.sn.epi || []).slice(); // คำบรรยายฉากจบ (ถ้ามี) อยู่ในบทส่งท้ายแล้ว
     if (!paras.length) return cinStage(2);
     $('chint').textContent = 'แตะเพื่อไปต่อ';
     let i = 0;
@@ -874,7 +1050,8 @@
     return el.scrollHeight <= room + 1;
   }
   function cinRoll() {
-    const s = cin.s, items = G.sys.roll(s), gens = (s.lineage || []).length;
+    const items = cin.sn.roll || [], gens = (cin.sn.lin || []).length;
+    if (!items.length) return cinStage(3);
     $('cinema').classList.add('dim'); $('chint').textContent = 'กดค้างเพื่อเร่ง';
     const roll = h('div', { class: 'cin-roll' },
       h('div', { class: 'rg' }, 'ทุกสิ่งที่คุณเจอมา', h('small', null, 'ตั้งแต่วันฟ้าดับ')),
@@ -895,43 +1072,38 @@
     cin.raf = requestAnimationFrame(tick);
   }
   function cinSum() {
-    const s = cin.s, e = s.end, LA = G.ledAll(s), rare = G.sys.rarity(s), dr = e.dream;
-    snd(null, e.id === 'unity' ? 'hope' : 'elegy');
+    const sn = cin.sn;
+    snd(null, sn.unity ? 'hope' : 'elegy');
     $('cinema').classList.remove('dim');
-    const el = fadeIn(h('div', { class: 'cin-sum cin-fade' },
-      h('div', { class: 'tt' }, 'ฉายา · ' + e.title),
-      h('h2', null, s.pc.name),
-      e.ltitle ? h('div', { class: 'lg l-' + e.ltone }, 'ภาพจำ · ' + e.ltitle) : null,
-      h('div', { style: 'color:#cfc4ad' }, e.t + ' · ปีที่ ' + e.y + ' หลังวันฟ้าดับ · อายุ ' + e.age + ' ปี'),
-      h('div', { class: 'grid' },
-        h('div', null, h('b', null, e.y), 'ปีหลังวันฟ้าดับ'),
-        h('div', null, h('b', null, (s.lineage || []).length || 1), 'ชั่วชีวิตในสายเลือด'),
-        h('div', null, h('b', null, s.kidsBorn || 0), 'ลูกที่เกิดมา'),
-        h('div', null, h('b', null, LA.saved), 'คนที่ช่วยไว้'),
-        h('div', null, h('b', null, LA.fed), 'ปากที่เลี้ยง'),
-        h('div', null, h('b', null, LA.killed), 'ชีวิตที่พรากไป')),
-      dr ? h('div', { class: 'dl' }, dr.line || dr.n) : null,
-      rare.length ? h('ul', { class: 'rare' }, rare.map(t => h('li', null, t))) : null,
-      (s.lineage || []).length > 1 ? h('div', { class: 'lin' }, s.lineage.map((x, i) => 'รุ่นที่ ' + (i + 1) + ' ' + x.name).join(' · ')) : null));
+    const box = h('div', { class: 'cin-sum cin-fade' }, statusEls(sn),
+      h('div', { class: 'cin-act' },
+        h('button', { class: 'btn small', onclick: () => { clearTimeout(cin.timer); pickPic(sn.d, () => { if (cin && cin.stage === 3) { box.remove(); cinStage(3); } }); } }, loadPic(sn.d) ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
+        h('button', { class: 'btn small', onclick: () => shotCard(sn) }, 'บันทึกภาพสถานะสุดท้าย')));
+    const el = fadeIn(box);
     $('chint').textContent = 'แตะเพื่อไปต่อ';
     const go = () => fadeOut(el, () => cinStage(4));
     cin.adv = go; cinAfter(19000, go);
   }
   function cinLogo() {
-    const s = cin.s, e = s.end;
+    const sn = cin.sn, live = cin.live;
     snd(null, 'title'); sfx('swell');
     $('cinema').classList.remove('lit'); $('cinema').classList.add('dim');
     const newLife = () => { $('cinema').classList.add('hidden'); cin = null; startLife(); };
+    const leave = then => { $('cinema').classList.add('hidden'); cin = null; if (S && S.phase === 'over') S = null; title(); if (then) then(); };
     const el = h('div', { class: 'cin-logo' }, h('h1', null, h('span', { class: 'ser' }, 'คีรันนา'), h('span', { class: 'ttl' }, 'วันมหาวิปโยค')),
-      h('p', { class: 's' }, e.id === 'unity' ? 'จากวันฟ้าดับ สู่คืนแสงแรกของลักซอนเนีย' : 'เรื่องของ' + s.pc.name + ' จบลงในปีที่ ' + e.y + ' หลังวันฟ้าดับ'),
-      h('div', { class: 'row' },
+      h('p', { class: 's' }, sn.unity ? 'จากวันฟ้าดับ สู่คืนแสงแรกของลักซอนเนีย' : 'เรื่องของ' + sn.name + ' จบลงในปีที่ ' + sn.y + ' หลังวันฟ้าดับ'),
+      live ? h('div', { class: 'row' },
         h('button', { class: 'btn main', onclick: newLife }, 'เกิดใหม่'),
-        h('button', { class: 'btn', onclick: () => saveBook(G.lifeBook(s)) }, 'บันทึกประวัติตัวละคร'),
+        h('button', { class: 'btn', onclick: () => saveBook(G.lifeBook(S)) }, 'บันทึกประวัติตัวละคร'),
         h('button', { class: 'btn', onclick: chronicle }, 'พงศาวดารผู้รอดชีวิต'),
-        h('button', { class: 'btn', onclick: () => { cin = null; S = null; title(); } }, 'หน้าแรก')));
+        h('button', { class: 'btn', onclick: () => { cin = null; S = null; title(); } }, 'หน้าแรก'))
+        : h('div', { class: 'row' },
+          h('button', { class: 'btn main', onclick: () => leave(chronicle) }, 'กลับไปพงศาวดาร'),
+          h('button', { class: 'btn', onclick: () => cinema(sn, true) }, 'ดูฉากปิดอีกครั้ง'),
+          h('button', { class: 'btn', onclick: () => leave() }, 'หน้าแรก')));
     $('cstage').append(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    S.phase = 'over'; drop(KEY);
+    if (live) { S.phase = 'over'; drop(KEY); }
     setTimeout(() => { const b = el.querySelector('.btn.main'); if (b) b.focus({ preventScroll: true }); }, RM ? 50 : 6500);
   }
 
@@ -940,11 +1112,17 @@
     const L = META.legacy || [];
     const ST = { done: 'สำเร็จ', lost: 'ปล่อยไป', open: 'ยังไม่สำเร็จ' };
     // พงศาวดารเป็นรายชื่ออย่างเดียว ตั้งแต่ตัดระบบแผนที่ออก (23 ธ.ค.) · สีหน้าชื่อบอกว่าชีวิตจบแบบไหน
+    // ปุ่มดูฉากปิดและสถานะสุดท้ายของแต่ละชีวิต (24 ธ.ค.) · รูปที่ใส่ไว้ขึ้นเป็นรูปเล็กข้างชื่อ
+    const chronAct = r => { const sn = loadSnap(r.d); return h('div', { class: 'chact' },
+      sn ? h('button', { class: 'btn small', onclick: () => { close(); cinema(sn, true); } }, 'ดูฉากปิด') : null,
+      h('button', { class: 'btn small', onclick: () => statusModal(r) }, 'สถานะสุดท้าย')); };
     const lis = L.map(r => h('li', { class: r.cause === 'unity' ? 'unity' : r.kind === 'fate' ? 'fate' : 'gone' },
+      loadPic(r.d) ? h('img', { class: 'chpic', src: loadPic(r.d), alt: '' }) : null,
       h('small', null, (r.kinN || '') + (r.gen > 1 ? ' · รุ่นที่ ' + r.gen : '') + (r.placeN ? ' · ' + r.placeN : '') + (r.spawnL ? ' · ' + r.spawnL : '')),
       h('div', null, r.name + (r.title ? ' · ' + r.title : '')),
       h('div', { style: 'color:var(--dim)' }, (r.endN || '') + ' · ปีที่ ' + r.endY + ' · อายุ ' + r.age + ' ปี' + (r.home ? ' · ' + r.home : '')),
-      r.dream ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ความปรารถนา: ' + r.dream.n + ' (' + (ST[r.dream.status] || '') + ')') : null));
+      r.dream ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ความปรารถนา: ' + r.dream.n + ' (' + (ST[r.dream.status] || '') + ')') : null,
+      chronAct(r)));
     modal(h('div', { class: 'chron' }, head('พงศาวดารผู้รอดชีวิต'),
       h('p', { style: 'color:var(--dim);font-size:.88rem;margin:.3rem 0' }, L.length ? 'ทุกชีวิตที่จบลงบนเครื่องนี้ อยู่ในโลกเดียวกัน ชีวิตต่อไปของคุณอาจเดินไปเจอบ้าน หลุม หรือเรื่องเล่าที่พวกเขาทิ้งไว้' : 'ยังไม่มีชีวิตไหนจบลงบนเครื่องนี้'),
       L.length ? [h('div', { class: 'legend' }, h('span', null, h('i', { style: 'background:#cf5b4b' }), 'จากไป'), h('span', null, h('i', { style: 'background:var(--mana)' }), 'ชะตาอื่น'), h('span', null, h('i', { style: 'background:var(--gold)' }), 'อยู่ถึงคืนแสงแรก')),
