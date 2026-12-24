@@ -20,12 +20,24 @@
   const hs = str => { let x = 2166136261; for (let i = 0; i < str.length; i++) x = Math.imul(x ^ str.charCodeAt(i), 16777619) >>> 0; return x; };
   // ข้อความ: รหัสที่มีแบบ _2 _3 สุ่มแบบคงที่ตาม seed
   const T = (k, v, seed) => {
-    const X = G.LEGACY_TXT || {}, alts = [k, k + '_2', k + '_3'].filter(x => X[x]);
+    const X = G.LEGACY_TXT || {}, alts = [k, k + '_2', k + '_3', k + '_4', k + '_5', k + '_6'].filter(x => X[x]);
     if (!alts.length) return '';
     const raw = alts[seed == null ? 0 : seed % alts.length];
     return String(X[raw]).replace(/\{(who|deed|good|bad|n|title)\}/g, (m, x) => v && v[x] != null ? v[x] : '');
   };
   D.T = T;
+  /* ไม่ให้คำปิดท้ายซ้ำ (24 ธ.ค. Non แจ้งว่าคำพูดปิดท้ายซ้ำเยอะเกินไป): ทุกรหัสมีได้หลายแบบ (_2 ถึง _6)
+     แบบที่ใช้นานที่สุดมาก่อน จำไว้ใน s.legUsed ข้ามชีวิตผ่าน META.legUsed (ui.js) ในหน้าจบเดียวกันไม่ใช้แบบเดิมซ้ำ */
+  const variants = k => { const X = G.LEGACY_TXT || {}; return [k, k + '_2', k + '_3', k + '_4', k + '_5', k + '_6'].filter(x => X[x]); };
+  const pickVar = (s, k, used, salt) => {
+    const U = s.legUsed || {};
+    const L = variants(k).filter(x => !(used && used.has(x)));
+    if (!L.length) return null;
+    L.sort((a, b) => (U[a] || 0) - (U[b] || 0) || hs(String(s.seed) + salt + a) - hs(String(s.seed) + salt + b));
+    return L[0];
+  };
+  const markUsed = (s, keys) => { s.legUsed = s.legUsed || {}; let t = Date.now(); for (const k of keys) s.legUsed[k] = ++t; };
+  D.pickVar = pickVar;
   // ชีวิตที่จบแบบตัวละครยังไม่ตาย ใช้แถว _alive ถ้ามี (Non แก้บางแถวให้บอกว่าตัวละครตาย 23 ธ.ค.)
   const ALIVE = new Set(['unity', 'returned', 'floating', 'north', 'ship', 'smile']);
   const TK = (s, k) => s && s.end && s.end.kind === 'fate' && ALIVE.has(s.end.id) && (G.LEGACY_TXT || {})[k + '_alive'] ? k + '_alive' : k;
@@ -91,8 +103,8 @@
   };
   const homeName = s => s.home ? s.home.name : 'ค่าย';
   D.title = (s, id) => G.fmt(s, T(TK(s, id + '_t')).replace(/\{home\}/g, homeName(s)));
-  D.verdict = (s, id) => G.fmt(s, T(TK(s, id + '_v')).replace(/\{home\}/g, homeName(s)));
-  D.epi = (s, id) => G.fmt(s, T(TK(s, id + '_e')).replace(/\{home\}/g, homeName(s)));
+  D.verdict = (s, id) => { const k = pickVar(s, TK(s, id + '_v'), null, 'v') || TK(s, id + '_v'); (s._lkeys = s._lkeys || []).push(k); return G.fmt(s, T(k).replace(/\{home\}/g, homeName(s))); };
+  D.epi = (s, id) => { const k = pickVar(s, TK(s, id + '_e'), null, 'e') || TK(s, id + '_e'); (s._lkeys = s._lkeys || []).push(k); return G.fmt(s, T(k).replace(/\{home\}/g, homeName(s))); };
 
   // รายการความดี ความชั่ว และเรื่องหนักใจ เรียงจากเรื่องหนักที่สุด
   D.lists = function (s, max) {
@@ -124,42 +136,57 @@
     return pool[hs(String(salt)) % pool.length].ch;
   };
   // ภาพจำของคนรอบตัว: ทุกคนที่เคยอยู่ข้างกาย ทั้งที่ยังอยู่และจากไปก่อน แล้วตามด้วยกลุ่ม คนที่คุณช่วย และคนที่คุณทำร้าย
+  // การกระทำของด้านหนึ่ง เรียงจากหนักไปเบา ไม่ซ้ำป้าย คนแต่ละคนในหน้าจบได้เรื่องคนละเรื่อง
+  const ranked = (s, v) => {
+    const w = d => d.k.reduce((a, k) => a + (D.KIND[k] && D.KIND[k].v === v ? D.KIND[k].w : 0), 0);
+    const L = (s.deeds || []).filter(d => d.ch && w(d) > 0).sort((a, b) => w(b) - w(a) || a.t - b.t).map(d => d.ch);
+    return L.filter((x, i) => L.indexOf(x) === i);
+  };
   D.people = function (s, id) {
-    const tone = D.TONE[id] || 'plain', out = [];
+    if (s.end && s.end._ppl && s.end._ppl.id === id) return s.end._ppl.L.slice();
+    const tone = D.TONE[id] || 'plain', out = [], used = new Set(), rest = [];
+    const GD = ranked(s, 1), BD = ranked(s, -1); let gi = 0, bi = 0;
+    const nG = () => GD.length ? GD[gi++ % GD.length] : '', nB = () => BD.length ? BD[bi++ % BD.length] : '';
+    // ลองรหัสตามลำดับ ใช้แบบที่ยังไม่ขึ้นในหน้านี้ ถ้าหมดทุกแบบ ชื่อนั้นไปรวมในบรรทัดท้าย
+    const say = (keys, v) => { for (const k of keys) { const x = pickVar(s, k, used, v.who); if (x) { used.add(x); return T(x, v); } } return ''; };
     const order = { partner: 0, kid: 1, mother: 2, father: 2, grand: 2, clan: 2, sibling: 3 };
     const comps = s.comps.slice().sort((a, b) => (order[a.kind] ?? 4) - (order[b.kind] ?? 4) || (b.alive ? 1 : 0) - (a.alive ? 1 : 0));
     for (const c of comps.slice(0, 10)) {
-      const who = G.tagName(c.rel, c.name), seed = hs(c.name + s.seed), bd = c.bd || 0;
-      const gd = top(s, 1, c.name), bdd = top(s, -1, c.name);
+      const who = G.tagName(c.rel, c.name), bd = c.bd || 0;
       let line = '';
       if (!c.alive) {
-        if (tone === 'good' && gd) line = T('memd_good', { who, deed: gd }, seed);
-        else if (tone === 'bad' && bdd) line = T('memd_bad', { who, deed: bdd }, seed);
-        else if (tone === 'grey' && gd && bdd) line = T('memd_grey', { who, good: gd, bad: bdd }, seed);
-        else line = T('memd_plain', { who }, seed);
+        if (tone === 'good' && GD.length) line = say(['memd_good', 'memd_plain'], { who, deed: nG() });
+        else if (tone === 'bad' && BD.length) line = say(['memd_bad', 'memd_plain'], { who, deed: nB() });
+        else if (tone === 'grey' && GD.length && BD.length) line = say(['memd_grey', 'memd_plain'], { who, good: nG(), bad: nB() });
+        else line = say(['memd_plain'], { who });
       } else if (c.mine && c.kind === 'kid' && c.age >= 8 && (tone === 'good' || tone === 'bad')) {
-        line = tone === 'good' && gd ? T('kid_good', { who, deed: gd }, seed) : bdd ? T('kid_bad', { who, deed: bdd }, seed) : T('mem_plain', { who }, seed);
-      } else if (tone === 'bad' && bd >= 2 && bdd) line = T('mem_love_bad', { who, deed: bdd }, seed);
-      else if (tone === 'good' && bd <= -1 && gd) line = T('mem_cold_good', { who, deed: gd }, seed);
-      else if (tone === 'good' && gd) line = T('mem_good', { who, deed: gd }, seed);
-      else if (tone === 'bad' && bdd) line = T('mem_bad', { who, deed: bdd }, seed);
-      else if (tone === 'grey' && gd && bdd) line = T('mem_grey', { who, good: gd, bad: bdd }, seed);
-      else line = T('mem_plain', { who }, seed);
-      if (line) out.push(G.fmt(s, line));
+        line = tone === 'good' && GD.length ? say(['kid_good', 'mem_good', 'mem_plain'], { who, deed: nG() }) : BD.length ? say(['kid_bad', 'mem_bad', 'mem_plain'], { who, deed: nB() }) : say(['mem_plain'], { who });
+      } else if (tone === 'bad' && bd >= 2 && BD.length) line = say(['mem_love_bad', 'mem_bad', 'mem_plain'], { who, deed: nB() });
+      else if (tone === 'good' && bd <= -1 && GD.length) line = say(['mem_cold_good', 'mem_good', 'mem_plain'], { who, deed: nG() });
+      else if (tone === 'good' && GD.length) line = say(['mem_good', 'mem_plain'], { who, deed: nG() });
+      else if (tone === 'bad' && BD.length) line = say(['mem_bad', 'mem_plain'], { who, deed: nB() });
+      else if (tone === 'grey' && GD.length && BD.length) line = say(['mem_grey', 'mem_plain'], { who, good: nG(), bad: nB() });
+      else line = say(['mem_plain'], { who });
+      if (line) out.push(G.fmt(s, line)); else rest.push(who);
     }
+    if (rest.length) out.push(G.fmt(s, say(['mem_rest_' + (['good', 'bad', 'grey'].includes(tone) ? tone : 'plain')], { who: G.andList ? G.andList(rest) : rest.join(' ') })));
     const gn = s.col && G.pop ? G.pop(s) : s.group ? s.group.size : 0;
-    if (gn > 0) out.push(T(TK(s, 'grp_' + tone), { n: gn }) || T('grp_plain', { n: gn }));
-    if ((s.led && s.led.saved) > 0) out.push(T('saved_line', { n: s.led.saved }));
+    if (gn > 0) out.push(say([TK(s, 'grp_' + tone), 'grp_plain'], { n: gn }));
+    if ((s.led && s.led.saved) > 0) out.push(say(['saved_line'], { n: s.led.saved }));
     const L = D.lists(s, 1);
-    if (L.badN >= 3) out.push(T('wronged_line', { n: L.badN }));
-    return out;
+    if (L.badN >= 3) out.push(say(['wronged_line'], { n: L.badN }));
+    const res = out.filter(Boolean);
+    if (s.end) { s.end._ppl = { id, L: res.slice() }; s._lkeys = (s._lkeys || []).concat([...used]); }
+    return res;
   };
   // เรียกจาก buildEnd: เติมภาพจำลงใน s.end
   D.finish = function (s) {
     if (!s.end) return;
     const id = D.legacy(s), sm = D.sum(s);
     s.end.legacy = id; s.end.ltone = D.TONE[id];
+    s._lkeys = []; if (s.end) delete s.end._ppl;
     s.end.ltitle = D.title(s, id); s.end.lverdict = D.verdict(s, id); s.end.lepi = D.epi(s, id);
+    D.people(s, id); markUsed(s, s._lkeys); s.end.lkeys = s._lkeys; delete s._lkeys;
     s.end.lgood = sm.good; s.end.lbad = sm.bad;
     if (D.TONE[id] === 'bad' || D.TONE[id] === 'grey') s.end.art = G.artFor(s, D.ART[id]);
   };

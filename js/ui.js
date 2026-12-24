@@ -658,6 +658,7 @@
     const s = S, e = s.end, box = $('ending');
     if (!s.recorded && !PREVIEW) {
       META.recent = [s.seen.slice()].concat(META.recent || []).slice(0, 3);
+      META.legUsed = Object.assign({}, META.legUsed || {}, s.legUsed || {}); // คำปิดท้ายที่ใช้ไปแล้ว ชีวิตถัดไปได้แบบอื่น
       let book = ''; try { book = G.lifeBook(s).text; } catch (err) { book = ''; }
       META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, score: e.score, gen: s.gen, d: Date.now(), book }].concat(META.lives).slice(0, 40);
       META.lives.forEach((x, i) => { if (i >= 20 && x.book) delete x.book; }); // เก็บประวัติเต็มไว้แค่ยี่สิบชีวิตล่าสุด

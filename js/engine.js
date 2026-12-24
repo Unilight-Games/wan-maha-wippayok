@@ -177,7 +177,8 @@
       v: 1, seed: seed >>> 0, rs: seed >>> 0, t: 0, act: 1, act3: 1, phase: 'birth', gen: 1, lineage: [],
       flags: {}, led: { fed: 0, saved: 0, killed: 0, led: 0, unasked: 0 }, noto: 0,
       res: {}, group: { size: 0, trust: 0 }, comps: [], pet: null, mem: [], used: {}, seen: [], log: [],
-      sched: [], verbsAct: {}, lastUp: 0, notes: [], recent: (meta && meta.recent) || []
+      sched: [], verbsAct: {}, lastUp: 0, notes: [], recent: (meta && meta.recent) || [],
+      legUsed: Object.assign({}, meta && meta.legUsed) // แบบของคำปิดท้ายที่ใช้ไปแล้ว (deeds.js pickVar)
     };
     G.rollRealms(s);
     const unlocked = (meta && meta.unlocked) || {};
@@ -1612,7 +1613,7 @@
     const L = G.KINS[s.pc.kin].life;
     if (s.pc.age >= L - 10 && !s.flags.oldbody) { s.flags.oldbody = 1; s.pc.st.STR -= 1; s.pc.st.AGI -= 1; res.notes.push('สังขารของคุณเริ่มร่วงโรยและเชื่องช้าลงตามวัย กำลังกับความคล่องแคล่วถดถอยลงอย่างละ 1'); }
     for (const c of G.compsAlive(s)) {
-      if (ri(s, 1000) < oldRisk(s, c.kin || s.pc.kin, c.age) * 1000) { c.alive = false; c.how = 'old'; res.notes.push(G.tagName(c.rel, c.name) + ' จากไปอย่างสงบในวัย ' + c.age + ' ปี'); s.mem.push({ t: s.t, x: 'อยู่ข้าง' + G.callName(c) + 'จนวันสุดท้าย', person: c.name }); onDeath(s, res); }
+      if (ri(s, 1000) < oldRisk(s, c.kin || s.pc.kin, c.age) * 1000) { c.alive = false; c.how = 'old'; res.notes.push(G.tagName(c.rel, c.name) + ' จากไปอย่างสงบในวัย ' + c.age + ' ปี'); s.mem.push({ t: s.t, x: 'อยู่ข้าง' + G.callName(c) + 'จนวันสุดท้าย', person: c.name }); onDeath(s, res); onDeath(s, res); } // ธรรมเนียมเมื่อมีคนตายใช้กับคนที่แก่ตายด้วย (24 ธ.ค.)
     }
     if (ri(s, 1000) < oldRisk(s, s.pc.kin, s.pc.age) * 1000) endWith(s, { cause: 'oldage' });
   }
