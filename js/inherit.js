@@ -161,7 +161,7 @@
       loom.owners = loom.owners.concat(info.from);
       s.heirloom = loom; s.pc.sanMax += 1; s.pc.san = Math.min(s.pc.sanMax, s.pc.san + 1);
     } else s.heirloom = null;
-    if (bq && bq.k === 'live') { s.pc.san = s.pc.sanMax; s.mem.push({ t: s.t, x: fw(info, 'จำคำสุดท้ายของ{prevn}ได้ทุกคำ') }); }
+    if (bq && bq.k === 'live') { s.pc.san = s.pc.sanMax; s.mem.push({ t: s.t, x: fw(info, 'จดจำคำสั่งเสียสุดท้ายของ{prevn}ได้ขึ้นใจทุกถ้อยคำ') }); }
     if (bq && bq.k === 'grudge' && I.FOE[bq.cause]) {
       s.grudge = { from: info.from, prel: info.prel, cause: bq.cause, foeN: fw(info, I.FOE[bq.cause]) };
       s.sched.push({ id: 'GR1', t: s.t + 18 + ri(s, 37) });
@@ -188,14 +188,14 @@
       s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
       if (n.sec === 32) s.flags.pistol = 1;
       if (n.pledged) G._h.applyFx(s, 'san+1', res);
-      s.mem.push({ t: s.t, x: fw(n, 'รับ{task}ที่{prevn}ทิ้งไว้มาทำต่อ') });
+      s.mem.push({ t: s.t, x: fw(n, 'รับช่วงต่อ{task}ที่{prevn}ฝากฝังไว้ให้ลุล่วง') });
       return true;
     }
     if (tok === 'inh:drop') { const n = s.inh; if (n) { n.items = []; n.state = 'dropped'; if (n.sec === 32) delete s.flags.pistol; n.sec = 0; } return true; }
     if (tok === 'inh:ok') return true;
-    if (tok === 'rv:keep' || tok === 'rv:tell' || tok === 'rv:grave') { if (s.reveal) { s.mem.push({ t: s.t, x: fw(s.reveal, 'ได้รู้ความลับที่{prevn}ไม่เคยเล่า') }); s.reveal.done = 1; } return true; }
-    if (tok === 'gr:done') { if (s.grudge) { s.grudge.done = 1; s.mem.push({ t: s.t, x: fw(s.grudge, 'ชำระหนี้ของ{prevn}') }); } return true; }
-    if (tok === 'gr:let') { if (s.grudge) { s.grudge.done = 1; s.mem.push({ t: s.t, x: fw(s.grudge, 'ปล่อยความแค้นของ{prevn}ไป') }); } return true; }
+    if (tok === 'rv:keep' || tok === 'rv:tell' || tok === 'rv:grave') { if (s.reveal) { s.mem.push({ t: s.t, x: fw(s.reveal, 'ล่วงรู้ความลับดำมืดที่{prevn}ไม่เคยปริปากบอกผู้ใด') }); s.reveal.done = 1; } return true; }
+    if (tok === 'gr:done') { if (s.grudge) { s.grudge.done = 1; s.mem.push({ t: s.t, x: fw(s.grudge, 'สะสางหนี้แค้นแทน{prevn}จนหมดสิ้น') }); } return true; }
+    if (tok === 'gr:let') { if (s.grudge) { s.grudge.done = 1; s.mem.push({ t: s.t, x: fw(s.grudge, 'ยอมปล่อยวางความแค้นของ{prevn}ให้จบสิ้นลง') }); } return true; }
     return fx0 ? fx0(s, tok, res) : false;
   };
 
