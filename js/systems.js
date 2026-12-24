@@ -130,7 +130,7 @@
       name: s.pc.name, kin: s.pc.kin, kinN: G.KINS[s.pc.kin] ? G.KINS[s.pc.kin].n : '', sex: s.pc.sex, card: s.pc.card, gen: s.gen,
       place: s.place, placeN: G.PLACES[s.place] ? G.PLACES[s.place].n : '', spawnL: G.realmText(s, s.spawnL), x: s.spawnX, y: s.spawnY,
       home: s.home ? s.home.name : null, homeT: s.home ? s.home.founded : null, leader: !!s.leader, cult,
-      endT: s.t, endY: yr(s), age: s.pc.age, cause: e.id || null, endN: e.t || '', title: e.title || '', kind: e.kind || '',
+      endT: s.t, endY: yr(s), age: s.pc.age, ageN: e.ageN != null ? e.ageN : s.pc.age, ageApprox: !!e.ageApprox, cause: e.id || null, endN: e.t || '', title: e.title || '', kind: e.kind || '',
       kids, saved: s.led ? s.led.saved : 0, killed: s.led ? s.led.killed : 0, noto: s.noto || 0,
       dream: s.dream ? { id: s.dream.id, n: S.dreamName(s), status: s.dream.status } : null,
       chronicle: F(s, 'chronicle') || G.hasSkill(s, 'learned'), hunted: F(s, 'huntedhumans'), pet: s.pet && s.pet.alive ? s.pet.name : null,

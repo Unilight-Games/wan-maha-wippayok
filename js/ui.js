@@ -660,7 +660,7 @@
       META.recent = [s.seen.slice()].concat(META.recent || []).slice(0, 3);
       META.legUsed = Object.assign({}, META.legUsed || {}, s.legUsed || {}); // คำปิดท้ายที่ใช้ไปแล้ว ชีวิตถัดไปได้แบบอื่น
       let book = ''; try { book = G.lifeBook(s).text; } catch (err) { book = ''; }
-      META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, score: e.score, gen: s.gen, d: Date.now(), rd: recD(s), book }].concat(META.lives).slice(0, 40);
+      META.lives = [{ name: s.pc.name, kin: G.KINS[s.pc.kin].n, end: e.t, title: e.title, y: e.y, age: e.age, ageN: e.ageN, ageApprox: !!e.ageApprox, score: e.score, gen: s.gen, d: Date.now(), rd: recD(s), book }].concat(META.lives).slice(0, 40);
       META.lives.forEach((x, i) => { if (i >= 20 && x.book) delete x.book; }); // เก็บประวัติเต็มไว้แค่ยี่สิบชีวิตล่าสุด
       const rec = (s.legRecs || [])[(s.legRecs || []).length - 1];
       if (rec) META.legacy = [rec].concat((META.legacy || []).filter(r => r.d !== rec.d)).slice(0, 60);
@@ -802,7 +802,7 @@
       close(); title(); note('ล้างประวัติชีวิตที่ผ่านมาและพงศาวดารแล้ว');
     });
     modal([head('ชีวิตที่ผ่านมา'), h('ul', { class: 'log' }, META.lives.map(x => h('li', null, h('small', null, x.kin + (x.gen > 1 ? ' · รุ่นที่ ' + x.gen : '') + ' · คะแนน ' + x.score),
-      h('div', null, x.name + ' · ' + x.title), h('div', { style: 'color:var(--dim)' }, x.end + ' · ปีที่ ' + x.y + ' · อายุ ' + x.age + ' ปี'),
+      h('div', null, x.name + ' · ' + x.title), h('div', { style: 'color:var(--dim)' }, x.end + ' · ปีที่ ' + x.y + ' · ' + G.ageWords(x.ageN != null ? x.ageN : x.age, !!x.ageApprox)),
       x.book ? h('button', { class: 'btn small', style: 'margin-top:.3rem', onclick: () => saveBook({ name: x.name, file: G.lifeBookFile(x.name, x.y), text: x.book }) }, 'บันทึกประวัติตัวละคร') : null,
       recFor(x) ? h('button', { class: 'btn small', style: 'margin-top:.3rem;margin-left:.4rem', onclick: () => statusModal(recFor(x)) }, 'สถานะสุดท้าย') : null))), clr]);
   }
@@ -817,7 +817,7 @@
   function endSnap(s) {
     const e = s.end || {}, safe = f => { try { return f(); } catch (err) { return null; } };
     return { v: 1, d: recD(s), name: s.pc.name, kinN: G.KINS[s.pc.kin] ? G.KINS[s.pc.kin].n : '', gen: s.gen, unity: e.id === 'unity',
-      art: safe(() => G.artFor(s, e.id === 'unity' ? 'lamp_street' : e.art)) || '', y: e.y, age: e.age, t: e.t || '', title: e.title || '',
+      art: safe(() => G.artFor(s, e.id === 'unity' ? 'lamp_street' : e.art)) || '', y: e.y, age: e.ageN != null ? e.ageN : e.age, approx: !!e.ageApprox, t: e.t || '', title: e.title || '',
       ltitle: e.ltitle || '', ltone: e.ltone || '', lin: (s.lineage || []).map(x => x.name), kids: s.kidsBorn || 0,
       all: G.ledAll(s), own: G.ledOwn(s), dream: e.dream ? (e.dream.line || e.dream.n || '') : '',
       rare: safe(() => G.sys.rarity(s)) || [], epi: safe(() => G.sys.epilogue(s)) || [], roll: safe(() => G.sys.roll(s)) || [] };
@@ -865,7 +865,7 @@
   // ตัวเลขของสถานะสุดท้าย: ใช้ร่วมกันทั้งฉากสรุปในฉากปิด หน้าต่างสถานะสุดท้าย และภาพที่บันทึก
   function statRows(sn) {
     const A = sn.all || {};
-    if (sn.part) return [[sn.y, 'ปีหลังวันฟ้าดับ'], [sn.age, 'อายุตอนจบ'], [sn.kids, 'ลูก'], [A.saved, 'คนที่ช่วยไว้'], [A.killed, 'ชีวิตที่พรากไป']];
+    if (sn.part) return [[sn.y, 'ปีหลังวันฟ้าดับ'], [sn.approx ? 'ราว ' + sn.age : sn.age, 'อายุตอนจบ'], [sn.kids, 'ลูก'], [A.saved, 'คนที่ช่วยไว้'], [A.killed, 'ชีวิตที่พรากไป']];
     return [[sn.y, 'ปีหลังวันฟ้าดับ'], [sn.lin.length || 1, 'ชั่วชีวิตในสายเลือด'], [sn.kids, 'ลูกที่เกิดมา'], [A.saved, 'คนที่ช่วยไว้'], [A.fed, 'ปากที่เลี้ยง'], [A.killed, 'ชีวิตที่พรากไป']];
   }
   function statusEls(sn) {
@@ -874,14 +874,14 @@
       h('div', { class: 'tt' }, 'ฉายา · ' + sn.title),
       h('h2', null, sn.name),
       sn.ltitle ? h('div', { class: 'lg l-' + sn.ltone }, 'ภาพจำ · ' + sn.ltitle) : null,
-      h('div', { style: 'color:#cfc4ad' }, sn.t + ' · ปีที่ ' + sn.y + ' หลังวันฟ้าดับ · อายุ ' + sn.age + ' ปี'),
+      h('div', { style: 'color:#cfc4ad' }, sn.t + ' · ปีที่ ' + sn.y + ' หลังวันฟ้าดับ · ' + G.ageWords(sn.age, !!sn.approx)),
       h('div', { class: 'grid' }, statRows(sn).map(([v, n]) => h('div', null, h('b', null, v == null ? 0 : v), n))),
       sn.dream ? h('div', { class: 'dl' }, sn.dream) : null,
       (sn.rare || []).length ? h('ul', { class: 'rare' }, sn.rare.map(t => h('li', null, t))) : null,
       (sn.lin || []).length > 1 ? h('div', { class: 'lin' }, sn.lin.map((x, i) => 'รุ่นที่ ' + (i + 1) + ' ' + x).join(' · ')) : null];
   }
   // ชีวิตที่จบก่อนเกมเริ่มเก็บฉากปิด มีเฉพาะตัวเลขในพงศาวดาร
-  const recSnap = r => ({ v: 1, part: true, d: r.d, name: r.name, kinN: r.kinN || '', gen: r.gen || 1, unity: r.cause === 'unity', art: '', y: r.endY, age: r.age, t: r.endN || '', title: r.title || '',
+  const recSnap = r => ({ v: 1, part: true, d: r.d, name: r.name, kinN: r.kinN || '', gen: r.gen || 1, unity: r.cause === 'unity', art: '', y: r.endY, age: r.ageN != null ? r.ageN : r.age, approx: !!r.ageApprox, t: r.endN || '', title: r.title || '',
     ltitle: '', ltone: '', lin: [], kids: (r.kids || []).length, all: { saved: r.saved || 0, killed: r.killed || 0 }, dream: r.dream ? r.dream.n : '', rare: [], epi: [], roll: [] });
 
   /* ชีวิตที่จบก่อนเกมเริ่มเก็บฉากปิด (24 ธ.ค. Non แจ้งว่าเปิดฉากปิดย้อนหลังในเซฟเดิมไม่ได้)
@@ -955,7 +955,7 @@
     } catch (err) { art = ''; }
     const A = all || { saved: r.saved || 0, killed: r.killed || 0 };
     return { v: 1, src: 'book', bv: BOOK_V, part: !(A.fed != null), d: r.d, name: r.name, kinN: r.kinN || '', gen: r.gen || 1, unity: r.cause === 'unity', art: art || '',
-      y: r.endY, age: r.age, t: r.endN || '', title: r.title || '', ltitle, ltone: lg.tone, lin, kids: (r.kids || []).length,
+      y: r.endY, age: r.ageN != null ? r.ageN : r.age, approx: !!r.ageApprox, t: r.endN || '', title: r.title || '', ltitle, ltone: lg.tone, lin, kids: (r.kids || []).length,
       all: { saved: A.saved || 0, fed: A.fed || 0, killed: A.killed || 0, led: A.led || 0 }, own, dream: drL ? drL.replace(BK.dream, '') : (r.dream ? r.dream.n : ''), rare: [], epi, roll };
   }
   // ภาพรวมของชีวิตในพงศาวดาร: ที่เก็บไว้ก่อน ถ้าไม่มีแต่ยังมีประวัติตัวละคร ประกอบจากประวัติแล้วเก็บไว้
@@ -1017,7 +1017,7 @@
     g.fillStyle = '#f3e7c9'; g.fillText(sn.name, x0, y);
     if (sn.ltitle) { y += 42; g.font = '600 26px ' + SERIF; g.fillStyle = sn.ltone === 'bad' ? '#d98a7e' : '#e0c98f'; g.fillText('ภาพจำ · ' + sn.ltitle, x0, y); }
     g.font = '400 20px ' + SERIF; g.fillStyle = '#cfc4ad';
-    for (const ln of wrapTh(g, sn.t + ' · ปีที่ ' + sn.y + ' หลังวันฟ้าดับ · อายุ ' + sn.age + ' ปี', maxW).slice(0, 2)) { y += 34; g.fillText(ln, x0, y); }
+    for (const ln of wrapTh(g, sn.t + ' · ปีที่ ' + sn.y + ' หลังวันฟ้าดับ · ' + G.ageWords(sn.age, !!sn.approx), maxW).slice(0, 2)) { y += 34; g.fillText(ln, x0, y); }
     const rows = statRows(sn), cols = 3, gap = 12, bw = Math.floor((maxW - gap * (cols - 1)) / cols), bh = 86;
     y += 26;
     rows.forEach(([v, n], i) => {
@@ -1205,7 +1205,7 @@
       loadPic(r.d) ? h('img', { class: 'chpic', src: loadPic(r.d), alt: '' }) : null,
       h('small', null, (r.kinN || '') + (r.gen > 1 ? ' · รุ่นที่ ' + r.gen : '') + (r.placeN ? ' · ' + r.placeN : '') + (r.spawnL ? ' · ' + r.spawnL : '')),
       h('div', null, r.name + (r.title ? ' · ' + r.title : '')),
-      h('div', { style: 'color:var(--dim)' }, (r.endN || '') + ' · ปีที่ ' + r.endY + ' · อายุ ' + r.age + ' ปี' + (r.home ? ' · ' + r.home : '')),
+      h('div', { style: 'color:var(--dim)' }, (r.endN || '') + ' · ปีที่ ' + r.endY + ' · ' + G.ageWords(r.ageN != null ? r.ageN : r.age, !!r.ageApprox) + (r.home ? ' · ' + r.home : '')),
       r.dream ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ความปรารถนา: ' + r.dream.n + ' (' + (ST[r.dream.status] || '') + ')') : null,
       chronAct(r)));
     modal(h('div', { class: 'chron' }, head('พงศาวดารผู้รอดชีวิต'),

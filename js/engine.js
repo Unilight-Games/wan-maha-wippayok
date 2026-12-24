@@ -1649,6 +1649,29 @@
     return m.length ? m[m.length - 1 - ri(s, Math.min(3, m.length))].x : null;
   }
 
+  /* อายุที่คนในโลกรู้ (24 ธ.ค. Non สั่ง): หลังวันฟ้าดับไม่มีใครนับปีได้แม่น ฟ้ามืดถึงเดือน 408 และปฏิทินกลับมาตอนจันทรศักราช (เดือน 744)
+     ปีที่นับไม่ได้ = ปีที่มีชีวิตก่อนเดือน 408 บวกครึ่งหนึ่งของปีระหว่างเดือน 408 ถึง 744 (นับจากปีเกิดถ้าเกิดหลังวันฟ้าดับ)
+     k = ปีที่นับไม่ได้หาร 4 หรืออายุจริงหาร 8 ค่าที่น้อยกว่า ปัดลง · ผู้จดบันทึกหรือนิคมที่มีหอบันทึกรู้อายุตรง · พ่อแม่หรือปู่ย่าตายายที่ฝังลด k ครึ่ง
+     คลาด = ทอย k+1 หน้าสองลูกลบกัน · ผู้เฒ่าอายุ 60 ขึ้นไปที่ k ถึง 4 ถูกเล่าเกินจริง ทอยหกหน้า 4 5 6 บวกหนึ่ง สอง สามในสิบของอายุ
+     k ตั้งแต่ 3 ปัดเป็นเลขลงท้าย 0 หรือ 5 · ไม่เกิน 100 · สุ่มครั้งเดียวตอนจบ ทุกหน้าจอใช้เลขเดียวกัน (s.end.ageN) */
+  G.AGE_SAID = { dark: 408, cal: 744, perU: 4, perA: 8, round: 3, elder: 60, cap: 100 };
+  function ageSaid(s, witness) {
+    const A = s.pc.age, K = G.AGE_SAID, b = Math.max(0, (s.pc.born || 0) * 12), t = s.t;
+    const U = Math.max(0, Math.min(t, K.dark) - b) / 12 + Math.max(0, Math.min(t, K.cal) - Math.max(b, K.dark)) / 24;
+    let k = Math.min(Math.floor(U / K.perU), Math.floor(A / K.perA));
+    if (has(s, 'learned') || (s.flags && s.flags.chronicle) || bld(s, 'archive')) k = 0;
+    else if (witness && ['mother', 'father', 'grand'].includes(witness.kind)) k = Math.floor(k / 2);
+    if (k <= 0) return { n: A, approx: false };
+    const d = m => 1 + ri(s, m);
+    let n = A + d(k + 1) - d(k + 1);
+    if (A >= K.elder && k >= 4) n += Math.max(0, d(6) - 3) * Math.round(A / 10);
+    if (k >= K.round) n = Math.round(n / 5) * 5;
+    return { n: Math.max(1, Math.min(K.cap, n)), approx: true };
+  }
+  // อายุตอนจบแบบที่คนในโลกเล่า: "อายุราว 70 ปี" เมื่อไม่มีใครรู้แน่ "อายุ 21 ปี" เมื่อรู้ · ชีวิตที่จบก่อนมีกติกานี้ใช้อายุจริง
+  G.ageWords = (n, approx) => 'อายุ' + (approx ? 'ราว ' : ' ') + n + ' ปี';
+  G.endAge = e => e ? (e.ageN != null ? G.ageWords(e.ageN, e.ageApprox) : G.ageWords(e.age, false)) : '';
+
   function buildEnd(s) {
     const o = s.pendingEnd;
     const isFate = !!o.fate;
@@ -1657,13 +1680,14 @@
     const witness = !isFate && alive.length ? alive[0] : null;
     const frame = isFate ? 'fate' : witness ? 'buried' : s.noto >= 3 ? 'legend' : 'none';
     const y = Math.floor(s.t / 12), mem = o.fate === 'eraend' && s.mem.length ? s.mem[s.mem.length - 1].x : memPick(s);
+    const said = ageSaid(s, witness);
     const lines = [];
-    lines.push(s.pc.name + ' เผ่า' + G.KINS[s.pc.kin].n + (s.pc.sub ? ' สาย' + s.pc.sub : '') + (isFate ? ' อายุ ' + s.pc.age + ' ปี' : ' จากไปเมื่ออายุ ' + s.pc.age + ' ปี'));
+    lines.push(s.pc.name + ' เผ่า' + G.KINS[s.pc.kin].n + (s.pc.sub ? ' สาย' + s.pc.sub : '') + (isFate ? ' ' : ' จากไปเมื่อ') + G.ageWords(said.n, said.approx));
     lines.push(D.t + ' · ปีที่ ' + y + ' หลังวันฟ้าดับ' + (isFate ? '' : ' · ' + G.placeName(s)));
     if (frame === 'buried') {
       lines.push(G.callName(witness) + 'เป็นคนฝังคุณ' + (mem ? ' และเล่าให้ทุกคนที่ถามฟังว่าคุณคือคนที่' + mem : ' และไม่เคยเล่าให้ใครฟังว่าคืนนั้นเกิดอะไรขึ้น'));
     } else if (frame === 'legend') {
-      const wrong = s.pc.age + 7 + ri(s, 15);
+      const wrong = Math.max(said.n, s.pc.age) + 7 + ri(s, 15); // ตำนานเล่าเกินกว่าอายุที่คนทั่วไปเชื่ออีกขั้น
       lines.push('ร่างของคุณไม่มีหลุมฝัง ส่วนเรื่องของคุณถูกเล่ารอบกองไฟ คนเล่าบอกว่าคุณ' + (mem || 'รอดมาได้นานกว่าใคร') + ' และบอกว่าตอนนั้นคุณอายุ ' + wrong + ' ปี ซึ่งไม่จริง');
     } else if (frame === 'none') {
       lines.push(D.w + (mem ? ' ไม่มีใครรู้ว่าคุณเคย' + mem : ''));
@@ -1678,7 +1702,7 @@
     if (story && !Object.keys(s.cult || {}).length) story = story.split(/\n\n+/).filter(x => !/^ธรรมเนียม/.test(x.trim())).join('\n\n');
     // คำบรรยายของ Non เขียนบรรทัดปิดใหม่แล้ว จึงตัดบรรทัดปิดเดิมออก เหลือแค่ท่อนที่เล่าเรื่องเฉพาะตัวของชีวิตนั้น (ก่อนหน้านั้น คุณเคย...)
     if (story && lines[2] && D.w && lines[2].startsWith(D.w)) { const rest = lines[2].slice(D.w.length).trim(); if (rest) lines[2] = rest; else lines.splice(2, 1); }
-    s.end = { kind: isFate ? 'fate' : 'death', id: isFate ? o.fate : o.cause, t: D.t, art: G.artFor(s, (G.ART_END && G.ART_END[isFate ? o.fate : o.cause]) || D.art), frame, lines, y, age: s.pc.age, story };
+    s.end = { kind: isFate ? 'fate' : 'death', id: isFate ? o.fate : o.cause, t: D.t, art: G.artFor(s, (G.ART_END && G.ART_END[isFate ? o.fate : o.cause]) || D.art), frame, lines, y, age: s.pc.age, ageN: said.n, ageApprox: said.approx, story };
  const qh = (s.qh || []).map(x => x.v); s.end.qavg = qh.length ? Math.round(qh.reduce((a, b) => a + b, 0) / qh.length) : 0; s.end.qpeak = qh.length ? Math.max(...qh) : 0; s.end.qh = qh.slice(-40);
     if (s.home) s.end.lines.push((s.leader ? 'คุณเป็นหัวหน้าของ' : 'คุณอยู่ที่') + s.home.name + (Object.keys(s.cult || {}).length ? ' · ธรรมเนียมที่คุณทิ้งไว้: ' + Object.keys(s.cult).map(a => G.CULTURE[a].o[s.cult[a]].n).join(' · ') : ''));
     // คำสัญญาที่รักษาไว้และที่ผิดไป (สมุดบัญชีชีวิต §4.7 ของร่างเตรียมงาน)

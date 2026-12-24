@@ -27,7 +27,7 @@
     L.push('');
     L.push('เผ่า' + kin + (pc.sub ? ' สาย' + pc.sub : '') + (pc.sex === 'f' ? ' · หญิง' : pc.sex === 'm' ? ' · ชาย' : '') + (card ? ' · ต้นกำเนิด ' + card.n : '') + (G.ARC && G.ARC[pc.arc] ? ' · อาคานา ' + G.ARC[pc.arc] : ''));
     L.push('เริ่มเรื่องที่' + G.realmText(s, s.spawnL || '') + (s.startPlace && !String(s.spawnL || '').includes(s.startPlace) ? ' ใน' + s.startPlace : '') + (s.gen > 1 ? ' · รุ่นที่ ' + s.gen + ' ของสายตระกูล' : ''));
-    if (e.t) L.push((e.kind === 'fate' ? 'ชะตา: ' : 'จุดจบ: ') + plain(e.t) + ' · ' + (e.y != null ? e.y : Math.floor(s.t / 12)) + ' ปี ' + (s.t % 12) + ' เดือนหลังวันฟ้าดับ · อายุ ' + (e.age != null ? e.age : pc.age) + ' ปี');
+    if (e.t) L.push((e.kind === 'fate' ? 'ชะตา: ' : 'จุดจบ: ') + plain(e.t) + ' · ' + (e.y != null ? e.y : Math.floor(s.t / 12)) + ' ปี ' + (s.t % 12) + ' เดือนหลังวันฟ้าดับ · ' + (e.age != null ? G.endAge(e) : G.ageWords(pc.age, false)));
     if (s.bequest && s.bequest.done && G.INH) L.push(G.INH.BQ_HEAD + ': ' + plain(s.bequest.done));
     if (s.heirloom && G.INH) L.push(G.INH.LOOM_PANEL + ': ' + plain(s.heirloom.n) + ' (' + G.INH.LOOM_TIP.replace('{n}', s.heirloom.owners.length).replace('{names}', s.heirloom.owners.join(' · ')) + ')');
 
