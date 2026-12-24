@@ -1029,7 +1029,8 @@
       // เรื่องต่อเนื่อง: q:อีเวนต์:+เดือน
       else if ((m = tok.match(/^q:(\w+):\+(\d+)$/))) { s.sched.push({ id: m[1], t: s.t + (+m[2]), from: s._curTitle || '' }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); }
       // คนในเรื่อง: npc:กุญแจ:เผ่า:ฐานะ · join:กุญแจ:kid|adult[:ทักษะ+ทักษะ] · sk:กุญแจ:ทักษะ · killn:กุญแจ[:วิธี]
-      else if ((m = tok.match(/^npc:(\w+)(?::(\w+))?(?::([^:\s]+))?$/))) {
+      // เผ่าเว้นว่างได้ (npc:กุญแจ::ฐานะ) ใช้เผ่าของตัวละคร (24 ธ.ค. ตรวจบัค: อีเวนต์เปิดเรื่อง 15 เรื่องเขียนแบบนี้ เดิมไม่สร้างคนในเรื่อง ข้อความจึงขึ้นว่า เขา แทนชื่อ)
+      else if ((m = tok.match(/^npc:(\w+)(?::(\w*))?(?::([^:\s]+))?$/))) {
         s.npc = s.npc || {};
         if (!s.npc[m[1]]) {
           const k = m[2] && G.NAMES[m[2]] ? m[2] : s.pc.kin, sex = R(s) < .5 ? 'm' : 'f';
@@ -1404,7 +1405,8 @@
       if (fneed > 0 && G.magic && G.magic.dailyOn(s, 'ringfire')) fneed -= 1; // วงแหวนจุดไฟประจำฤดู
       const act = t != null ? G.actAt(s.t) : s.act;
       const cneed = act >= 2 && s.t < 408 && !(s.flags.candleclock && s.t % 6 >= 3) && !(G.magic && G.magic.dailyOn(s, 'ringlight')) ? 1 + Math.floor(gsz / 10) : 0;
-      return { food: need, fuel: fneed, candle: cneed, mouths };
+      // ความต้องการฟืนไม่ติดลบ (24 ธ.ค. ตรวจบัค): หน้าร้อนหลังม่านแหวกที่มีหลายอย่างช่วยให้อุ่น เคยได้ค่าติดลบ แล้วส่วนแบ่งฟืนจากนิคมกลายเป็นหักฟืนในบ้านจนติดลบ
+      return { food: need, fuel: Math.max(0, fneed), candle: cneed, mouths };
     } finally { s.t = t0; }
   };
 
