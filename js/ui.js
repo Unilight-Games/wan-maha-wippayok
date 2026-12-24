@@ -804,7 +804,7 @@
     modal([head('ชีวิตที่ผ่านมา'), h('ul', { class: 'log' }, META.lives.map(x => h('li', null, h('small', null, x.kin + (x.gen > 1 ? ' · รุ่นที่ ' + x.gen : '') + ' · คะแนน ' + x.score),
       h('div', null, x.name + ' · ' + x.title), h('div', { style: 'color:var(--dim)' }, x.end + ' · ปีที่ ' + x.y + ' · อายุ ' + x.age + ' ปี'),
       x.book ? h('button', { class: 'btn small', style: 'margin-top:.3rem', onclick: () => saveBook({ name: x.name, file: G.lifeBookFile(x.name, x.y), text: x.book }) }, 'บันทึกประวัติตัวละคร') : null,
-      recOf(x.rd) ? h('button', { class: 'btn small', style: 'margin-top:.3rem;margin-left:.4rem', onclick: () => statusModal(recOf(x.rd)) }, 'สถานะสุดท้าย') : null))), clr]);
+      recFor(x) ? h('button', { class: 'btn small', style: 'margin-top:.3rem;margin-left:.4rem', onclick: () => statusModal(recFor(x)) }, 'สถานะสุดท้าย') : null))), clr]);
   }
 
   /* ---------------------------------------------------------------- ฉากปิดย้อนหลัง รูปตัวละคร และภาพสถานะสุดท้าย (24 ธ.ค. Non สั่ง)
@@ -884,13 +884,98 @@
   const recSnap = r => ({ v: 1, part: true, d: r.d, name: r.name, kinN: r.kinN || '', gen: r.gen || 1, unity: r.cause === 'unity', art: '', y: r.endY, age: r.age, t: r.endN || '', title: r.title || '',
     ltitle: '', ltone: '', lin: [], kids: (r.kids || []).length, all: { saved: r.saved || 0, killed: r.killed || 0 }, dream: r.dream ? r.dream.n : '', rare: [], epi: [], roll: [] });
 
+  /* ชีวิตที่จบก่อนเกมเริ่มเก็บฉากปิด (24 ธ.ค. Non แจ้งว่าเปิดฉากปิดย้อนหลังในเซฟเดิมไม่ได้)
+     ยี่สิบชีวิตล่าสุดยังมีประวัติตัวละครเต็ม (META.lives[].book) จึงประกอบฉากปิดขึ้นใหม่จากประวัตินั้น แล้วเก็บไว้แบบเดียวกับชีวิตใหม่
+     หัวข้อในประวัติเขียนเป็น regex ตามประวัติที่ lifebook.js สร้างก่อนวันที่ 24 ธ.ค. 17:40 ไม่ต้องตามคำที่แก้ในชีตภายหลัง
+     เพราะทุกชีวิตที่จบหลังจากนั้นมีฉากปิดที่เก็บไว้แล้ว · BOOK_V เพิ่มเมื่อแก้วิธีประกอบ ฉากที่ประกอบด้วยวิธีเก่าจะถูกประกอบใหม่ */
+  const BOOK_V = 3;
+  const BK = { left: /^สิ่งที่ชีวิตนี้ทิ้งไว้$/, mem: /^เหตุการณ์สำคัญ$/, comps: /^คนข้างกาย$/, know: /^สิ่งที่รู้และทำเป็น$/, lin: /^สายตระกูลนี้$/, log: /^ทางที่เลือกตลอดชีวิต$/,
+    foot: /^บันทึกจากเกม/, end: /(^|\n)(ชะตา|จุดจบ): /, own: /^• คนที่ช่วยไว้ /, all: /^• ทั้งสายเลือด: /, dream: /^• ความปรารถนา: /,
+    saved: /คนที่ช่วยไว้ (\d+)/, fed: /ปากที่เลี้ยง (\d+)/, killed: /ชีวิตที่พรากไป (\d+)/, led: /ครั้งที่นำคนอื่น (\d+)/,
+    gen: /^รุ่นที่ (\d+) · (.+)$/, ev: /^• ปีที่ (\d+) เดือนที่ \d+ · (.*)$/, rest: /^พักทบทวน$/, linName: /^• [^·]+ · (.+?) เผ่า/ };
+  const near = (a, b) => (a.gen || 1) === (b.gen || 1) && a.name === b.name && Math.abs((a.d || 0) - (b.d || 0)) < 120000;
+  const lifeOf = r => (META.lives || []).find(x => x.book && x.rd === r.d) || (META.lives || []).find(x => x.book && near(x, r)) || null;
+  const recFor = x => recOf(x.rd) || (META.legacy || []).find(r => near(r, x)) || null;
+  // ภาพจำของชีวิตเก่า: เทียบชื่อภาพจำกับข้อความในแท็บภาพจำ เพื่อรู้สีของภาพจำและภาพฉากของภาพจำร้าย
+  function legOf(t) {
+    const X = G.LEGACY_TXT || {}, D = G.deeds;
+    if (!t || !D || !D.TONE) return { id: null, tone: '' };
+    // ชื่อภาพจำของชีวิตเก่าอาจเป็นถ้อยคำก่อนที่ Non แก้ในชีต: ถ้าไม่ตรงทุกตัวอักษร เลือกข้อความที่หัวและท้ายตรงกันยาวที่สุด
+    let best = null, bestN = 7;
+    for (const k of Object.keys(X)) {
+      const m = k.match(/^([a-z]+)_t(_|$)/); if (!m || !D.TONE[m[1]]) continue;
+      const raw = String(X[k]), re = new RegExp('^' + raw.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[^{}]*\}/g, '.*') + '$');
+      if (re.test(t)) return { id: m[1], tone: D.TONE[m[1]] };
+      let a = 0, z = 0; while (a < raw.length && a < t.length && raw[a] === t[a]) a++;
+      while (z < raw.length - a && z < t.length - a && raw[raw.length - 1 - z] === t[t.length - 1 - z]) z++;
+      if (a + z > bestN) { bestN = a + z; best = m[1]; }
+    }
+    return best ? { id: best, tone: D.TONE[best] } : { id: null, tone: '' };
+  }
+  function bookSnap(r, book) {
+    const B = String(book || '').replace(/\r/g, '').split(/\n\n/).map(b => b.trim());
+    const D = G.deeds, HL = D ? D.T('h_legacy') + ' · ' : null;
+    const SUB = D ? ['h_people', 'h_good', 'h_bad', 'h_grim'].map(k => D.T(k)).filter(Boolean) : [];
+    const isHead = b => [BK.left, BK.mem, BK.comps, BK.know, BK.lin, BK.log, BK.foot].some(re => re.test(b)) || SUB.includes(b) || !!(HL && b.startsWith(HL));
+    const at = re => B.findIndex(b => re.test(b));
+    const body = i => { const out = []; if (i < 0) return out; for (let j = i + 1; j < B.length && !isHead(B[j]); j++) out.push(...B[j].split('\n')); return out.filter(Boolean); };
+    const endB = at(BK.end), left = at(BK.left);
+    if (endB < 0 || left <= endB) return null;
+    // บทส่งท้าย: ย่อหน้าในหน้าจบของชีวิตนั้น รวมเป็นชิ้นละราวห้าร้อยตัวอักษร
+    const epi = []; let cur = '';
+    for (const p of B.slice(endB + 1, left).filter(Boolean)) { if (cur && (cur + p).length > 520) { epi.push(cur); cur = p; } else cur = cur ? cur + '\n\n' + p : p; }
+    if (cur) epi.push(cur);
+    // ตัวเลข
+    const st = body(left), num = (l, re) => { const m = l && l.match(re); return m ? +m[1] : null; };
+    const pack = l => l ? { saved: num(l, BK.saved), fed: num(l, BK.fed), killed: num(l, BK.killed), led: num(l, BK.led) } : null;
+    const own = pack(st.find(l => BK.own.test(l))), all = pack(st.find(l => BK.all.test(l))) || own;
+    const drL = st.find(l => BK.dream.test(l));
+    const lin = body(at(BK.lin)).map(l => { const m = l.match(BK.linName); return m ? m[1] : null; }).filter(Boolean);
+    // ม้วนเหตุการณ์จากทางที่เลือกตลอดชีวิต
+    const roll = [];
+    for (const l of body(at(BK.log))) {
+      let m = l.match(BK.gen);
+      if (m) { roll.push({ kind: 'gen', text: 'รุ่นที่ ' + m[1] + ' · ' + m[2], sub: '' }); continue; }
+      m = l.match(BK.ev); if (!m) continue;
+      const k = m[2].indexOf(' → '), title = (k < 0 ? m[2] : m[2].slice(0, k)).trim(), choice = k < 0 ? '' : m[2].slice(k + 3).trim();
+      if (!title || BK.rest.test(title)) continue;
+      roll.push({ kind: 'ev', y: +m[1], title, choice });
+    }
+    if (roll.length && roll[0].kind !== 'gen') roll.unshift({ kind: 'gen', text: 'รุ่นที่ ' + (r.gen || 1) + ' · ' + r.name + (r.kinN ? ' เผ่า' + r.kinN : ''), sub: '' });
+    // ภาพจำและภาพฉากจบ
+    const lh = HL ? B.findIndex(b => b.startsWith(HL)) : -1, ltitle = lh >= 0 ? B[lh].slice(HL.length).trim() : '', lg = legOf(ltitle);
+    // คำตัดสินกับบทส่งท้ายของภาพจำ เป็นชิ้นหนึ่งในบทส่งท้ายเหมือนฉากปิดจริง (events_finale.js)
+    if (lh >= 0) { const lv = [B[lh + 1], B[lh + 2]].filter(x => x && !isHead(x)); if (lv.length) epi.push(lv.join('\n\n')); }
+    const fs = { t: r.endT || 0 }, defs = r.kind === 'fate' ? G.FATES : G.CAUSES;
+    let art = '';
+    try {
+      art = r.cause === 'unity' ? G.artFor(fs, 'lamp_street')
+        : lg.id && (lg.tone === 'bad' || lg.tone === 'grey') && D.ART && D.ART[lg.id] ? G.artFor(fs, D.ART[lg.id])
+        : G.artFor(fs, (G.ART_END && G.ART_END[r.cause]) || (defs && defs[r.cause] && defs[r.cause].art) || '');
+    } catch (err) { art = ''; }
+    const A = all || { saved: r.saved || 0, killed: r.killed || 0 };
+    return { v: 1, src: 'book', bv: BOOK_V, part: !(A.fed != null), d: r.d, name: r.name, kinN: r.kinN || '', gen: r.gen || 1, unity: r.cause === 'unity', art: art || '',
+      y: r.endY, age: r.age, t: r.endN || '', title: r.title || '', ltitle, ltone: lg.tone, lin, kids: (r.kids || []).length,
+      all: { saved: A.saved || 0, fed: A.fed || 0, killed: A.killed || 0, led: A.led || 0 }, own, dream: drL ? drL.replace(BK.dream, '') : (r.dream ? r.dream.n : ''), rare: [], epi, roll };
+  }
+  // ภาพรวมของชีวิตในพงศาวดาร: ที่เก็บไว้ก่อน ถ้าไม่มีแต่ยังมีประวัติตัวละคร ประกอบจากประวัติแล้วเก็บไว้
+  function snapFor(r) {
+    const sn = loadSnap(r.d);
+    if (sn && !(sn.src === 'book' && (sn.bv || 0) < BOOK_V)) return sn;
+    const x = lifeOf(r); if (!x) return sn || null;
+    let b = null; try { b = bookSnap(r, x.book); } catch (err) { b = null; }
+    if (b) saveSnap(b);
+    return b || sn || null;
+  }
+
   // หน้าต่างสถานะสุดท้ายของชีวิตในพงศาวดาร
   function statusModal(r) {
-    const full = loadSnap(r.d), sn = full || recSnap(r), pic = loadPic(r.d);
+    const full = snapFor(r), sn = full || recSnap(r), pic = loadPic(r.d);
     const again = () => statusModal(r);
     modal([head('สถานะสุดท้ายของ' + sn.name),
       h('div', { class: 'cin-sum stat' }, statusEls(sn)),
-      sn.part ? h('p', { class: 'statnote' }, 'ชีวิตนี้จบก่อนที่เกมจะเริ่มเก็บฉากปิด จึงมีเฉพาะตัวเลขที่บันทึกไว้ในพงศาวดาร') : null,
+      sn.src === 'book' ? h('p', { class: 'statnote' }, 'ชีวิตนี้จบก่อนที่เกมจะเริ่มเก็บฉากปิด ฉากปิดและตัวเลขชุดนี้ประกอบขึ้นใหม่จากประวัติตัวละครที่บันทึกไว้ ความหายากของชีวิตจึงไม่มี')
+        : sn.part ? h('p', { class: 'statnote' }, 'ชีวิตนี้จบก่อนที่เกมจะเริ่มเก็บฉากปิด จึงมีเฉพาะตัวเลขที่บันทึกไว้ในพงศาวดาร') : null,
       h('div', { class: 'cin-act' },
         full ? h('button', { class: 'btn small', onclick: () => { close(); cinema(full, true); } }, 'ดูฉากปิด') : null,
         h('button', { class: 'btn small', onclick: () => pickPic(r.d, again) }, pic ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
@@ -1113,7 +1198,7 @@
     const ST = { done: 'สำเร็จ', lost: 'ปล่อยไป', open: 'ยังไม่สำเร็จ' };
     // พงศาวดารเป็นรายชื่ออย่างเดียว ตั้งแต่ตัดระบบแผนที่ออก (23 ธ.ค.) · สีหน้าชื่อบอกว่าชีวิตจบแบบไหน
     // ปุ่มดูฉากปิดและสถานะสุดท้ายของแต่ละชีวิต (24 ธ.ค.) · รูปที่ใส่ไว้ขึ้นเป็นรูปเล็กข้างชื่อ
-    const chronAct = r => { const sn = loadSnap(r.d); return h('div', { class: 'chact' },
+    const chronAct = r => { const sn = snapFor(r); return h('div', { class: 'chact' },
       sn ? h('button', { class: 'btn small', onclick: () => { close(); cinema(sn, true); } }, 'ดูฉากปิด') : null,
       h('button', { class: 'btn small', onclick: () => statusModal(r) }, 'สถานะสุดท้าย')); };
     const lis = L.map(r => h('li', { class: r.cause === 'unity' ? 'unity' : r.kind === 'fate' ? 'fate' : 'gone' },
