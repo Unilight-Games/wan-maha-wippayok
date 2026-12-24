@@ -669,7 +669,7 @@
     if (e.id === 'unity') return cinema();
     const ek = s.pc.name + ':' + s.t + ':' + s.gen; if (ending.key !== ek) { ending.key = ek; snd(e.art, 'requiem'); if (e.kind === 'death') sfx('death'); else sfx('bell'); }
     box.textContent = '';
-    const L = s.led;
+    const LO = G.ledOwn(s), LA = G.ledAll(s); // ตัวเลขของตัวละครนี้ และของทั้งสายเลือดเมื่อเป็นทายาท
     const heirs = e.heirs.map(x => h('button', { class: 'btn', onclick: () => { G.continueAs(S, x.i); S.recorded = 0; save(); show('play'); render(); } }, 'เดินต่อเป็น' + G.tagName(x.rel, x.name) + ' อายุ ' + x.age + (x.will && G.INH ? ' · ' + G.INH.WILL : '')));
     box.append(h('div', { class: 'frame blood' }, h('div', { class: 'inner scene' }, h('img', { class: 'px', src: 'assets/scenes/' + G.artFor(S, e.art) + '.png', alt: '' }))),
       h('div', { class: 'frame' }, h('div', { class: 'inner fade', style: 'padding:1.1rem 1.4rem' },
@@ -683,10 +683,8 @@
         h('div', { class: 'divider' }),
         h('div', { class: 'ledger' },
           h('div', null, h('b', null, e.y + ' ปี ' + (s.t % 12) + ' เดือน'), 'อยู่รอดหลังวันฟ้าดับ'),
-          h('div', null, h('b', null, L.saved), 'คนที่ช่วยไว้'),
-          h('div', null, h('b', null, L.fed), 'ปากที่เลี้ยง'),
-          h('div', null, h('b', null, L.killed), 'ชีวิตที่พรากไป'),
-          h('div', null, h('b', null, L.led), 'ครั้งที่นำคนอื่น'),
+          [['saved', 'คนที่ช่วยไว้'], ['fed', 'ปากที่เลี้ยง'], ['killed', 'ชีวิตที่พรากไป'], ['led', 'ครั้งที่นำคนอื่น']].map(([k, n]) =>
+          h('div', null, h('b', null, LO[k]), n, s.gen > 1 && LA[k] !== LO[k] ? h('small', { class: 'lineall' }, 'ทั้งสายเลือด ' + LA[k]) : null)),
           h('div', null, h('b', null, e.score), 'คะแนนชีวิต'),
           h('div', null, h('b', null, (e.qavg || 0) + ' / ' + (e.qpeak || 0)), 'คุณภาพชีวิตเฉลี่ย / สูงสุด')),
         spark(e.qh || []),
@@ -831,7 +829,8 @@
   document.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') fastOff(); });
   // ใส่ธาตุแล้วค่อยให้มันจางเข้ามา
   function fadeIn(el) { $('cstage').append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); return el; }
-  function fadeOut(el, then) { el.classList.add('off'); el.classList.remove('on'); cinAfter(1700, then); }
+  // จางหายแล้วเอาออกจากเวที ไม่อย่างนั้นชิ้นที่มองไม่เห็นยังกินที่และดันชิ้นถัดไปไปทางขวา (24 ธ.ค.)
+  function fadeOut(el, then) { el.classList.add('off'); el.classList.remove('on'); cinAfter(1700, () => { el.remove(); then(); }); }
 
   function cinCard() {
     const s = cin.s, e = s.end;
@@ -848,12 +847,31 @@
     let i = 0;
     const one = () => {
       if (i >= paras.length) return cinStage(2);
-      const txt = paras[i++];
-      const el = fadeIn(h('div', { class: 'cin-epi cin-fade' }, txt.split('\n\n').map(p => h('p', { style: 'margin:.0 0 1.1rem' }, p))));
+      let txt = paras[i++], el;
+      // ให้ทั้งชิ้นอยู่ในจอ: ย่อตัวอักษรได้ถึงแปดในสิบ ถ้ายังล้นและมีหลายย่อหน้า แยกย่อหน้าที่เหลือไปเป็นชิ้นถัดไป (24 ธ.ค.)
+      for (;;) {
+        el = h('div', { class: 'cin-epi cin-fade' }, txt.split('\n\n').map(p => h('p', null, p)));
+        $('cstage').append(el);
+        if (fitEpi(el)) break;
+        const parts = txt.split('\n\n');
+        if (parts.length < 2) break;
+        const cut = Math.max(1, Math.floor(parts.length / 2));
+        el.remove(); paras.splice(i, 0, parts.slice(cut).join('\n\n')); txt = parts.slice(0, cut).join('\n\n');
+      }
+      fadeIn(el);
       const go = () => { cin.adv = null; fadeOut(el, one); };
       cin.adv = go; cinAfter(Math.max(6500, Math.min(17000, 3800 + txt.length * 62)), go);
     };
     one();
+  }
+  function fitEpi(el) {
+    const st = $('cstage'), cs = getComputedStyle(st);
+    const room = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    el.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    let k = 1;
+    while (el.scrollHeight > room + 1 && k > .81) { k -= .04; el.style.fontSize = (base * k).toFixed(2) + 'px'; }
+    return el.scrollHeight <= room + 1;
   }
   function cinRoll() {
     const s = cin.s, items = G.sys.roll(s), gens = (s.lineage || []).length;
@@ -877,7 +895,7 @@
     cin.raf = requestAnimationFrame(tick);
   }
   function cinSum() {
-    const s = cin.s, e = s.end, L = s.led, rare = G.sys.rarity(s), dr = e.dream;
+    const s = cin.s, e = s.end, LA = G.ledAll(s), rare = G.sys.rarity(s), dr = e.dream;
     snd(null, e.id === 'unity' ? 'hope' : 'elegy');
     $('cinema').classList.remove('dim');
     const el = fadeIn(h('div', { class: 'cin-sum cin-fade' },
@@ -889,9 +907,9 @@
         h('div', null, h('b', null, e.y), 'ปีหลังวันฟ้าดับ'),
         h('div', null, h('b', null, (s.lineage || []).length || 1), 'ชั่วชีวิตในสายเลือด'),
         h('div', null, h('b', null, s.kidsBorn || 0), 'ลูกที่เกิดมา'),
-        h('div', null, h('b', null, L.saved), 'คนที่ช่วยไว้'),
-        h('div', null, h('b', null, L.fed), 'ปากที่เลี้ยง'),
-        h('div', null, h('b', null, L.killed), 'ชีวิตที่พรากไป')),
+        h('div', null, h('b', null, LA.saved), 'คนที่ช่วยไว้'),
+        h('div', null, h('b', null, LA.fed), 'ปากที่เลี้ยง'),
+        h('div', null, h('b', null, LA.killed), 'ชีวิตที่พรากไป')),
       dr ? h('div', { class: 'dl' }, dr.line || dr.n) : null,
       rare.length ? h('ul', { class: 'rare' }, rare.map(t => h('li', null, t))) : null,
       (s.lineage || []).length > 1 ? h('div', { class: 'lin' }, s.lineage.map((x, i) => 'รุ่นที่ ' + (i + 1) + ' ' + x.name).join(' · ')) : null));

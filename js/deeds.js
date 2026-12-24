@@ -56,6 +56,11 @@
     if (/ f:oathbroken /.test(f)) ks.add('oathbreak');
     if (/ f:oathkept /.test(f)) ks.add('oathkeep');
     if (!ks.size) return;
+    // ทางเลือกที่ตรวจด้วยตาว่าช่วยชีวิตหรือพรากชีวิต แต่ผลไม่มีคำสั่งนับ ให้ตัวเลขในหน้าจบตรงกับบัญชี เมื่อทำได้สำเร็จ (24 ธ.ค.)
+    if (res && res.tier !== 'bad' && s.led) {
+      if (ks.has('save') && !/ led:saved\+/.test(f)) s.led.saved = (s.led.saved || 0) + 1;
+      if ((ks.has('kill') || ks.has('mercykill')) && !/ led:killed\+/.test(f)) s.led.killed = (s.led.killed || 0) + 1;
+    }
     const saved = (f.match(/ led:saved\+(\d+)/) || [])[1];
     D.add(s, [...ks], res.title, res.choice, saved ? Math.min(3, +saved) : 1);
   };

@@ -36,8 +36,9 @@
     if (paras.length) { L.push(''); for (const p of paras) L.push(p, ''); L.pop(); }
 
     sec('สิ่งที่ชีวิตนี้ทิ้งไว้');
-    const led = s.led || {};
+    const led = G.ledOwn ? G.ledOwn(s) : (s.led || {}), all = G.ledAll ? G.ledAll(s) : led;
     L.push('• คนที่ช่วยไว้ ' + (led.saved || 0) + ' · ปากที่เลี้ยง ' + (led.fed || 0) + ' · ชีวิตที่พรากไป ' + (led.killed || 0) + ' · ครั้งที่นำคนอื่น ' + (led.led || 0));
+    if (s.gen > 1 && ['saved', 'fed', 'killed', 'led'].some(k => all[k] !== led[k])) L.push('• ทั้งสายเลือด: คนที่ช่วยไว้ ' + all.saved + ' · ปากที่เลี้ยง ' + all.fed + ' · ชีวิตที่พรากไป ' + all.killed + ' · ครั้งที่นำคนอื่น ' + all.led);
     if (e.score != null) L.push('• คะแนนชีวิต ' + e.score + (e.qavg != null ? ' · คุณภาพชีวิตเฉลี่ย ' + e.qavg + ' สูงสุด ' + (e.qpeak || 0) : ''));
     const dr = e.dream || null;
     if (dr && dr.n) L.push('• ความปรารถนา: ' + plain(dr.n) + ' (' + (DREAM[dr.status] || 'ยังไม่สำเร็จ') + ')' + (dr.line ? ' ' + plain(dr.line) : ''));

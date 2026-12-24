@@ -148,7 +148,7 @@
   C.init = function (s, role, res) {
     const T0 = s.t;
     s.col = { since: T0, role, grain: 0, heat: 0, safe: 50, health: 60, order: 60, ration: 'full', labor: 'balance', gate: 'open', fest: 0, hist: [] };
-    if (role === 'leader') s.leader = true; else s.leader = false;
+    if (role === 'leader') { if (!s.leader) s.led.led = (s.led.led || 0) + 1; s.leader = true; } else s.leader = false;
     const Nh = G.needs(s), keepF = Math.min(s.res.food, Math.max(2, Nh.food * 2)), keepW = Math.min(s.res.fuel, Math.max(2, Nh.fuel * 2));
     s.col.grain = Math.max(0, s.res.food - keepF) + C.need(s) * 2; // ทุกครัวในนิคมเอาข้าวมารวมกัน
     s.col.heat = Math.max(0, s.res.fuel - keepW) + Math.max(2, C.heatNeed(s)) * 2;
@@ -296,7 +296,7 @@
     let m;
     if ((m = tok.match(/^col:(\w+)$/))) { if (!s.col && s.home && C.ROLES[m[1]]) C.init(s, m[1], res); return true; }
     if (tok === 'colleave') { if (s.home) C.leave(s, res); return true; }
-    if ((m = tok.match(/^colrole:(\w+)$/))) { if (s.col && C.ROLES[m[1]]) { s.col.role = m[1]; s.leader = m[1] === 'leader'; if (res) res.notes.push('ตอนนี้คุณเป็น' + C.ROLES[m[1]].n); } return true; }
+    if ((m = tok.match(/^colrole:(\w+)$/))) { if (s.col && C.ROLES[m[1]]) { s.col.role = m[1]; if (m[1] === 'leader' && !s.leader) s.led.led = (s.led.led || 0) + 1; s.leader = m[1] === 'leader'; if (res) res.notes.push('ตอนนี้คุณเป็น' + C.ROLES[m[1]].n); } return true; }
     if ((m = tok.match(/^colfest:\+(\d+)$/))) { if (s.col) s.col.fest = s.t + (+m[1]); return true; }
     if ((m = tok.match(/^c(grain|heat|safe|health|order)([+-]\d+)$/))) {
       if (!s.col) return true;

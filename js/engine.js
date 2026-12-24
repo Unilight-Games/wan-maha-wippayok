@@ -39,6 +39,9 @@
   G.cu = cu; G.bld = bld;
   /* ระดับชุมชน (22 ธ.ค. ตามที่ Non สั่ง): ต้องผ่านทั้งจำนวนคน สิ่งปลูกสร้าง และความไว้ใจ ข้อไหนไม่ถึงก็หยุดที่ขั้นนั้น */
   G.pop = s => 1 + G.compsAlive(s).length + s.group.size;
+  // ตัวเลขในหน้าจบ: s.led สะสมทั้งสายเลือด s.ledBase คือค่าตอนที่ทายาทรับช่วง (24 ธ.ค.)
+  G.ledAll = s => { const L = s.led || {}; return { saved: L.saved || 0, fed: (L.fed || 0) + (L.ate || 0), killed: L.killed || 0, led: L.led || 0 }; };
+  G.ledOwn = s => { const A = G.ledAll(s), B = s.ledBase ? G.ledAll({ led: s.ledBase }) : null; if (!B) return A; const o = {}; for (const k in A) o[k] = Math.max(0, A[k] - B[k]); return o; };
   // อยู่ฝั่งตะวันออกใกล้แกรนด์ฟอลไหม ดูจากป้าย east ของสถานที่หรือจุดเริ่ม (23 ธ.ค. เลิกใช้พิกัดแผนที่ ตามที่ Non สั่งให้ตัดระบบแผนที่ออก
   // สถานที่ใหม่จึงต้องมีแค่ชื่อกับจุดเริ่ม ไม่ต้องมีพิกัด)
   G.nearEast = s => { const P = G.PLACES[s.place]; if (!P) return false; if (P.east) return true; const sp = (P.spawns || []).find(x => x.l === s.spawnL); return !!(sp && sp.east); };
@@ -1457,6 +1460,9 @@
       else if (ad(s, 'barkbread') && ri(s, 2) === 0) res.notes.push('ขนมปังเปลือกสนหยาบกระด้างช่วยประทังท้องไม่ให้บิดเกร็งจนพอฝืนผ่านช่วงแร้นแค้นไปได้');
       else { const n = Math.min(G.lackCap(s), s.lackRun.food); if (n >= 2) res.notes.push('นี่เป็นฤดูที่ ' + n + ' ติดต่อกันแล้วที่ไม่มีอาหารตกถึงท้องพอประทังชีวิต ร่างกายของคุณไม่เหลือเนื้อหนังหรือเรี่ยวแรงใดให้เผาผลาญอีกแล้ว'); hurt(s, n, 'starve', res); if (s.pendingEnd) return; res.notes.push(G.endure(s, 'starve')); }
     }
+    // ปากที่เลี้ยง (24 ธ.ค. Non แจ้งว่ายังไม่รวมคนในนิคม): คนที่กินจากเสบียงของคุณหรือยุ้งของนิคม นับคนละครั้งตั้งแต่ตัวละครอายุ 16 ปี
+    // ทุกฤดูบวกส่วนที่คนเพิ่มขึ้นจากฤดูก่อน คนที่จากไปแล้วมีคนใหม่มาแทนจึงนับคนใหม่ด้วย
+    if ((s.pc.age || 0) >= (G.AGE_MIN || 16)) { const now = G.pop(s) - 1; if (now > (s.fedPrev || 0)) s.led.ate = (s.led.ate || 0) + now - (s.fedPrev || 0); s.fedPrev = now; }
     const fneed = G.needs(s).fuel; // คิดหลังคนที่หิวจากไปแล้ว จำนวนคนมีผลกับฟืน
     if (fneed > 0) {
       if (s.res.fuel >= fneed) { s.res.fuel -= fneed; chip(res, 'fuel', -fneed); used('fuel', fneed); }
@@ -1717,6 +1723,7 @@
     // 24 ธ.ค. Non สั่งให้ส่งต่อเรื่องค้าง: ปมแบบงานให้ทายาทเลือกรับ ปมแบบภัยตามมาเอง ปมเฉพาะตัวกลับมาเป็นเรื่องที่ทายาทได้รู้ทีหลัง
     if (G.inherit && inhInfo) G.inherit.secrets(s, inhInfo); else { s.secret = 0; s.sched = s.sched.filter(x => !x.sp); }
     if (s.col) { s.col.role = 'folk'; s.leader = false; } // ทายาทเป็นชาวบ้านคนหนึ่งในนิคม
+    s.ledBase = Object.assign({}, s.led); // หน้าจบของทายาทนับเฉพาะของทายาท ฉากปิดสายเลือดนับรวม
     const K = G.KINS[c.kin] || G.KINS.rimmen;
     const st = {}; for (const k of ['STR', 'AGI', 'VIT', 'PER', 'INF', 'INT']) st[k] = K.st[k] || 0;
     st[pick(s, ['STR', 'AGI', 'VIT', 'PER', 'INF', 'INT'])] += 1;
