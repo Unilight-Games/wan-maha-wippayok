@@ -294,7 +294,7 @@
         sec('skills', 'ทักษะและการปรับตัว', skills(s), (s.pc.sk || []).length + ' ทักษะ · บทเรียน ' + (s.lessons || 0)),
         sec('comps', 'คนข้างกาย', [
         s.heirloom && G.INH ? h('div', { class: 'loomline', 'data-tiph': G.INH.LOOM_PANEL, 'data-tip': G.INH.LOOM_TIP.replace('{n}', s.heirloom.owners.length).replace('{names}', s.heirloom.owners.join(' · ')) }, h('b', null, G.INH.LOOM_PANEL + ': '), s.heirloom.n) : null,
-        h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, G.p4 && c.alive ? eraTag(s, c) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ' }[c.how] || 'ตาย'))))
+        h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, G.p4 && c.alive ? eraTag(s, c) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ', taken: 'ถูกพาตัวไป', takenlost: 'ไม่ได้กลับมา' }[c.how] || 'ตาย'))))
           .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร')))]),
         h('div', { class: 'sidebtns' },
           h('button', { class: 'btn small', onclick: log }, 'บันทึกชีวิต'),
@@ -475,7 +475,11 @@
     const taken = (s.comps || []).filter(c => c.taken && !c.alive);
     const who = P ? G.tagName(P.rel, P.name) + (P.tr && G.TRAITS[P.tr] ? ' (' + G.TRAITS[P.tr].n + ')' : '') : M ? 'กำลังคบหากับ' + M.name : s.pc.age < G.mateAge(s) ? 'อายุ ' + G.mateAge(s) + ' ปีขึ้นไปจึงมีเรื่องหัวใจ' : 'ยังไม่มีคู่';
     const kl = (kids.length ? 'ลูก ' + kids.length + ' คน' : '') + (adopt ? (kids.length ? ' · ' : '') + 'ลูกเลี้ยง ' + adopt + ' คน' : '');
-    const want = P && s.fam === 'child' ? (G.goodLife(s) ? 'อยากมีลูกด้วยกัน' : 'อยากมีลูก แต่รอให้ความเป็นอยู่ดีกว่านี้ก่อน') : '';
+    // 28 ธ.ค.: บอกเหตุที่ยังไม่มีลูก ด้านไหนของความเป็นอยู่ยังไม่ถึง 50 หรือเลยวัยมีลูกแล้ว
+    const fert = P && (s.pc.sex === 'f' ? s.pc.age <= G.fertileTo(s.pc.kin) : P.age <= G.fertileTo(P.kin || s.pc.kin));
+    const low = P ? Object.entries(G.wellbeing(s)).filter(([k, v]) => !(v > 50)).map(([k]) => k) : [];
+    const want = !P ? '' : !fert ? 'เลยวัยมีลูกแล้ว' : s.preg ? 'กำลังรอลูกคนใหม่' : low.length ? (s.fam === 'child' ? 'อยากมีลูก' : 'คู่ของคุณยังไม่คิดเรื่องลูก') + ' จนกว่า' + low.join(' ') + 'จะดีขึ้น'
+      : s.fam === 'child' ? 'อยากมีลูกด้วยกัน' : '';
     return h('div', { class: 'focus fam' }, h('label', tip('fam'), icon('u_family'), 'ครอบครัว'),
       h('small', null, [who, kl, want, taken.length ? taken.map(c => c.name).join(' และ ') + 'ถูกพาตัวไป' : ''].filter(Boolean).join(' · ')));
   }
@@ -1634,7 +1638,7 @@
     const r = c ? c.rel : rel;
     const hd = (G.KINREL || []).concat(G.KINREL2 || []).includes(r) ? r + 'ของคุณ' : r;
     let bd = '';
-    if (c) bd = 'อายุ ' + c.age + ' ปี' + (c.alive ? '' : ' · จากไปแล้ว');
+    if (c) bd = 'อายุ ' + c.age + ' ปี' + (c.alive ? '' : c.how === 'taken' ? ' · ถูกพาตัวไป' : ' · จากไปแล้ว');
     return { hd, bd };
   }
   function tagText(node) {

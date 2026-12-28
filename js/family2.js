@@ -15,6 +15,25 @@
   const byTr = M => s => M[trOf(s)] || M.kind;
   const kidsAll = s => A(s).filter(c => c.kind === 'kid');
 
+  /* ---------------------------------------------------------------- เรื่องหัวใจกับลูกวนกลับมาได้ (28 ธ.ค. แก้บัค)
+     engine.js ตั้งระยะวนให้อีเวนต์ครอบครัวก่อนไฟล์อีเวนต์ครอบครัวจะโหลด ระยะวนจึงไม่เคยถูกตั้ง และ G.onceAll ทำให้ทุกเรื่องเกิดได้ครั้งเดียว
+     คู่ที่อยากมีลูกจึงเหลือโอกาสแค่สามเรื่องตลอดชีวิต · ตั้งใหม่ที่นี่ (ไฟล์นี้โหลดหลังอีเวนต์ครอบครัวทุกไฟล์) และกันไม่ให้ onceAll ลบ */
+  const FAM_REP = { meet: 60, court: 24, wed: 60, child: 18, life: 36, kid: 36 };
+  for (const e of E) if (e.fam && FAM_REP[e.fam]) {
+    e.rep = e.fam === 'child' && e.kin ? (e.kin.includes('orc') ? 36 : e.kin.includes('beast') ? 12 : 18) : (e.rep || e._rep || FAM_REP[e.fam]);
+    e.keepRep = true;
+  }
+
+  // คู่ที่ตกลงอยากมีลูกและพร้อมทุกด้าน: เรื่องที่พาไปมีลูกมาถึงก่อนจังหวะอื่นของระบบ (28 ธ.ค. Non บอกว่าอยู่กันยี่สิบปีไม่มีลูกดูไม่สมเหตุสมผล)
+  const beat0 = S.beat;
+  S.beat = function (s) {
+    if (G.partner(s) && s.fam === 'child' && !s.preg && G.pk(s) !== 'sea' && G.goodLife(s) && R(s) < .45) {
+      const pool = E.filter(e => e.fam === 'child' && G._h.eligible(s, e));
+      if (pool.length) return pick(s, pool);
+    }
+    return beat0(s);
+  };
+
   /* ---------------------------------------------------------------- คำสั่งใหม่ */
   const fx0 = S.fx;
   S.fx = function (s, tok, res) {
@@ -22,6 +41,7 @@
     const note = x => res && res.notes && res.notes.push(x);
     if (tok === 'famchild') { s.fam = 'child'; return true; }
     if (tok === 'famwait') { s.fam = 'wait'; return true; }
+    if (tok === 'famnochild') { s.fam = 'nochild'; return true; }
     if ((m = tok.match(/^ftgt:(partner|kid|teen)$/))) {
       S.ensure(s);
       const pool = m[1] === 'partner' ? A(s).filter(c => c.kind === 'partner') : A(s).filter(c => c.kind === 'kid' && (m[1] === 'teen' ? c.age >= 12 && c.age <= 19 : c.age >= 5 && c.age <= 13));
@@ -66,7 +86,7 @@
     ch: [
       { t: 'จับมือ{t}แล้วตอบว่าพร้อม', res: ['{t}ซบไหล่คุณจนไฟมอด ทั้งคู่ไม่ได้พูดอะไรอีก แต่ก็ไม่มีใครหลับก่อนรุ่งสาง', 'famchild bd+1 san+1'] },
       { t: 'ขอเวลาอีกสักพัก', res: ['{t}พยักหน้าช้า ๆ บอกว่ารอได้ แล้วก็ลุกไปเติมฟืนเหมือนไม่มีอะไรเกิดขึ้น แต่คืนนั้นคุณได้ยินเสียงถอนหายใจจากอีกฝั่งของที่นอนนานกว่าทุกคืน', 'famwait'] },
-      { t: 'บอกตรง ๆ ว่าไม่อยากมีลูกในโลกแบบนี้', res: ['{t}เงียบไปนาน แล้วบอกว่าเข้าใจ\n\nเรื่องนี้ไม่ถูกพูดถึงอีกเลย', 'famwait bd-1'] }
+      { t: 'บอกตรง ๆ ว่าไม่อยากมีลูกในโลกแบบนี้', res: ['{t}เงียบไปนาน แล้วบอกว่าเข้าใจ\n\nเรื่องนี้ไม่ถูกพูดถึงอีกเลย', 'famnochild bd-1'] }
     ] });
 
   /* ---------------------------------------------------------------- FP เรื่องของคู่ครองตามนิสัย */

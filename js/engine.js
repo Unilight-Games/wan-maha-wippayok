@@ -325,7 +325,7 @@
   /* ความเป็นอยู่ดีพอให้คู่ครองอยากมีลูก (28 ธ.ค. Non สั่ง): แต้มความเป็นอยู่เกิน 50 ทุกด้าน และอาหารกับฟืนในคลังไม่ขาด
      มีนิคม ใช้ความปลอดภัย สุขภาพ ระเบียบ ข้าวในยุ้ง และความอุ่น · ไม่มีนิคม ใช้เลือด สติ ความไว้ใจ และของในบ้าน */
   G.wellbeing = s => {
-    const c = s.col, pct = (a, b) => Math.round(100 * a / Math.max(1, b)), L = G.lackNow ? G.lackNow(s) : [];
+    const c = s.col, pct = (a, b) => Math.round(100 * a / Math.max(1, b)), LK = s.lack || {}, L = ['food', 'fuel'].filter(k => LK[k] != null && s.t - LK[k] <= 6); // ไม่ขาดในหกเดือนที่ผ่านมา (28 ธ.ค.)
     const o = { 'เลือด': pct(s.pc.hp, s.pc.hpMax), 'สติ': pct(s.pc.san, s.pc.sanMax) };
     if (c) Object.assign(o, { 'ความปลอดภัย': c.safe, 'สุขภาพ': c.health, 'ระเบียบ': c.order });
     else o['ความไว้ใจในกลุ่ม'] = s.group ? Math.max(0, Math.min(100, 50 + (s.group.trust || 0) * 10)) : 60;
@@ -359,8 +359,8 @@
     const P = G.partner(s); let stage = null, p = 0;
     if (!P && s.court) { stage = (s.courtN || 0) >= 2 ? ['wed', 'court'] : ['court']; p = .7; }
     else if (!P && !s.court) { stage = ['meet']; p = s.fam === 'seek' ? .45 : .14; } // ไม่มีปุ่มมองหาคู่แล้ว (28 ธ.ค.) เรื่องพบกันมาเองเป็นระยะ
-    else if (P && s.fam === 'child' && !s.preg && G.goodLife(s)) { stage = ['child']; p = .5; }
-    else if (P && s.fam !== 'child' && !s.preg && G.goodLife(s) && (s.wantAskT == null || s.t - s.wantAskT >= 24)) { s.wantAskT = s.t; return G.EVENTS.find(e => e.id === 'FW1') || null; }
+    else if (P && s.fam === 'child' && !s.preg && G.goodLife(s)) { stage = ['child']; p = .6; }
+    else if (P && s.fam !== 'child' && !s.preg && G.goodLife(s) && (s.wantAskT == null || s.t - s.wantAskT >= (s.fam === 'nochild' ? 36 : 12))) { s.wantAskT = s.t; return G.EVENTS.find(e => e.id === 'FW1') || null; }
     if (!stage || R(s) >= p) return null;
     const pool = G.EVENTS.filter(e => e.fam && stage.includes(e.fam) && eligible(s, e));
     if (!pool.length) return null;

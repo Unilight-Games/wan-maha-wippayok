@@ -7,7 +7,7 @@
   const NTAG = /\{([^{}\u0000-\u007f][^{}]{0,40})\}/g;
   const plain = t => String(t == null ? '' : t).replace(NTAG, '$1');
   const when = t => 'ปีที่ ' + Math.floor(t / 12) + ' เดือนที่ ' + (t % 12 + 1);
-  const HOW = { locked: 'ถูกขัง', left: 'ถูกทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ' };
+  const HOW = { locked: 'ถูกขัง', left: 'ถูกทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ', taken: 'ถูกพาตัวไป', takenlost: 'ถูกพาตัวไปและไม่ได้กลับมา' };
   const DREAM = { done: 'สำเร็จ', lost: 'ปล่อยไป', open: 'ยังไม่สำเร็จ' };
 
   // ชื่อไฟล์ใช้ได้แค่ตัวอักษร ตัวเลข ช่องว่าง และ . _ - เพื่อให้เปิดได้ทุกเครื่อง
