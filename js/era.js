@@ -158,7 +158,10 @@
     ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
     // ม่านมืด: ช่วงวันฟ้าดับมืดจากขอบเข้ามาในยี่สิบวินาที
     let amb = A.amb, vig = 0;
-    if (ph === 'dark' && !darkDone) { const p = clamp((now - darkT0) / 20000, 0, 1); vig = 1 - p * p * (3 - 2 * p); if (p >= 1) { darkDone = true; try { localStorage.setItem(dkKey(s), '1'); } catch (e) { } } }
+    // 28 ธ.ค. Non สั่ง: แสงค่อย ๆ หรี่ลงทั้งจอจนมืดสนิทในแปดวินาที (ขอบจอมืดก่อนเล็กน้อย)
+    if (ph === 'dark' && !darkDone) { const p = clamp((now - darkT0) / 8000, 0, 1), e = p * p * (3 - 2 * p); amb = lerp(.35, 1, e) * A.amb; vig = (1 - e) * .5; if (p >= 1) { darkDone = true; try { localStorage.setItem(dkKey(s), '1'); } catch (e2) { } } }
+    // พอเปิดไฟฉาย รอบข้างยังมืดสนิท แล้วสายตาค่อย ๆ ปรับในสิบวินาที จนเห็นหน้าปัดรอบ ๆ ลาง ๆ
+    if (ph === 'dark' && lightOn && onAt && mode === 'full' && !darkSight(s) && P.light === 'torch') { const q = clamp((now - onAt) / 10000, 0, 1); amb *= 1 - .16 * q * q * (3 - 2 * q); }
     const tc = A.tint;
     ctx.fillStyle = 'rgba(' + tc[0] + ',' + tc[1] + ',' + tc[2] + ',' + amb + ')'; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'destination-out';
