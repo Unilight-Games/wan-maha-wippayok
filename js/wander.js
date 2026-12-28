@@ -121,7 +121,10 @@
     const nt = W.nextTier(s);
     if (nt && W.people(s) >= nt.min) out.push({ kind: 'carup', to: W.tier(s) + 1, cost: 0 });
     // ใช้เวลากับคนที่ห่างกันนานที่สุดก่อน หนึ่งคนต่อการพัก
-    const far = alive(s).filter(c => c.age >= 4).sort((a, b) => (a.touchT || 0) - (b.touchT || 0))[0];
+    // 28 ธ.ค. Non: พ่อแม่กับคู่ครองมีทางเลือกของตัวเองทุกครั้งที่พัก ไม่ต้องรอให้เป็นคนที่ห่างกันนานที่สุด
+    const close = alive(s).filter(c => ['partner', 'mother', 'father', 'grand'].includes(c.kind)).slice(0, 3);
+    for (const c of close) out.push({ kind: 'together', who: c.name, cost: 0 });
+    const far = alive(s).filter(c => c.age >= 4 && !close.includes(c)).sort((a, b) => (a.touchT || 0) - (b.touchT || 0))[0];
     if (far) out.push({ kind: 'together', who: far.name, cost: 0 });
     return out;
   };
