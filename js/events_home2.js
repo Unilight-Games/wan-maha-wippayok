@@ -9,7 +9,7 @@
   const ev = o => E.push(Object.assign({ L: 'S', home: true, w: 3 }, o));
   const has = (s, id) => G.hasSkill(s, id);
   const age = s => s.home ? (s.t - (s.home.founded == null ? s.t : s.home.founded)) / 12 : 0;
-  const hunted = s => G.act3(s.t) === 3 && G.isKin(s, 'rimmen');
+  const hunted = s => s.t >= 624 && G.isKin(s, 'rimmen'); // เริ่มหลังคืนเปลวระเบิด (28 ธ.ค.)
 
   /* ================================================================ ไนท์เอลฟ์ */
 

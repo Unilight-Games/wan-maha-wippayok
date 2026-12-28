@@ -40,7 +40,7 @@
   A.base = function (s) {
     if (G.pk(s) === 'sea') return 0;
     const a = G.act3(s.t);
-    return a === 1 ? .07 : a === 2 ? .21 : human(s) ? (s.t >= 624 ? .48 : .36) : .18;
+    return a === 1 ? .07 : a === 2 ? .21 : human(s) ? (s.t >= 624 ? .48 : .21) : .18;
   };
   // นิคมใหญ่เป็นเป้าที่เห็นชัด (23 ธ.ค. หลังตรวจพบว่านิคมแทบไม่ถูกบุก): ความปลอดภัยที่ใช้คิดโอกาสถูกบุกสูงสุด 80 และโอกาสเพิ่มตามจำนวนคนเกินสิบหก
   // สิ่งปลูกสร้างของนิคม (23 ธ.ค. ตามที่ Non สั่ง ยิ่งสร้าง ยิ่งเป็นเป้า): ทุกหลังทำให้ถูกเห็นจากที่ไกลขึ้น (G.colony.vis) คนเกินสิบหกคิดหนึ่งในสามสิบสองต่อคน
@@ -220,9 +220,9 @@
 
   // องก์ 3: มนุษย์ที่ออกหาของต้องหลบคนล่า นิคมที่มีเวรยามคุ้มกันแน่นหนาช่วยได้
   A.huntForage = function (s) {
-    if (G.pk(s) === 'sea' || G.act3(s.t) < 3 || !human(s)) return false;
+    if (G.pk(s) === 'sea' || s.t < 624 || !human(s)) return false;
     const sf = G.safety(s); if (sf.v >= 60) return false; // ค่ายที่ปลอดภัยพอ ออกไปหาของได้โดยไม่ต้องรีบกลับ
-    return H().R(s) < (s.t >= 624 ? .6 : .45) * (1 - sf.hide / 150);
+    return H().R(s) < .6 * (1 - sf.hide / 150);
   };
 
   // รหัสของภัยไว้ใช้กับฉากต่อสู้ · ตัวที่ถูกคัดลอกด้วย Object.assign หาจาก go เดิม
@@ -237,7 +237,7 @@
     if (s.pendingEnd) return;
     const p = A.rate(s); if (!p) return;
     const h = H(); if (h.R(s) >= p) return;
-    const a = G.act3(s.t), base = a === 3 ? (human(s) ? LISTS[3] : LISTS.o) : LISTS[a];
+    const a = G.act3(s.t), base = a === 3 ? (human(s) ? (s.t >= 624 ? LISTS[3] : LISTS[2]) : LISTS.o) : LISTS[a] // มนุษย์ถูกล่าหลังคืนเปลวระเบิดเท่านั้น (28 ธ.ค.);
     // นิคมที่เห็นชัดเจอภัยใหญ่เพิ่ม · สิ่งปลูกสร้างที่ล่อสัตว์ร้ายหรือโจรทำให้ภัยชนิดนั้นมาบ่อยขึ้น หลังละครึ่งเท่า
     const list = s.col && A.draw(s) >= 1.8 && a >= 2 ? base.concat([COLBEAST, COLBAND]) : base;
     const lw = x => s.col && x.lure && G.colony.lure ? 1 + .5 * G.colony.lure(s, x.lure) : 1;
