@@ -24,9 +24,9 @@
       - (s.home ? 8 + 4 * T : 0) - 4 * Math.max(0, s.noto || 0)
       - (fl.marked ? 15 : 0) - (fl.huntedbykin ? 20 : 0) - (fl.traderenemy ? 10 : 0) - (cu(s, 'smiler', 'exile') ? 10 : 0);
     // คนถืออาวุธ (24 ธ.ค.): ตัวละครที่ใช้อาวุธเป็นและอายุถึงเกณฑ์ +20 เจนศึกอีก +10 · คนข้างกายที่ใช้อาวุธเป็นและอายุถึงเกณฑ์คนละ +6 สูงสุดสามคน
-    const armed = comps.filter(c => (c.sk || []).includes('fight') && (c.age == null || c.age >= (G.AGE_MIN || 16))).length;
+    const armed = comps.filter(c => (c.sk || []).includes('fight') && (G.compAdult(s, c))).length;
     let def = 10 + (bld(s, 'wall') ? 25 : 0) + (bld(s, 'watch') ? 15 : 0) + (ad(s, 'watchsleep') ? 10 : 0) + (G.fighter(s) ? 20 : 0) + (G.veteran(s) ? 10 : 0) + 6 * Math.min(3, armed)
-      + Math.min(25, Math.round(4 * Math.sqrt(Math.max(0, pop - 1)))) + 4 * T + (s.pet && s.pet.alive ? 6 : 0)
+      + Math.min(25, Math.round(4 * Math.sqrt(Math.max(0, pop - 1)))) + 4 * T + (s.pet && s.pet.alive ? 6 : 0) + (G.WANDER ? G.WANDER.safeBonus(s) : 0) + (s.flags && s.flags.weapon ? 6 : 0)
       + (s.group.trust >= 3 ? 6 : s.group.trust <= -2 ? -10 : 0) + (cu(s, 'stranger', 'closed') ? 10 : 0) + (cu(s, 'law', 'exile') ? 5 : 0)
       + (cu(s, 'mark', 'fang') ? 8 : 0) + (cu(s, 'mark', 'hands') ? 4 : 0) + (cu(s, 'oath', 'nosmile') ? 6 : 0) + (warded ? 15 : 0)
       - (fl.marked ? 10 : 0) - (fl.huntedbykin ? 10 : 0);
@@ -86,17 +86,21 @@
     s.group.size = b - d; G._eng.chip(res, 'size', -d); return d;
   }
   // บาดแผลจากภัยของยุค ใช้เพดานเลือดหนึ่งแบบเดียวกับผลของทางเลือก
-  function wound(s, n, cause, res) { if (s._stand === 'ok' && n > 1) n -= 1; s._ev = 1; s._evRes = res; s._evFloor = 0; H().applyFx(s, 'hp-' + n + ':' + cause, res); s._ev = 0; s._evRes = null; }
+  function wound(s, n, cause, res) { if (s._fought) return; if (s._stand === 'ok' && n > 1) n -= 1; s._ev = 1; s._evRes = res; s._evFloor = 0; H().applyFx(s, 'hp-' + n + ':' + cause, res); s._ev = 0; s._evRes = null; }
   const fx = (s, str, res) => H().applyFx(s, str, res);
 
   // ข้อความตอนถูกบุกอยู่ใน js/data_raid.js (แท็บ "ข้อความตอนถูกบุก" ใน Google Sheet) สุ่มหนึ่งแบบต่อครั้ง
   function T(s, k, o) {
     const RT = G.RAID_TXT || {}; let L = (RT[k] || []).filter(Boolean);
     // ก่อนอายุ 16 ใช้แบบที่ตัวละครไม่ได้เป็นคนสู้ (data_age.js)
-    if (G.RAID_ADULT && G.RAID_ADULT[k] && s.pc.age < G.AGE_MIN) { const kid = (RT[k] || []).filter((x, i) => x && !G.RAID_ADULT[k].includes(i)); L = kid.length ? kid : (RT[k + '_young'] || []).filter(Boolean).length ? (RT[k + '_young'] || []).filter(Boolean) : L; }
+    if (G.RAID_ADULT && G.RAID_ADULT[k] && s.pc.age < G.adultAge(s)) { const kid = (RT[k] || []).filter((x, i) => x && !G.RAID_ADULT[k].includes(i)); L = kid.length ? kid : (RT[k + '_young'] || []).filter(Boolean).length ? (RT[k + '_young'] || []).filter(Boolean) : L; }
     if (!L.length) return '';
     o = o || {};
-    return H().pick(s, L).replace(/\{n\}/g, o.n != null ? o.n : '').replace(/\{home\}/g, s.home ? s.home.name : 'ที่ซ่อน').replace(/\{beast\}/g, o.beast || 'สัตว์ร้าย');
+    // ใช้แบบที่ยังไม่เคยขึ้นในเส้นทางนี้ก่อน ครบทุกแบบแล้วจึงวนกลับ (27 ธ.ค. อีเวนต์ไม่ซ้ำ)
+    s.raidSeen = s.raidSeen || {}; const seen = s.raidSeen[k] = s.raidSeen[k] || [];
+    let fresh = L.filter(x => !seen.includes(x.slice(0, 40))); if (!fresh.length) { seen.length = 0; fresh = L; }
+    const pickT = H().pick(s, fresh); seen.push(pickT.slice(0, 40));
+    return pickT.replace(/\{n\}/g, o.n != null ? o.n : '').replace(/\{home\}/g, s.home ? s.home.name : 'ที่ซ่อน').replace(/\{beast\}/g, o.beast || 'สัตว์ร้าย');
   }
   const note = (res, ...parts) => { const t = parts.filter(Boolean).join(' ').trim(); if (t) res.notes.push(t); };
 
@@ -221,6 +225,14 @@
     return H().R(s) < (s.t >= 624 ? .6 : .45) * (1 - sf.hide / 150);
   };
 
+  // รหัสของภัยไว้ใช้กับฉากต่อสู้ · ตัวที่ถูกคัดลอกด้วย Object.assign หาจาก go เดิม
+  const KEYS = () => [[ACT2[0], 'w0'], [ACT2[1], 'sm'], [ACT2[2], 'st'], [ACT3H[0], 'hunt'], [ACT3H[1], 'hunt'], [ACT3H[2], 'hunt'], [ACT3O[0], 'st'], [MON, 'mon'], [BAND, 'band'], [TRIBE, 'tribe']];
+  const keyOf = v => { const L = KEYS(); const a = L.find(x => x[0] === v) || L.find(x => x[0].go === v.go); return a ? a[1] : null; };
+  G.ACTS = { beast: s => beast(s), resolve: (s, k, tier, res) => {
+    const v = (KEYS().find(x => x[1] === k) || [])[0]; if (!v) return;
+    s._stand = tier; s._fought = 1;
+    try { v.go(s, res, H()); } finally { s._stand = null; s._fought = 0; }
+  } };
   A.season = function (s, res) {
     if (s.pendingEnd) return;
     const p = A.rate(s); if (!p) return;
@@ -236,6 +248,8 @@
     // หอระฆังกับป้อมประตูของนิคมช่วยไล่กลับได้บ่อยขึ้น
     const bonus = s.col ? (h.bld(s, 'bell') ? .05 : 0) + (h.bld(s, 'gatehouse') ? .07 : 0) : 0;
     if (v.rep && h.R(s) < Math.min((s.col ? .6 : .75) + bonus, G.safety(s).def / (v.hunt || v.big ? 200 : 130) + bonus)) { s.yh.raidRep = 1; v.rep(s, res, h); return; }
+    // ฉากต่อสู้ (28 ธ.ค.): ภัยที่มีผู้บุกและค่ายที่ยังไม่เป็นนิคม ตัวละครอายุถึงเกณฑ์ได้สู้จริง ผลของภัยรอจนการต่อสู้จบ
+    if (v.foe && !s.col && G.COMBAT && s.pc.age >= G.adultAge(s)) { const k = keyOf(v); if (k) { G.COMBAT.queue(s, { kind: 'raid', key: k }); return; } }
     // ยืนขวาง: นิคมที่ป้องกันอ่อนยอมจ่ายส่วยให้กองโจรใหญ่โดยไม่สู้
     const st = v === COLBAND && s.col && s.col.safe < 55 ? null : stand(s, v);
     s._stand = st; const n0 = res.notes.length;

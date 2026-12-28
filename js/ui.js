@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const G = window.G;
+  G.TREE_ALL = 1; // ผังพัฒนาสิ่งปลูกสร้างแสดงทุกหลังที่สร้างได้ ทางเลือกสร้างจึงไม่ต้องจำกัดสองทาง
   const $ = id => document.getElementById(id);
   const KEY = 'wmvy:save:v1', MKEY = 'wmvy:meta:v1';
   let S = null, META = { recent: [], lives: [] };
@@ -13,7 +14,10 @@
   const m = load(MKEY); if (m) META = Object.assign(META, m);
   // ดูฉากคืนแสงแรกในลักซอนเนียได้ทันที (ต่อท้ายลิงก์ด้วย ?preview=light) ให้ Non ตรวจบทที่แก้ โหมดนี้ไม่บันทึกอะไรลงเครื่อง
   const PREVIEW = /[?&]preview=light\b/.test(location.search);
-  const save = () => { if (S && !PREVIEW) store(KEY, S); };
+  // หลังบ้านทดสอบ (ข้อ 42): เปิดได้เฉพาะไฟล์ในเครื่องหรือแอป exe ไม่เปิดบนเว็บ · ระหว่างทดสอบไม่บันทึกเซฟ
+  const DEVOK = window.WMVY_DEVOK === true || location.protocol === 'file:' || /Electron/i.test(navigator.userAgent) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  let TESTRUN = false;
+  const save = () => { if (S && !PREVIEW && !TESTRUN) store(KEY, S); };
 
   /* ---------------------------------------------------------------- สร้างธาตุ */
   function h(tag, attrs, ...kids) {
@@ -48,12 +52,13 @@
   const nextUp = s => { let m = (Math.floor(s.t / 3) + 1) * 3; while (m <= (s.lastUp || 0)) m += 3; return m; };
 
   document.body.classList.toggle('noart', !!META.noart);
+  if (window.matchMedia && matchMedia('(pointer:fine)').matches) document.body.classList.add('pxcur'); // ข้อ 37 เคอร์เซอร์พิกเซล เฉพาะเครื่องที่ใช้เมาส์
   function show(id) {
     for (const s of ['title', 'birth', 'play', 'ending', 'cinema', 'intro']) $(s).classList.toggle('hidden', s !== id);
     document.body.classList.toggle('playing', id === 'play');
     window.scrollTo(0, 0);
   }
-  const when = s => 'ปีที่ ' + Math.floor(s.t / 12) + (s.t < 12 ? ' เดือนที่ ' + (s.t % 12 + 1) : '') + ' หลังวันฟ้าดับ';
+  const when = s => (G.p4 && G.p4.noClock(s)) ? G.p4.T.noclock : 'ปีที่ ' + Math.floor(s.t / 12) + (s.t < 12 ? ' เดือนที่ ' + (s.t % 12 + 1) : '') + ' หลังวันฟ้าดับ';
   // ช่วงของยุคใต้ภาพฉาก: บอกแค่ชื่อช่วงที่ตัวละครอยู่ตอนนี้ ไม่บอกองก์และไม่บอกว่าข้างหน้ามีอะไร (Non สั่ง 23 ธ.ค. เพราะเป็นการสปอย)
   function actLine(s) {
     const el = $('actline'); if (!el) return;
@@ -208,29 +213,27 @@
       h('ol', { class: 'howto' },
         h('li', null, 'แต่ละหน้าคือเรื่องหนึ่งที่เกิดกับคุณ อ่านแล้วเลือกทางที่จะทำ โดยกดที่ทางเลือกหรือกดเลข 1 ถึง 9 บนแป้นพิมพ์'),
         h('li', null, 'ทางเลือกที่มี ', icon('u_dice', 'inl'), ' ต้องทอยลูกเต๋า แถบ ', bar(42, 42, 16), ' บอกโอกาส สีเขียวคือสำเร็จ สีเหลืองคือสำเร็จแต่มีราคา สีแดงคือล้มเหลว และตัวเลขหลังแถบคือโอกาสที่คุณจะผ่าน'),
-        h('li', null, 'ทุกสามเดือน กลุ่มของคุณจะออกหาของ แล้วกินเสบียง เผาเชื้อเพลิง และใช้เทียนในช่วงที่ฟ้ามืด แถบข้างบอกไว้ล่วงหน้าว่ารอบหน้าต้องใช้เท่าไร ของที่มีไม่พอจะขึ้นเป็นสีแดง ตัวละครเลือกงานตอนออกหาของเอง โดยสุ่มตามโอกาสที่ให้ของที่ขาดมาก่อน ดูโอกาสได้ในหัวข้องานและคู่ครอง'),
+        h('li', null, 'ทุกสามเดือน กลุ่มของคุณจะออกหาของ แล้วกินเสบียง เผาเชื้อเพลิง และใช้เทียน ของที่มีไม่พอใช้ในรอบหน้าจะขึ้นเป็นสีแดง'),
         h('li', null, 'ชี้เมาส์ที่ไอคอนหรือค่าใดก็ได้เพื่อดูว่ามันคืออะไร บนมือถือให้แตะที่ไอคอน หรือแตะค้างบนป้ายในทางเลือก'),
         h('li', null, 'ทางเลือกในเรื่องไม่มีทางไหนที่ตายแน่ ผลที่หนักที่สุดทำให้บาดเจ็บจนเหลือเลือดหนึ่ง ความตายมาจากความหิว ความหนาว ไข้มานา และอายุ ถ้ามีคนข้างกายที่ยังอยู่ คุณเลือกเดินต่อเป็นคนนั้นได้'),
-        h('li', null, 'แผงด้านข้างพับเก็บได้ทีละส่วน กดที่หัวข้อเพื่อเปิดหรือพับ ปุ่ม ▣ มุมขวาบนซ่อนภาพฉากเพื่อให้เรื่องมีที่มากขึ้น ปุ่ม ก ปรับขนาดตัวอักษรได้สามขนาด คือ เล็ก กลาง และใหญ่'),
+        h('li', null, 'กดที่หัวข้อในแผงด้านข้างเพื่อพับหรือเปิด ปุ่ม ▣ ซ่อนภาพฉาก ปุ่ม ก ปรับขนาดตัวอักษรและแสงเงา'),
         h('li', null, 'เกมบันทึกให้เองทุกครั้งที่คุณเลือก ปุ่มพักจะพาคุณกลับไปหน้าแรก และกดเล่นชีวิตเดิมต่อได้ภายหลัง')),
       h('h4', null, 'ร่างกาย ใจ และของในมือ'),
-      h('ul', { class: 'legend' }, ['hp', 'fw', 'san', 'fever', 'food', 'fuel', 'med', 'candle', 'salv', 'size', 'trust'].map(row)),
+      h('ul', { class: 'legend' }, ['hp', 'san', 'fever', 'food', 'fuel', 'med', 'candle', 'salv', 'size', 'trust'].map(row)),
       h('h4', null, 'ค่าความสามารถที่ใช้ทอย'),
       h('ul', { class: 'legend' }, ['roll', 'adv', 'dis', 'STR', 'AGI', 'VIT', 'PER', 'INF', 'INT'].map(row)),
+      // ข้อ 41 (28 ธ.ค.): หน้าวิธีเล่นเหลือแค่สิ่งที่ต้องรู้ตอนเริ่มเล่น ที่เหลือชี้ดูได้ในเกม
       h('h4', null, 'อาคานาและเวท'),
-      h('ul', { class: 'legend' }, ['arc', 'learnspell', 'magic', 'daily', 'spelluse', 'silver', 'jammer'].map(row)),
-      h('h4', null, 'คุณภาพชีวิต'),
-      h('ul', { class: 'legend' }, ['qol', 'q_food', 'q_warm', 'q_safe', 'q_health', 'q_mind', 'q_belong'].map(row)),
-      h('h4', null, 'นิคม'),
-      h('ul', { class: 'legend' }, ['cgrain', 'cheat', 'csafe', 'chealth', 'corder'].map(row)),
-      h('h4', null, 'สิ่งที่ติดตัวไปตลอดชีวิต'),
-      h('ul', { class: 'legend' }, ['dream', 'lessons', 'fam'].map(row)),
-      h('h4', null, 'การออกหาของและความปลอดภัย'),
-      h('ul', { class: 'legend' }, ['focus', 'safety'].map(row)),
+      h('ul', { class: 'legend' }, ['arc', 'magic', 'spelluse'].map(row)),
+      h('h4', null, 'ความปลอดภัย'),
+      h('ul', { class: 'legend' }, ['safety'].map(row)),
       // เครดิตดนตรี (เพลง CC0 จาก OpenGameArt.org ที่ Non อนุญาตให้ใช้ 23 ธ.ค.)
       ...(G.MUSIC_CREDITS ? [h('h4', null, 'ดนตรีประกอบ'),
         h('ul', { class: 'credits' }, ...G.MUSIC_CREDITS.map(([t, by]) => h('li', null, t + ' โดย ' + by))),
-        h('p', { class: 'credits' }, 'ทุกเพลงเป็นสาธารณสมบัติ (CC0) จาก OpenGameArt.org')] : [])]);
+        h('p', { class: 'credits' }, 'ทุกเพลงเป็นสาธารณสมบัติ (CC0) จาก OpenGameArt.org')] : []),
+      ...(G.SFX_CREDITS ? [h('h4', null, 'เสียงบรรยากาศ'),
+        h('ul', { class: 'credits' }, ...G.SFX_CREDITS.map(([t, by]) => h('li', null, t + ' โดย ' + by))),
+        h('p', { class: 'credits' }, 'ทุกเสียงเป็นสาธารณสมบัติ (CC0) จาก OpenGameArt.org')] : [])]);
   }
   $('helpBtn').onclick = e => { e.stopPropagation(); help(); };
   // ซ่อนภาพฉากเพื่อให้เรื่องได้ที่มากขึ้น จำไว้ในเครื่อง
@@ -252,7 +255,7 @@
     const s = S, pc = s.pc, el = $('sideIn'), open = $('side').classList.contains('open');
     el.textContent = '';
     const bar = (cls, key, lab, v, max, more) => h('div', tip(key, more, { class: 'bar ' + cls }), icon(G.TIP_IC[key]), h('span', null, lab),
-      h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + Math.round(100 * v / max) + '%' })), h('span', { class: 'v' }, v + '/' + max));
+      h('div', { class: 'track', style: max <= 20 ? '--n:' + max : null }, h('div', { class: 'fill', style: 'width:' + Math.round(100 * v / max) + '%' })), h('span', { class: 'v' }, v + '/' + max));
     const W = G.wound(s), M = G.shaken(s);
     const fever = h('span', tip('fever', 'ตอนนี้: ' + (pc.fever ? G.FEVER_STAGE[pc.fever] : 'ไม่มีไข้มานา'), { class: 'fever' + (pc.fever ? ' hot' : '') }),
       icon('i08_mana_fever'), pc.fever ? ' ไข้มานา ' + G.FEVER_STAGE[pc.fever] : ' ยังไม่มีอาการไข้มานา');
@@ -291,7 +294,7 @@
         sec('skills', 'ทักษะและการปรับตัว', skills(s), (s.pc.sk || []).length + ' ทักษะ · บทเรียน ' + (s.lessons || 0)),
         sec('comps', 'คนข้างกาย', [
         s.heirloom && G.INH ? h('div', { class: 'loomline', 'data-tiph': G.INH.LOOM_PANEL, 'data-tip': G.INH.LOOM_TIP.replace('{n}', s.heirloom.owners.length).replace('{names}', s.heirloom.owners.join(' · ')) }, h('b', null, G.INH.LOOM_PANEL + ': '), s.heirloom.n) : null,
-        h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ' }[c.how] || 'ตาย'))))
+        h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, G.p4 && c.alive ? eraTag(s, c) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ' }[c.how] || 'ตาย'))))
           .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร')))]),
         h('div', { class: 'sidebtns' },
           h('button', { class: 'btn small', onclick: log }, 'บันทึกชีวิต'),
@@ -328,7 +331,7 @@
     const c = s.col, P = G.pop(s), gs = C.seasons(s), hs = C.heatSeasons(s), hn = C.heatNeed(s), lead = c.role === 'leader';
     const mini = (k, lab, v) => h('div', tip('c' + k, 'ตอนนี้ ' + v + ' จาก 100', { class: 'qp' + (v < 30 ? ' low' : '') }), icon(k === 'order' ? 'q_belong' : 'q_' + k), h('span', null, lab), h('div', { class: 'track' }, h('div', { class: 'fill', style: 'width:' + v + '%' })));
     const pol = k => {
-      const sel = h('select', { 'aria-label': k === 'ration' ? 'ส่วนแบ่งอาหาร' : k === 'labor' ? 'แรงงานของนิคม' : 'ประตูนิคม', disabled: !lead, onchange: e => { S.col[k] = e.target.value; save(); side(); } },
+      const sel = h('select', { 'aria-label': k === 'ration' ? 'ส่วนแบ่งอาหาร' : 'ประตูนิคม', disabled: !lead, onchange: e => { S.col[k] = e.target.value; save(); side(); } },
         Object.keys(C.POL[k]).map(v => { const o = h('option', { value: v }, C.POL[k][v]); if (c[k] === v) o.selected = true; return o; }));
       return h('div', { class: 'polrow' }, sel, h('small', null, C.POL_FX[c[k]]));
     };
@@ -339,7 +342,43 @@
         h('span', tip('cheat', hn ? 'กองฟืนของนิคมพอใช้อีก ' + hs.toFixed(1) + ' รอบดูแลกลุ่ม' : 'ครึ่งปีที่อุ่นยังไม่ต้องใช้ฟืน', { class: hn && hs < 1 ? 'low' : '' }), icon('i03_fuel'), 'ฟืน ' + c.heat, h('small', null, hn ? 'พอ ' + hs.toFixed(1) + ' รอบ' : 'ยังไม่ต้องใช้'))),
       h('div', { class: 'qparts' }, mini('safe', 'ปลอดภัย', c.safe), mini('health', 'สุขภาพ', c.health), mini('order', 'ระเบียบ', c.order)),
       lead ? null : h('small', { class: 'meta' }, 'สภานิคมเป็นคนตั้งนโยบาย คุณดูได้แต่เปลี่ยนไม่ได้'),
-      pol('ration'), pol('labor'), pol('gate'), colDev(s));
+      pol('ration'), pol('gate'), colWork(s), colOut(s), colDev(s));
+  }
+  // แรงงานของนิคม (ช่วงที่ 3): คนทำงานได้ คนประจำสิ่งปลูกสร้าง และการจัดคนลงห้างาน
+  function colWork(s) {
+    const C = G.colony; if (!C || !C.crew) return null;
+    const c = s.col, lead = c.role === 'leader', P = G.pop(s), wk = C.workers(s), sf = C.staff(s), cr = C.crew(s), J = C.jobsOf(s);
+    const row = k => h('div', { class: 'jobrow' },
+      h('span', tip(C.JOBS[k], C.JOB_FX[k], { class: 'jn' }), C.JOBS[k]),
+      lead ? h('button', { class: 'sadj', disabled: J[k] > 0 ? null : 'disabled', onclick: () => { C.jobAdj(S, k, -1); save(); side(); } }, '−') : null,
+      h('b', null, cr[k] + ' คน'),
+      lead ? h('button', { class: 'sadj', disabled: J[k] < 10 ? null : 'disabled', onclick: () => { C.jobAdj(S, k, 1); save(); side(); } }, '+') : null);
+    const q = C.building(s), left = q ? C.buildLeft(s) : 0;
+    return h('div', { class: 'cwork' },
+      h('div', { class: 'meta' }, 'แรงงาน · ทำงานได้ ' + wk + ' จาก ' + P + ' คน' + (sf.used ? ' · ประจำสิ่งปลูกสร้าง ' + sf.used + ' คน' : '')),
+      sf.off.length ? h('small', { class: 'meta low' }, 'คนไม่พอประจำ ' + sf.off.map(id => G.BUILDINGS[id].n).join(' ') + ' จึงหยุดใช้การ') : null,
+      Object.keys(C.JOBS).map(row),
+      q ? h('small', { class: 'meta' }, 'กำลังสร้าง' + G.BUILDINGS[q.id].n + ' · ' + (left === Infinity ? 'หยุดอยู่ ไม่มีช่างก่อสร้าง' : 'เสร็จในราว ' + left + ' รอบดูแลกลุ่ม')) : null,
+      lead ? h('small', { class: 'meta' }, 'กด + หรือ − เพื่อย้ายคนระหว่างงาน') : null);
+  }
+  // ฐานเก็บเกี่ยวนอกนิคม (28 ธ.ค. ข้อ 32): ผู้นำส่งคนไปแต่ละที่ด้วยปุ่ม + − คนอื่นดูได้ว่าสภาส่งคนไปที่ไหน
+  function colOut(s) {
+    const C = G.colony; if (!C || !C.sitesOf) return null;
+    const c = s.col, lead = c.role === 'leader', O = C.outOf(s), open = Object.keys(O).length, mx = C.outMax(s), free = Object.values(C.crew(s)).reduce((a, b) => a + b, 0);
+    const row = x => {
+      const n = O[x.id] || 0, canAdd = n < x.cap && free > 0 && (n > 0 || open < mx);
+      return h('div', { class: 'jobrow outrow' + (n ? ' on' : '') },
+        h('span', tip(x.n, [x.d, 'ได้' + C.OUT_K[x.k] + ' · รับคนได้ ' + x.cap + ' คน · ' + C.dangerWord(x.dg)], { class: 'jn' }), x.n, h('small', null, ' · ' + C.OUT_K[x.k] + ' · ' + C.dangerWord(x.dg))),
+        lead ? h('button', { class: 'sadj', disabled: n > 0 ? null : 'disabled', onclick: () => { C.outAdj(S, x.id, -1); save(); side(); } }, '−') : null,
+        h('b', null, n + ' คน'),
+        lead ? h('button', { class: 'sadj', disabled: canAdd ? null : 'disabled', onclick: () => { C.outAdj(S, x.id, 1); save(); side(); } }, '+') : null);
+    };
+    const L = C.sitesOf(s), shown = lead ? L : L.filter(x => O[x.id]);
+    return h('div', { class: 'cwork cout' },
+      h('div', { class: 'meta' }, 'ฐานเก็บเกี่ยวนอกนิคม · เปิดได้ ' + mx + ' แห่ง · ส่งคนไปแล้ว ' + C.outWorkers(s) + ' คน'),
+      h('small', { class: 'meta' }, 'อาวุธของนิคมพอสำหรับทหาร ' + C.arms(s) + ' คน'),
+      shown.length ? shown.map(row) : h('small', { class: 'meta' }, 'ฤดูนี้สภายังไม่ได้ส่งใครออกไปตั้งฐาน'),
+      lead ? null : h('small', { class: 'meta' }, 'สภานิคมเป็นคนเลือกว่าจะส่งใครไปที่ไหน บางฤดูอาจเป็นคุณ'));
   }
   // ลำดับการพัฒนานิคม (23 ธ.ค. ตามที่ Non สั่ง): สี่ขั้น สร้างแล้วมีเครื่องหมายถูก สร้างได้ขึ้นสีทอง ยังสร้างไม่ได้บอกว่าต้องมีอะไร
   function colDev(s) {
@@ -352,10 +391,12 @@
         h('b', null, 'ขั้นที่ ' + (i + 1) + ' ' + st.n),
         C.BLIST.filter(id => G.BUILDINGS[id].st === i).map(id => {
           const B = G.BUILDINGS[id], done = !!s.home.b[id], miss = done ? [] : C.reqMiss(s, id);
-          const state = done ? 'สร้างแล้ว' : miss.length ? 'ต้องมี ' + miss.join(' · ') : 'สร้างได้แล้ว · ราคา ' + C.costText(B.cost);
-          return h('span', tip(B.n, [B.fx, state], { class: 'tag cb ' + (done ? 'ok' : miss.length ? 'lock' : 'av') }), (done ? '✓ ' : '') + B.n);
+          const bq = C.building && C.building(s), staff = C.STAFF && C.STAFF[id] ? 'ต้องมีคนประจำ ' + C.STAFF[id] + ' คน' : '';
+          const state = done ? 'สร้างแล้ว' + (C.ok && !C.ok(s, id) ? ' · คนไม่พอประจำ จึงหยุดใช้การ' : '') : bq && bq.id === id ? 'กำลังสร้าง' : miss.length ? 'ต้องมี ' + miss.join(' · ') : 'สร้างได้แล้ว · ราคา ' + C.costText(B.cost) + ' · ใช้แรงช่าง ' + C.work(id) + ' หน่วย';
+          return h('span', tip(B.n, [B.fx, staff, state].filter(Boolean), { class: 'tag cb ' + (done ? 'ok' : miss.length ? 'lock' : 'av') }), (done ? '✓ ' : '') + B.n);
         }))),
-      h('small', { class: 'meta' }, lead ? 'ในฐานะผู้นำ คุณสามารถสั่งก่อสร้างเพิ่มเติมได้ในช่วงพักทบทวน' : 'สภานิคมจะเป็นผู้ตัดสินใจก่อสร้างเองปีละหนึ่งหลัง หากเสบียงในยุ้งฉางยังคงเหลือเพียงพอสำหรับอีกสองรอบหลังหักค่าใช้จ่ายแล้ว'));
+      h('button', { class: 'btn small treebtn', onclick: () => techTree() }, 'เปิดผังพัฒนาสิ่งปลูกสร้าง'),
+      h('small', { class: 'meta' }, lead ? 'คุณสั่งสร้างได้ตอนพักทบทวน' : 'สภานิคมเป็นคนตัดสินใจว่าจะสร้างอะไร'));
   }
 
   // ตั้งชื่อลูกเอง (22 ธ.ค. ตามที่ Non สั่ง): ช่องพิมพ์ในแถวของลูกคนนั้น ไม่ใช้กล่อง prompt ของเบราว์เซอร์
@@ -406,21 +447,37 @@
     const bar = h('div', { class: 'wbar', role: 'img', 'aria-label': ks.map(k => G.FOCUS[k].n + ' ' + Math.round(o[k] * 100) + '%').join(' · ') },
       ks.map(k => o[k] >= .005 ? h('i', { class: 'w-' + k, style: 'width:' + (o[k] * 100).toFixed(1) + '%' }) : null));
     const rows = h('div', { class: 'wlist' }, ks.filter(k => o[k] >= .005).map(k => h('span', { 'data-tiph': G.FOCUS[k].n, 'data-tip': G.FOCUS[k].d }, h('i', { class: 'w-' + k }), G.FOCUS[k].n + ' ' + (o[k] < .01 ? 'ไม่ถึง 1' : Math.round(o[k] * 100)) + '%')));
-    return h('div', null, h('div', { class: 'focus' }, h('label', tip('focus'), icon('u_focus'), 'โอกาสของงานในการออกหาของครั้งหน้า'), bar, rows,
-      h('small', null, 'ตัวละครเลือกงานเองจากสิ่งที่ขาด อาหารกับเชื้อเพลิงมาก่อน เมื่อมีพอแล้วจึงไปหาของอย่างอื่น')), famBlock(s));
+    return h('div', null, h('div', { class: 'focus' }, h('label', tip('focus'), icon('u_focus'), 'โอกาสของงานในการออกหาของครั้งหน้า'), bar, rows), famBlock(s), polBlock(s));
   }
-  // คู่ครองและลูก: ผู้เล่นเลือกเองว่าจะมองหาคู่ไหม และเมื่อมีคู่แล้วจะมีลูกไหม
+  // คนข้างกายก่อนและหลังวัฏจักรมานา (28 ธ.ค. ข้อ 17 18)
+  function eraTag(s, c) {
+    const P = G.p4, era = P.era(s, c), job = P.jobOf(c);
+    const short = era === 'pre' ? (job ? 'อดีต' + job : 'รุ่นก่อนฟ้าดับ') : 'รุ่นหลังฟ้าดับ';
+    const sk = (c.sk || []).filter(k => G.SKILLS[k]).map(k => G.SKILLS[k].n).join(' · ');
+    return h('small', { class: 'era ' + era, 'data-tiph': P.eraLine(s, c), 'data-tip': (sk ? 'สิ่งที่รู้และสอนคุณได้: ' + sk : 'ยังไม่มีวิชาติดตัว') }, short);
+  }
+  // นโยบายของตัวละคร (28 ธ.ค. ข้อ 25)
+  function polBlock(s) {
+    const P = G.p4; if (!P || !P.polShown(s)) return null;
+    const rows = Object.keys(P.POL).map(ax => {
+      const A = P.POL[ax], keys = P.polOpts(s, ax), cur = P.pol(s, ax);
+      if (ax === 'light' && (s.t >= 408 || P.darkSight(s))) return null;
+      const sel = h('select', { 'aria-label': A.n, onchange: e => { P.setPol(S, ax, e.target.value); save(); side(); } },
+        keys.map(k => { const o = h('option', { value: k }, A.opts[k].n); if (k === cur) o.selected = true; return o; }));
+      return h('div', { class: 'polrow' }, h('label', { 'data-tiph': A.n, 'data-tip': A.d }, A.n), sel, h('small', null, A.opts[cur].d));
+    }).filter(Boolean);
+    return h('div', { class: 'focus pol' }, h('label', null, icon('u_focus'), P.T.pol_head), rows);
+  }
+  // คู่ครองและลูก (28 ธ.ค. Non สั่ง): ไม่มีปุ่มเลือกแล้ว เรื่องหัวใจกับลูกขึ้นกับการตอบอีเวนต์ แผงนี้บอกแค่สถานะ
   function famBlock(s) {
     if (G.pk(s) === 'sea') return null;
-    if (s.pc.age < 18) return h('div', { class: 'focus fam' }, h('label', tip('fam'), icon('u_family'), 'คู่ครอง'), h('small', null, 'อายุ 18 ปีขึ้นไปจึงเลือกเรื่องคู่ครองได้'));
-    const P = G.partner(s), M = !P && s.court && s.npc && s.npc[s.court];
-    const keys = P ? ['wait', 'child'] : ['none', 'seek'];
-    const cur = keys.includes(s.fam) ? s.fam : keys[0];
-    const sel = h('select', { 'aria-label': 'เรื่องคู่ครอง', onchange: e => { G.setFam(S, e.target.value); save(); side(); } },
-      keys.map(k => { const o = h('option', { value: k }, G.FAM[k].n); if (k === cur) o.selected = true; return o; }));
-    const kids = G.myKids(s);
-    const who = P ? G.tagName(P.rel, P.name) + (kids.length ? ' · ลูก ' + kids.length + ' คน' : '') : M ? 'กำลังคบหากับ' + M.name : '';
-    return h('div', { class: 'focus fam' }, h('label', tip('fam'), icon('u_family'), 'คู่ครอง'), sel, h('small', null, (who ? who + ' · ' : '') + G.FAM[cur].d));
+    const P = G.partner(s), M = !P && s.court && s.npc && s.npc[s.court], kids = G.myKids(s), adopt = G.compsAlive(s).filter(c => c.kind === 'kid' && !c.mine).length;
+    const taken = (s.comps || []).filter(c => c.taken && !c.alive);
+    const who = P ? G.tagName(P.rel, P.name) + (P.tr && G.TRAITS[P.tr] ? ' (' + G.TRAITS[P.tr].n + ')' : '') : M ? 'กำลังคบหากับ' + M.name : s.pc.age < G.mateAge(s) ? 'อายุ ' + G.mateAge(s) + ' ปีขึ้นไปจึงมีเรื่องหัวใจ' : 'ยังไม่มีคู่';
+    const kl = (kids.length ? 'ลูก ' + kids.length + ' คน' : '') + (adopt ? (kids.length ? ' · ' : '') + 'ลูกเลี้ยง ' + adopt + ' คน' : '');
+    const want = P && s.fam === 'child' ? (G.goodLife(s) ? 'อยากมีลูกด้วยกัน' : 'อยากมีลูก แต่รอให้ความเป็นอยู่ดีกว่านี้ก่อน') : '';
+    return h('div', { class: 'focus fam' }, h('label', tip('fam'), icon('u_family'), 'ครอบครัว'),
+      h('small', null, [who, kl, want, taken.length ? taken.map(c => c.name).join(' และ ') + 'ถูกพาตัวไป' : ''].filter(Boolean).join(' · ')));
   }
   // เวท: จำนวนที่รู้ ร่ายแล้วกี่ครั้งในฤดูนี้ และของที่ใช้สู้กับเวท
   function manaLine(s) {
@@ -467,14 +524,16 @@
   // บ้าน ชุมชน และธรรมเนียม
   function homeBlock(s) {
     const cult = Object.keys(s.cult || {});
-    if (!s.home && !s.caravan && !cult.length) return h('div', { class: 'homeb none' }, h('h4', null, 'บ้าน'), h('div', { class: 'meta' }, 'ยังไม่ได้ตั้งรกราก ตั้งได้ตอนพักทบทวน หรือเมื่อเจอที่ที่อยู่ได้'));
+    if (!s.home && !s.caravan && !cult.length && !(G.WANDER && G.WANDER.qActive(s).length)) return h('div', { class: 'homeb none' }, h('h4', null, G.WANDER ? G.WANDER.tierName(s) : 'บ้าน'), h('div', { class: 'meta' }, 'ยังไม่ได้ตั้งรกราก ตั้งได้ตอนพักทบทวน หรือเมื่อเจอที่ที่อยู่ได้'));
     const b = s.home ? Object.keys(s.home.b) : [], gap = G.tierGap(s), cv = s.caravan;
+    const qs = G.WANDER ? G.WANDER.qActive(s) : [];
     return h('div', { class: 'homeb' },
-      h('h4', null, s.home ? G.HOME_TIER[G.homeTier(s)] + (s.leader ? ' · คุณเป็นหัวหน้า' : '') : cv ? G.CARAVAN_TIER[G.caravanTier(s)] + ' · ปีที่ ' + (cv.y + 1) + ' บนเส้นทาง' : 'ไม่มีบ้าน · ธรรมเนียมยังติดตัวกลุ่ม'),
+      h('h4', null, s.home ? G.HOME_TIER[G.homeTier(s)] + (s.leader ? ' · คุณเป็นหัวหน้า' : '') : cv ? (G.WANDER ? G.WANDER.tierName(s) : G.CARAVAN_TIER[G.caravanTier(s)]) + ' · ปีที่ ' + (cv.y + 1) + ' บนเส้นทาง' : (G.WANDER ? G.WANDER.tierName(s) + ' · ' : '') + 'ไม่มีบ้าน · ธรรมเนียมยังติดตัวกลุ่ม'),
       cv ? h('div', { class: 'tiergap' }, 'เกวียน ' + cv.carts + ' เล่ม · มุ่งหน้า' + G.PLACES[s.place].n + ' · ตั้งรกรากใหม่ได้ตอนพักทบทวน') : null,
       s.home ? h('div', { class: 'tiergap', title: G.tierFx(s, G.homeTier(s)) }, gap ? ['ขั้นถัดไป ', h('b', null, gap.next), ' ต้องมี ' + gap.miss.join(' · ')] : 'ชุมชนอยู่ขั้นสูงสุดแล้ว') : null,
       s.home ? h('input', { class: 'hname', value: s.home.name, maxlength: 40, 'aria-label': 'ชื่อบ้าน', onchange: e => { const v = e.target.value.trim(); if (v) { S.home.name = v.slice(0, 40); save(); } } }) : null,
       b.length ? h('div', { class: 'blist' }, b.map(id => h('span', { class: 'tag', title: G.bfx(s, id) }, G.BUILDINGS[id].n))) : s.home ? h('div', { class: 'meta' }, 'ยังไม่มีสิ่งปลูกสร้าง') : null,
+      qs.length ? h('ul', { class: 'clist qlist' }, qs.map(q => h('li', null, h('small', null, 'งานที่รับปาก'), h('b', null, G.WANDER.qLabel(q))))) : null,
       cult.length ? h('ul', { class: 'clist' }, cult.map(a => h('li', { title: G.CULTURE[a].o[s.cult[a]].fx }, h('small', null, G.CULTURE[a].n), h('b', null, G.CULTURE[a].o[s.cult[a]].n)))) : null);
   }
 
@@ -500,15 +559,97 @@
     if (s.breaks) L.push(['mind', 'ใจแตก ' + s.breaks + ' ใน 4', s.breaks >= 3 ? 'ครั้งหน้าคุณจะไม่กลับมา' : 'ครบ 4 ครั้งคือสูญเสียตัวตน']);
     for (const id of s.der || []) L.push(['mind', G.DERANG[id].n, G.DERANG[id].fx]);
     const LK = { food: ['ขาดเสบียง', 'ความหิวทำให้คุณเสียเลือด'], fuel: ['ขาดเชื้อเพลิง', 'ความหนาวทำให้คุณเสียเลือด'], candle: ['ขาดเทียน', 'ความมืดกัดกินสติ'] };
-    for (const k of G.lackNow(s)) L.push(['lack', LK[k][0], LK[k][1] + ' · ปีนี้มีโอกาสเจอทางหา' + G.RES_TH[k] + 'มากขึ้น']);
+    for (const k of G.lackNow(s)) L.push(['lack', LK[k][0], LK[k][1]]);
     if (s.preg) L.push(s.pc.sex === 'f' ? ['mind', 'ตั้งครรภ์', s.t - s.preg.t >= 3 ? 'การทอยกำลังกับคล่องแคล่วจะเสียเปรียบจนกว่าจะคลอด' : 'ยังไม่มีผลต่อการทอย'] : ['mind', G.mateName(s) + 'ตั้งครรภ์', 'อีกไม่นานจะมีปากที่ต้องเลี้ยงเพิ่ม']);
     if (s.scars) L.push(['scar', 'แผลเป็น ' + s.scars, 'คุณรอดจากขอบเหวมาแล้ว ' + s.scars + ' ครั้ง เลือดสูงสุดจึงลดลง ' + s.scars + ' แต้ม']);
     if (!L.length) return null;
-    return h('ul', { class: 'conds' }, L.map(([c, n, d]) => h('li', { class: c }, h('b', null, n), ' ', h('span', null, d))));
+    return h('ul', { class: 'conds' }, L.map(([c, n, d]) => h('li', { class: c, 'data-tiph': n, 'data-tip': d, tabindex: '0' }, h('b', null, n)))); // ข้อ 41: บอกแค่ชื่อสภาพ รายละเอียดอยู่ในกล่องคำอธิบาย
   }
 
   /* ---------------------------------------------------------------- อีเวนต์และผล */
+  // ฉากต่อสู้ (28 ธ.ค.): เลือกศัตรู เลือกท่า แล้วกดหยุดเข็มบนหน้าปัดให้ตรงกลาง ยิ่งตรงยิ่งแม่น
+  let fAim = null, fPick = false, fPsi = false, dialRaf = 0;
+  function fightPanel() {
+    const C = G.COMBAT, f = S.fight, P = f.pc;
+    const re = () => { try { save(); } catch (e) {} render(); };
+    if (f.tgt == null || !f.foes[f.tgt] || !f.foes[f.tgt].up) f.tgt = Math.max(0, f.foes.findIndex(x => x.up));
+    const bar = (hp, max, cls) => h('span', { class: 'fbar ' + (cls || '') }, h('i', { style: 'width:' + Math.max(0, Math.round(100 * hp / max)) + '%' }));
+    const wd = w => Object.keys(w.wd || {}).map(k => h('em', { class: 'fwd' }, C.PARTS[k] + 'บาดเจ็บ'));
+    const foes = h('div', { class: 'fside foes' }, h('small', null, 'ศัตรู'), ...f.foes.map((x, i) => h('button', { class: 'fcard' + (i === f.tgt ? ' sel' : '') + (x.up ? '' : ' out'), disabled: x.up && !f.done ? null : 'disabled', onclick: () => { f.tgt = i; fAim = null; re(); } },
+      h('b', null, x.n), x.up ? bar(x.hp, x.max, 'foe') : h('span', { class: 'fout' }, x.fled ? 'หนีไปแล้ว' : 'ล้มลง'), ...wd(x))));
+    const mine = h('div', { class: 'fside mine' }, h('small', null, 'ฝ่ายคุณ'),
+      h('div', { class: 'fcard me' }, h('b', null, S.pc.name + ' (แรง)'), bar(P.hp, C.poolMax(S), 'me'), ...wd(P), P.pre ? h('em', { class: 'fst' }, 'เล็งไว้แล้ว') : null, P.stun ? h('em', { class: 'fwd' }, 'มึน') : null),
+      ...f.allies.map(A => h('div', { class: 'fcard' + (A.up ? '' : ' out') }, h('b', null, A.n), A.up ? bar(A.hp, A.max, 'ally') : h('span', { class: 'fout' }, 'ล้มลง'))));
+    const log = h('div', { class: 'flog' }, ...f.log.slice(-5).map((t, i, L) => h('p', { class: i === L.length - 1 ? 'last' : '' }, t)));
+    const box = h('div', { class: 'fight' }, h('div', { class: 'fsides' }, mine, foes), log);
+    if (f.done) { box.appendChild(h('p', { class: 'fend ' + f.done }, ({ win: 'คุณชนะการต่อสู้ครั้งนี้', fled: 'คุณหนีรอดออกมาได้', down: 'คุณล้มลง การต่อสู้จบลงแล้ว', stalemate: 'ทั้งสองฝ่ายถอยออกจากกัน' })[f.done])); return box; }
+    const foe = f.foes[f.tgt];
+    const act = (a, aim, tim) => { C.act(S, a, f.tgt, aim, tim); fAim = null; re(); };
+    if (fAim) {
+      // หน้าปัด: เข็มวิ่งไปมา กดหยุดให้ใกล้กลาง
+      const needle = h('i', { class: 'dneedle' }), dial = h('div', { class: 'dial' }, h('span', { class: 'dz z1' }), h('span', { class: 'dz z2' }), h('span', { class: 'dz z3' }), needle);
+      let t0 = performance.now(), pos = 0, stopped = false;
+      const stop = () => { if (stopped) return; stopped = true; cancelAnimationFrame(dialRaf); window.removeEventListener('keydown', key); const d = Math.abs(pos - .5); act('attack', null, d < .1 ? 1 : d < .32 ? 0 : -1); };
+      const key = e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); stop(); } };
+      const tick = now => { if (stopped) return; const ph = ((now - t0) / 1100) % 2; pos = ph < 1 ? ph : 2 - ph; needle.style.left = (pos * 100) + '%'; if (now - t0 > 6000) return stop(); dialRaf = requestAnimationFrame(tick); };
+      cancelAnimationFrame(dialRaf); dialRaf = requestAnimationFrame(tick); window.addEventListener('keydown', key);
+      dial.addEventListener('click', stop);
+      box.appendChild(h('div', { class: 'fdial' }, h('small', null, 'กดหยุดเข็มให้ใกล้กลางที่สุด (คลิกหรือกด Space) · ตรงกลางได้ทอยเพิ่มหนึ่งลูกแล้วเลือกเอง · ห่างจากกลางมากให้ศัตรูเลือกเต๋าให้คุณ'), dial, h('button', { class: 'fbtn hit', onclick: stop }, 'ลงมือ!'), h('button', { class: 'fbtn', onclick: () => { cancelAnimationFrame(dialRaf); window.removeEventListener('keydown', key); fAim = null; re(); } }, 'ยกเลิก')));
+      return box;
+    }
+    const TIP = { head: 'หัวที่บาดเจ็บทำให้มึนไปหนึ่งตา', arm: 'แขนที่บาดเจ็บทำให้ศัตรูโจมตีแม่นน้อยลง', leg: 'ขาที่บาดเจ็บทำให้ศัตรูหลบและหนียากขึ้น', torso: 'ลำตัวที่บาดเจ็บทำให้เลือดไหล' };
+    if (fPick && C.canAim(P)) {
+      // เลือกจุดที่จะเล็ง (Focus Precise)
+      box.appendChild(h('div', { class: 'faims' }, h('small', null, 'เล็งจุดไหนของ' + foe.n + ' · ความแม่น (CV) +' + C.sight(S) + ' จากสายตา และโดนตรงจุดที่เลือก'),
+        ...C.AIMS.map(k => h('button', { class: 'fbtn', title: TIP[k], onclick: () => { C.act(S, 'focus', f.tgt, k); fPick = false; re(); } }, 'เล็ง' + C.AIMN[k])),
+        h('button', { class: 'fbtn', onclick: () => { fPick = false; re(); } }, 'ยกเลิก')));
+      return box;
+    }
+    fPick = false;
+    const PS = G.psi ? G.psi.combatList(S).filter(id => !(G.psi.LIST[id].once && f.used['psi_' + id])) : [];
+    if (fPsi && PS.length) {
+      box.appendChild(h('div', { class: 'faims' }, h('small', null, 'ใช้พลังจิตกับ' + foe.n),
+        ...PS.map(id => { const X = G.psi.LIST[id]; return h('button', { class: 'fbtn mag', title: X.fx, onclick: () => { fPsi = false; C.act(S, 'psi', f.tgt, id); re(); } }, X.n + (X.cost === 'san' ? ' (แลกด้วยสติ)' : '')); }),
+        h('button', { class: 'fbtn', onclick: () => { fPsi = false; re(); } }, 'ยกเลิก')));
+      return box;
+    }
+    fPsi = false;
+    const aims = h('div', { class: 'faims' }, h('small', null, P.aim ? 'เล็ง' + C.AIMN[P.aim] + 'ของ' + foe.n + 'ไว้แล้ว' : 'ศัตรูที่เลือก: ' + foe.n),
+      h('button', { class: 'fbtn hit', onclick: () => { fAim = 'go'; re(); } }, P.aim ? 'โจมตี' + C.AIMN[P.aim] + 'ที่เล็งไว้' : 'โจมตี'),
+      C.canAim(P) ? h('button', { class: 'fbtn', onclick: () => { fPick = true; re(); } }, 'เล็ง · ใช้จังหวะเตรียมตัวของตานี้ เลือกจุดที่จะโจมตี' + (P.pre ? ' (ได้จังหวะฟรีจากการป้องกันเมื่อครู่)' : '')) : null);
+    const acts = h('div', { class: 'facts' },
+      h('button', { class: 'fbtn', disabled: S.res.med > 0 && P.sw > 0 ? null : 'disabled', onclick: () => { C.act(S, 'med'); re(); } }, 'ใช้ยา · ฟื้นแรง ห้ามเลือด ใช้จังหวะเตรียมตัวของตานี้ แล้วยังโจมตีต่อได้ (ยาเหลือ ' + S.res.med + ')'),
+      PS.length ? h('button', { class: 'fbtn mag', onclick: () => { fPsi = true; re(); } }, 'ใช้พลังจิต') : null,
+      C.canSpell(S) && !f.used.spell ? h('button', { class: 'fbtn mag', onclick: () => act('spell') }, 'ร่าย' + C.spellName(S) + ' ใส่' + foe.n + ' · ไม่ต้องทอยโดน ใช้ได้ครั้งเดียว') : null,
+      h('button', { class: 'fbtn', onclick: () => act('flee') }, 'หนี'));
+    box.appendChild(aims); box.appendChild(acts);
+    return box;
+  }
+  // ร้านคาราวาน (27 ธ.ค.): ซื้อได้หลายชิ้นก่อนเลือกทางออกจากร้าน จ่ายด้วยของแลก ยา แล้วเสบียง
+  let shopMsg = '';
+  function shopPanel() {
+    const W = G.WANDER, sv = W.shopView(S), NM = { food: 'เสบียง', med: 'ยา', salv: 'ของแลก' }, UN = { food: 'ส่วน', med: 'ขวด', salv: 'ชิ้น' };
+    const re = () => { try { save(); } catch (e) {} render(); };
+    const pile = h('div', { class: 'spile' }, h('small', null, 'กองของที่จะเอาออกไปแลก'),
+      ...W.PAYK.map(k => h('span', { class: 'spk' }, icon(RES_IC[k]), ' ' + NM[k] + ' (' + UN[k] + 'ละ ' + sv.cur[k] + ')',
+        h('button', { class: 'sadj', disabled: sv.put[k] > 0 ? null : 'disabled', onclick: () => { W.putAdd(S, k, -1); re(); } }, '−'),
+        h('b', null, sv.put[k] + '/' + sv.res[k]),
+        h('button', { class: 'sadj', disabled: sv.put[k] < sv.res[k] ? null : 'disabled', onclick: () => { W.putAdd(S, k, 1); re(); } }, '+'))),
+      sv.cr ? h('span', { class: 'sval scr' }, 'พ่อค้าจดไว้ให้แล้ว ' + sv.cr) : null,
+      h('span', { class: 'sval' }, 'มูลค่ารวม ' + sv.val, sv.pv ? h('button', { class: 'sadj sclr', onclick: () => { W.putClear(S); re(); } }, 'เอาคืนทั้งหมด') : null),
+      h('small', { class: 'snote' }, 'พ่อค้าไม่ทอนเป็นของ แต่จะจดส่วนที่ให้เกินราคาไว้ใช้แลกชิ้นต่อไป จนกว่าคุณจะออกจากร้าน'));
+    const rows = sv.goods.map(g => h('li', { class: g.sold ? 'sold' : g.can ? '' : 'poor' },
+      h('b', null, g.n), h('span', null, g.d), h('em', null, g.sold ? 'ซื้อแล้ว' : 'ราคา ' + g.p),
+      g.sold ? null : h('button', { class: 'sbuy', disabled: g.can ? null : 'disabled', onclick: () => {
+        const over = sv.val - g.p, r = W.buy(S, g.id);
+        shopMsg = r ? 'ได้' + g.n + 'มาแล้ว' + (over > 0 ? ' · ให้เกินราคาไป ' + over + ' พ่อค้าจดไว้ให้ใช้แลกชิ้นต่อไป' : '') + (r.notes && r.notes.length ? ' · ' + r.notes.join(' · ') : '') : 'ของในกองยังไม่พอ';
+        re(); } }, g.can ? 'แลก' : 'ไม่พอ')));
+    const box = h('div', { class: 'shop' }, h('h4', null, 'ของบนเกวียนของ' + sv.name), pile, h('ul', null, rows), shopMsg ? h('p', { class: 'smsg' }, shopMsg) : null);
+    shopMsg = '';
+    return box;
+  }
   function render() {
+    G.curS = S; // ข้อ 38 แสงและเสียงตามช่วงเวลาอ่านสถานะจากตรงนี้
     side();
     $('when').textContent = when(S); actLine(S);
     if (S.phase === 'result') return result();
@@ -522,9 +663,12 @@
     if (v.news) kids.push(h('div', { class: 'news' }, h('small', null, 'ข่าวที่มาถึงระหว่างนั้น'), ...v.news.map(n => h('p', null, n))));
     if (v.from) kids.push(h('div', { class: 'chainfrom' }, 'เรื่องต่อจาก: ' + v.from));
     kids.push(h('h3', null, v.title), h('div', { class: 'txt' }, paras(v.text)));
+    if (v.id === 'WSHOP' && G.WANDER && G.WANDER.shopView(S)) kids.push(shopPanel());
+    if (v.id === 'WFIGHT' && S.fight && G.COMBAT) kids.push(fightPanel());
     const list = h('div', { class: 'choices' + (v.id === 'Y' && v.choices.length >= 5 ? ' grid2' : '') }); // พักทบทวนที่มีหลายทาง วางสองคอลัมน์บนจอกว้าง
-    let n = 0;
-    for (const c of v.choices) {
+    let n = 0, vch = v.choices, treeN = -1;
+    if (v.id === 'Y' && S.home) { const hid = new Set(Object.values(treeIdx(S).map)); vch = vch.filter(c => !hid.has(c.i)); treeN = hid.size; }
+    for (const c of vch) {
       n++;
       const tags = [];
       if (c.stat) {
@@ -551,6 +695,7 @@
       list.append(h('button', { class: 'choice' + (c.m ? ' magic' : '') + (c.locked ? ' locked' : ''), 'aria-disabled': c.locked ? 'true' : null, 'data-i': c.i, 'data-m': c.m ? '1' : null,
         onclick: () => { if (!c.locked) pick(c.i, c.m); } }, h('span', { class: 'num' }, n), h('span', null, c.t, tags.length ? h('span', { class: 'tags' }, tags) : null)));
     }
+    if (treeN >= 0) list.append(h('button', { class: 'choice treech', onclick: () => techTree() }, h('span', { class: 'num' }, ++n), h('span', null, 'พัฒนาสิ่งปลูกสร้าง · เปิดผังเพื่อดูว่าแต่ละหลังต่อยอดจากอะไร' + (treeN ? ' และเลือกสร้างได้ ' + treeN + ' หลังตอนนี้' : ' ตอนนี้ยังไม่มีหลังไหนที่สร้างได้'))));
     kids.push(list);
     const wrap = h('div', { class: 'fade' }, kids);
     st.append(wrap);
@@ -637,17 +782,46 @@
       const used = RK.filter(k => F.used && F.used[k]).map(k => G.RES_TH[k] + ' ' + F.used[k]).join(' ');
       const tasks = G.WORK.filter(k => F.tasks && F.tasks[k]).map(k => G.FOCUS[k].n + ' ' + F.tasks[k] + ' ครั้ง').join(' · ');
       kids.push(h('div', { class: 'forage' }, 'ออกหาของปีนี้' + (tasks ? ' (' + tasks + ')' : '') + ' · ได้ดี ' + F.g + ' · พอได้ ' + F.o + ' · มือเปล่า ' + F.p + (F.conv ? ' · หลอมเสบียงเป็นเทียน ' + F.conv + ' ส่วน' : '')));
-      kids.push(h('div', { class: 'forage' }, 'หามาได้ ' + (got || 'ไม่ได้อะไรเลย') + ' · กินและใช้ในรอบดูแลกลุ่ม ' + (used || 'ไม่ได้ใช้อะไร') + ' · ส่วนต่างอื่นในแถว "ตลอดปี" มาจากเรื่องระหว่างปี'));
+      kids.push(h('div', { class: 'forage' }, 'หามาได้ ' + (got || 'ไม่ได้อะไรเลย') + ' · กินและใช้ในรอบดูแลกลุ่ม ' + (used || 'ไม่ได้ใช้อะไร')));
     }
     if (r.notes && r.notes.length) kids.push(h('ul', { class: 'notes' }, r.notes.map(n => h('li', null, n))));
     const nb = namingBox(r); if (nb) kids.push(nb);
     for (const a of r.adapt || []) kids.push(h('div', { class: 'adaptbox' }, h('small', null, a.kind === 'way' ? 'วิถีใหม่ที่คุณยึดไว้' : 'การปรับตัวใหม่'), h('b', null, a.n), h('p', null, a.story), h('div', { class: 'fx' }, a.fx)));
-    kids.push(h('button', { class: 'btn main', id: 'bNext', onclick: next }, S.pendingEnd ? 'ดูจุดจบ' : 'ต่อไป'));
+    const nextBtn = h('button', { class: 'btn main', id: 'bNext', onclick: next }, S.pendingEnd ? 'ดูจุดจบ' : 'ต่อไป');
+    if (S.tarot && G.tarot) { nextBtn.disabled = true; kids.push(tarotBox(nextBtn)); }
+    kids.push(nextBtn);
     const rw = h('div', { class: 'fade' }, kids); st.append(rw); fillRecent(st, rw, 1);
     setTimeout(() => { const b = $('bNext'); if (b) b.focus({ preventScroll: true }); }, 30);
   }
 
+  // ไพ่ทาโรต์ของการปรับตัว (28 ธ.ค. ข้อ 7): สับไพ่ แล้วเปิดสามใบให้เลือกหนึ่ง
+  function tarotBox(nextBtn) {
+    const L = G.tarot.view(S); if (!L) return null;
+    const top = G.tarot.SUITS[G.tarot.top(S)];
+    const box = h('div', { class: 'tarot dealing' });
+    const head = h('div', { class: 'tarothead' }, h('b', null, 'ชีวิตสอนบางอย่างให้คุณ'), h('small', null, top.why + ' · เลือกไพ่หนึ่งใบจากสามใบที่เปิดออกมา'));
+    const row = h('div', { class: 'tarotrow' });
+    const cards = L.map((c, i) => {
+      const el = h('button', { class: 'tcard s-' + c.suit, style: '--i:' + i, 'aria-label': c.n + ' · ' + c.fx, onclick: () => choose(i) },
+        h('span', { class: 'tback' }, h('i', null, '✦')),
+        h('span', { class: 'tface' }, h('small', { class: 'tsuit' }, 'ชุด' + c.suitN), h('b', null, c.n), h('span', { class: 'tkind' }, c.kind === 'way' ? 'วิถีที่ยึดไว้' : 'การปรับตัว'), h('p', null, c.fx)));
+      row.append(el); return el;
+    });
+    let done = false;
+    function choose(i) {
+      if (done || !box.classList.contains('open')) return; done = true;
+      cards.forEach((el, j) => el.classList.add(j === i ? 'picked' : 'gone'));
+      const a = G.pickTarot(S, i); save(); sfx('page');
+      if (a) box.append(h('div', { class: 'adaptbox' }, h('small', null, a.kind === 'way' ? 'วิถีใหม่ที่คุณยึดไว้' : 'การปรับตัวใหม่'), h('b', null, a.n), h('p', null, a.story), h('small', { class: 'afx' }, a.fx)));
+      nextBtn.disabled = false; setTimeout(() => nextBtn.focus({ preventScroll: true }), 30);
+    }
+    box.append(head, row);
+    setTimeout(() => { box.classList.remove('dealing'); box.classList.add('open'); }, 1300);
+    return box;
+  }
+
   function next() {
+    if (S.tarot && $('bNext') && $('bNext').disabled) return;
     G.proceed(S); save(); sfx('page');
     if (S.phase === 'ending') return ending();
     render(); window.scrollTo({ top: 0 });
@@ -656,7 +830,7 @@
   /* ---------------------------------------------------------------- จบ */
   function ending() {
     const s = S, e = s.end, box = $('ending');
-    if (!s.recorded && !PREVIEW) {
+    if (!s.recorded && !PREVIEW && !TESTRUN) {
       META.recent = [s.seen.slice()].concat(META.recent || []).slice(0, 3);
       META.legUsed = Object.assign({}, META.legUsed || {}, s.legUsed || {}); // คำปิดท้ายที่ใช้ไปแล้ว ชีวิตถัดไปได้แบบอื่น
       let book = ''; try { book = G.lifeBook(s).text; } catch (err) { book = ''; }
@@ -707,7 +881,7 @@
 
   /* คำสั่งเสีย (24 ธ.ค. Non สั่ง): เลือกหนึ่งอย่างที่จะทิ้งไว้ให้คนที่อยู่ต่อ ก่อนเลือกทายาทหรือเกิดใหม่ (js/inherit.js) */
   function bequestBlock(s) {
-    if (!G.inherit || PREVIEW) return null;
+    if (!G.inherit || PREVIEW || TESTRUN) return null;
     if (s.bequest && s.bequest.done) return h('div', { class: 'bequest done' }, h('h4', null, G.INH.BQ_HEAD), h('p', null, s.bequest.done));
     const opts = G.inherit.bequestOpts(s); if (!opts.length) return null;
     return h('div', { class: 'bequest' }, h('h4', null, G.INH.BQ_HEAD), h('p', { class: 'sub' }, G.fmt(s, G.INH.BQ_SUB)),
@@ -747,6 +921,47 @@
     return h('div', { class: 'sparkw' }, h('small', null, 'คุณภาพชีวิตตลอดชีวิต'), svg);
   }
 
+  /* ผังพัฒนาสิ่งปลูกสร้าง (28 ธ.ค. ข้อ 33): ปุ่มเดียวเปิดผัง สิ่งปลูกสร้างทุกหลังอยู่ในผังเดียว
+     สร้างแล้วมีเครื่องหมายถูก สร้างได้ตอนนี้กดได้ทันทีในช่วงพักทบทวน ที่ยังสร้างไม่ได้บอกว่าขาดอะไร */
+  function treeIdx(s) {
+    const map = {}; let rest = false;
+    try { rest = s.phase === 'event' && G.view(s).id === 'Y'; } catch (e) { rest = false; }
+    if (rest) { const e = G.event('Y', s); e.ch.forEach((c, i) => { if (c.buy && (c.buy.kind === 'build' || c.buy.kind === 'colbuild')) map[c.buy.kind + ':' + c.buy.id] = i; }); }
+    return { map, rest };
+  }
+  function techTree() {
+    const s = S, C = G.colony; if (!s.home) return;
+    const { map, rest } = treeIdx(s), col = !!s.col, lead = col && s.col.role === 'leader', bq = col && C.building ? C.building(s) : null;
+    const costTx = str => str.split(' ').map(x => { const m = x.match(/^(\w+)-(\d+)$/); return m ? (m[1] === 'cgrain' ? 'ข้าวในยุ้ง' : m[1] === 'cheat' ? 'ฟืนของนิคม' : G.RES_TH[m[1]]) + ' ' + m[2] : ''; }).filter(Boolean).join(' ');
+    const node = (id, kind) => {
+      const B = G.BUILDINGS[id], done = !!s.home.b[id], key = kind + ':' + id, i = map[key];
+      let state, cls;
+      if (done) { state = 'สร้างแล้ว' + (kind === 'colbuild' && C.ok && !C.ok(s, id) ? ' · คนไม่พอประจำ จึงหยุดใช้การ' : ''); cls = 'ok'; }
+      else if (i != null) { state = rest ? 'กดเพื่อสร้าง' : 'สร้างได้ในช่วงพักทบทวน'; cls = 'av'; }
+      else if (kind === 'build') {
+        let okNeed = true; try { okNeed = !B.need || B.need(s); } catch (e) { okNeed = false; }
+        state = B.land && G.pk(s) === 'sea' ? 'สร้างบนเรือไม่ได้' : !okNeed ? (B.rq || 'ยังไม่ถึงเงื่อนไข') : rest ? 'ต้องมี ' + costTx(B.cost) : 'สร้างได้ในช่วงพักทบทวน เมื่อมี ' + costTx(B.cost); cls = !okNeed || (B.land && G.pk(s) === 'sea') ? 'lock' : 'wait';
+      } else {
+        const miss = C.reqMiss(s, id);
+        if (!col) { state = 'ต้องตั้งนิคมก่อน'; cls = 'lock'; }
+        else if (miss.length) { state = 'ต้องมี ' + miss.join(' · '); cls = 'lock'; }
+        else if (bq && bq.id === id) { state = 'กำลังสร้าง'; cls = 'wait'; }
+        else if (bq) { state = 'รอให้' + G.BUILDINGS[bq.id].n + 'เสร็จก่อน นิคมสร้างได้ทีละหลัง'; cls = 'wait'; }
+        else if (!lead) { state = 'สภานิคมเป็นผู้ตัดสินใจสร้าง'; cls = 'wait'; }
+        else { state = rest ? 'ยุ้งหรือฟืนของนิคมยังไม่พอ (ต้องมี ' + costTx(B.cost) + ')' : 'สั่งสร้างได้ในช่วงพักทบทวน'; cls = 'wait'; }
+      }
+      const fx = kind === 'build' ? G.bfx(s, id) : B.fx, staff = C && C.STAFF && C.STAFF[id] ? 'ต้องมีคนประจำ ' + C.STAFF[id] + ' คน' : '';
+      return h('button', { class: 'tnode ' + cls, 'aria-disabled': cls === 'av' && rest ? null : 'true', onclick: () => { if (cls === 'av' && rest) { close(); pick(i); } } },
+        h('b', null, (done ? '✓ ' : '') + B.n), h('small', null, fx), h('small', { class: 'tcost' }, 'ใช้ ' + costTx(B.cost) + (staff ? ' · ' + staff : '')), h('em', null, state));
+    };
+    const cols = [h('div', { class: 'tcol' }, h('h4', null, 'บ้านและค่าย'), Object.keys(G.BUILDINGS).filter(id => !G.BUILDINGS[id].col).map(id => node(id, 'build')))];
+    if (C && C.STAGES) C.STAGES.forEach((st, k) => cols.push(h('div', { class: 'tcol' + (col && C.stageOpen(s, k) ? '' : ' shut') },
+      h('h4', null, 'นิคมขั้นที่ ' + (k + 1) + ' ' + st.n), C.BLIST.filter(id => G.BUILDINGS[id].st === k).map(id => node(id, 'colbuild')))));
+    modal([head('ผังพัฒนาสิ่งปลูกสร้าง'),
+      h('p', { class: 'meta' }, rest ? 'กดสิ่งปลูกสร้างที่ขึ้นสีทองเพื่อสร้างเลย การสร้างนับเป็นหนึ่งในสิ่งที่ทำได้ในการพักครั้งนี้' : 'สิ่งปลูกสร้างสั่งสร้างได้ในช่วงพักทบทวน ผังนี้บอกว่าแต่ละหลังต่อยอดจากอะไรและยังขาดอะไร'),
+      h('div', { class: 'ttree' }, cols)]);
+  }
+  G.openTree = techTree;
   /* ---------------------------------------------------------------- หน้าต่าง */
   function modal(kids) {
     const box = $('modalIn'); box.textContent = '';
@@ -820,11 +1035,11 @@
       art: safe(() => G.artFor(s, e.id === 'unity' ? 'lamp_street' : e.art)) || '', y: e.y, age: e.ageN != null ? e.ageN : e.age, approx: !!e.ageApprox, t: e.t || '', title: e.title || '',
       ltitle: e.ltitle || '', ltone: e.ltone || '', lin: (s.lineage || []).map(x => x.name), kids: s.kidsBorn || 0,
       all: G.ledAll(s), own: G.ledOwn(s), dream: e.dream ? (e.dream.line || e.dream.n || '') : '',
-      rare: safe(() => G.sys.rarity(s)) || [], epi: safe(() => G.sys.epilogue(s)) || [], roll: safe(() => G.sys.roll(s)) || [] };
+      p5: safe(() => G.p5.snap(s)), rare: safe(() => G.sys.rarity(s)) || [], epi: safe(() => G.sys.epilogue(s)) || [], roll: safe(() => G.sys.roll(s)) || [] };
   }
   // เก็บภาพรวมของชีวิตที่ยังอยู่ในพงศาวดาร ถ้าที่เก็บในเครื่องเต็ม ทิ้งฉากของชีวิตเก่าก่อน
   function saveSnap(sn) {
-    if (!sn || !sn.d || PREVIEW) return false;
+    if (!sn || !sn.d || PREVIEW || TESTRUN) return false;
     const L = (META.legacy || []).map(r => String(r.d)), keep = new Set(L);
     try {
       for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -1069,17 +1284,17 @@
     $('cbg').src = sn.art ? 'assets/scenes/' + sn.art + '.png' : '';
     show('cinema'); $('cinema').classList.remove('lit', 'dim');
     setTimeout(() => $('cinema').classList.add('lit'), 80);
-    cinStage(0);
+    cinStage(G.cinFrom || 0); G.cinFrom = 0;
   }
   function cinAfter(ms, f) { clearTimeout(cin.timer); cin.timer = setTimeout(f, RM ? Math.min(ms, 900) : ms); }
   function cinStage(n) {
     if (!cin) return;
     clearTimeout(cin.timer); cancelAnimationFrame(cin.raf); cin.adv = null; cin.fast = false;
     cin.stage = n; $('cstage').textContent = ''; $('chint').textContent = '';
-    $('cSkip').classList.toggle('hidden', n >= 4);
-    [cinCard, cinEpi, cinRoll, cinSum, cinLogo][n]();
+    $('cSkip').classList.toggle('hidden', n >= 5);
+    [cinCard, cinEpi, cinRoll, cinCandle, cinSum, cinLogo][n]();
   }
-  const cinSkip = () => { if (cin && cin.stage < 4) cinStage(cin.stage + 1); };
+  const cinSkip = () => { if (cin && cin.stage < 5) cinStage(cin.stage + 1); };
   const cinAdv = () => { if (cin && cin.adv) cin.adv(); };
   $('cSkip').onclick = e => { e.stopPropagation(); cinSkip(); };
   $('cstage').addEventListener('click', e => { if (e.target.closest('button')) return; if (cin && cin.stage !== 2) cinAdv(); });
@@ -1165,18 +1380,62 @@
   }
   function cinSum() {
     const sn = cin.sn;
-    snd(null, sn.unity ? 'hope' : 'elegy');
+    if (!G.silent) snd(null, sn.unity ? 'hope' : 'elegy');
     $('cinema').classList.remove('dim');
     const box = h('div', { class: 'cin-sum cin-fade' }, statusEls(sn),
       h('div', { class: 'cin-act' },
-        h('button', { class: 'btn small', onclick: () => { pickPic(sn.d, () => { if (cin && cin.stage === 3) { box.remove(); cinStage(3); } }); } }, loadPic(sn.d) ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
+        h('button', { class: 'btn small', onclick: () => { pickPic(sn.d, () => { if (cin && cin.stage === 4) { box.remove(); cinStage(4); } }); } }, loadPic(sn.d) ? 'เปลี่ยนรูปตัวละคร' : 'ใส่รูปตัวละคร'),
         h('button', { class: 'btn small', onclick: () => shotCard(sn) }, 'บันทึกภาพสถานะสุดท้าย')));
     const el = fadeIn(box);
-    cinWait(() => fadeOut(el, () => cinStage(4)));
+    cinWait(() => fadeOut(el, () => cinStage(5)));
+  }
+  /* ฉากเทียน (28 ธ.ค. ข้อ 39): เทียนเล่มกลางของคุณติดขึ้นก่อน เทียนของคนที่คุณช่วยไว้ค่อย ๆ ติดตาม
+     เรื่องอายุขัยเล่าตรงนี้เป็นอย่างสุดท้าย แล้วเทียนของคุณดับลงก่อนขึ้นชื่อเกม · ชีวิตที่ดื่มยาอายุวัฒนะ เทียนไม่ดับ */
+  function cinCandle() {
+    const sn = cin.sn, P = sn.p5; if (!P || !G.p5) return cinStage(4);
+    $('cinema').classList.remove('lit'); $('cinema').classList.add('dim');
+    const T = G.p5.T, n = Math.max(0, P.saved || 0);
+    /* เทียนแบบเดียวกับห้องภาวนาบนหน้าแรก (28 ธ.ค.): ห้องเดียวกัน แสงพิกเซลแบบเดียวกัน เริ่มจากห้องมืดทั้งห้อง */
+    const host = h('div', { class: 'cchapel' }), say = h('div', { class: 'csay' });
+    const stage = h('div', { class: 'cin-candle cin-fade' }, host, say);
+    fadeIn(stage);
+    const room = G.chapel && G.chapel.room ? G.chapel.room(host) : null;
+    const c0 = cin; if (room) c0.room = room;
+    const shown = room ? Math.min(n, room.total()) : 0;
+    const step = (ms, f) => { cinAfter(ms, () => { if (cin === c0) f(); }); };
+    const close = () => fadeOut(stage, () => { if (room) room.destroy(); cinStage(4); });
+    /* 28 ธ.ค. 16:32 Non: ฉากนี้ต้องสงบ มีแค่เพลงคลอ ไม่มีเสียงเอฟเฟกต์จนขึ้นชื่อเกม · บอกแค่จำนวนคนที่ช่วยไว้
+       แล้วเทียนกลางดับลงพร้อมกับบรรทัดที่เล่าว่าคุณตายอย่างไร (เทียนคือชีวิต) */
+    G.quietFx = true; SN.scene(null); snd(null, sn.unity ? 'hope' : 'elegy');
+    step(900, () => {
+      if (room) room.lightMe();
+      step(1400, () => {
+        const span = RM ? 300 : Math.min(6500, 500 + shown * 110);
+        if (room && shown) room.lightOthers(shown, span);
+        step(shown ? span + 700 : 200, () => {
+          const line = n > shown ? T.candle_many(n) : T.candle_saved(n);
+          /* 28 ธ.ค. 16:42 Non: เว้นช่วงตอนเทียนดับให้นานและสะเทือนใจ มีควันเทียน · บรรทัดความตายขึ้นก่อน
+             แล้วเปลวค่อย ๆ หรี่ลงจนดับ ควันลอยขึ้นต่อเป็นสาย ผู้เล่นกดต่อได้เมื่อเทียนดับแล้วเท่านั้น
+             จากนั้นข้อความจางหาย ห้องเงียบอยู่กับควันอีกพักหนึ่งก่อนไปหน้าสรุป */
+          const tellDeath = () => {
+            say.textContent = ''; say.append(...String(P.die || '').split('\n\n').map(x => h('p', null, x))); say.classList.add('on');
+            if (P.forever || !room) return cinWait(() => { say.classList.remove('on'); step(1200, close); });
+            const fade = RM ? 800 : 5200;
+            step(RM ? 300 : 2400, () => {
+              room.outMe(fade / 1000); G.silent = true; if (SN.silence) SN.silence(fade);
+              step(fade + (RM ? 300 : 1800), () => cinWait(() => { say.classList.remove('on'); step(RM ? 600 : 4200, close); }));
+            });
+          };
+          if (!line) return tellDeath();
+          say.textContent = line; say.classList.add('on');
+          cinWait(() => { say.classList.remove('on'); step(900, tellDeath); });
+        });
+      });
+    });
   }
   function cinLogo() {
     const sn = cin.sn, live = cin.live;
-    snd(null, 'title'); sfx('swell');
+    G.quietFx = false; G.silent = false; snd(null, 'title'); sfx('swell');
     $('cinema').classList.remove('lit'); $('cinema').classList.add('dim');
     const newLife = () => { $('cinema').classList.add('hidden'); cin = null; startLife(); };
     const leave = then => { $('cinema').classList.add('hidden'); cin = null; if (S && S.phase === 'over') S = null; title(); if (then) then(); };
@@ -1212,6 +1471,9 @@
       h('div', null, r.name + (r.title ? ' · ' + r.title : '')),
       h('div', { style: 'color:var(--dim)' }, (r.endN || '') + ' · ปีที่ ' + r.endY + ' · ' + G.ageWords(r.ageN != null ? r.ageN : r.age, !!r.ageApprox) + (r.home ? ' · ' + r.home : '')),
       r.dream ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ความปรารถนา: ' + r.dream.n + ' (' + (ST[r.dream.status] || '') + ')') : null,
+      h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'เพศ' + (r.sex === 'f' ? 'หญิง' : 'ชาย') + (r.sk && r.sk.length ? ' · ทักษะ: ' + r.sk.join(' · ') : '')),
+      r.fam && r.fam.length ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ครอบครัว: ' + r.fam.map(f => f.r + ' ' + f.n + (f.a ? '' : ' (จากไปแล้ว)')).join(' · '))
+        : r.kids && r.kids.length ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ลูก: ' + r.kids.join(' · ')) : null,
       chronAct(r)));
     modal(h('div', { class: 'chron' }, head('พงศาวดารผู้รอดชีวิต'),
       h('p', { style: 'color:var(--dim);font-size:.88rem;margin:.3rem 0' }, L.length ? 'ทุกชีวิตที่จบลงบนเครื่องนี้ อยู่ในโลกเดียวกัน ชีวิตต่อไปของคุณอาจเดินไปเจอบ้าน หลุม หรือเรื่องเล่าที่พวกเขาทิ้งไว้' : 'ยังไม่มีชีวิตไหนจบลงบนเครื่องนี้'),
@@ -1223,7 +1485,7 @@
   /* ---------------------------------------------------------------- เสียง (js/audio.js) */
   const SN = window.SND || { scene() { }, mood() { }, sfx() { }, cue() { }, set() { }, vol: {} };
   function snd(art, mood) { if (art) SN.scene(art); if (mood) SN.mood(mood); }
-  function sfx(n) { SN.sfx(n); }
+  function sfx(n) { if (G.quietFx) return; SN.sfx(n); }
   // ภาพชุดใหม่ (23 ธ.ค.): เทียบด้วยชื่อฉาก ตัดคำนำหน้า n_ กับท้าย _d/_l ออก
   const DREAD_ART = ['smiler', 'smiler_house', 'black_gate'], WAR_ART = ['fortress', 'explosions', 'army', 'battlefield', 'burning_city', 'warlord_raid', 'mad_mage', 'hunters_torches'];
   const HOPE_ART = ['first_light', 'light_valley', 'lamp_street'], WARM_ART = ['stew_valley', 'ranger_camp', 'flute_square', 'hearth_home', 'hearth_b', 'hearth_c', 'ritual_fire', 'town_lamps'];
@@ -1408,6 +1670,57 @@
   new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') tagText(m.target); else m.addedNodes.forEach(tagTree); } })
     .observe(document.body, { childList: true, subtree: true, characterData: true });
   tagTree(document.body);
+
+  /* ---------------------------------------------------------------- หลังบ้านทดสอบ (ข้อ 42) */
+  // กด Ctrl+Shift+D หรือเปิดด้วย #test · ใช้ได้เฉพาะไฟล์ในเครื่องหรือแอป exe · ทุกอย่างที่ทำในโหมดนี้ไม่บันทึกลงเซฟ
+  if (DEVOK) {
+    const ERAS = [['วันฟ้าดับ', 0], ['หน้าหนาวแรก', 20], ['สงคราม', 100], ['หลังสงคราม', 400], ['ยุคล่ามนุษย์', 640], ['ศาสดา', 720], ['แสงแรก', 744]];
+    const FOE_N = { mon: 'สัตว์ร้าย', band: 'โจร', tribe: 'ฝูงปล้นเผ่าอื่น', w0: 'คนของขุนศึก', st: 'คนอดอยาก', sm: 'ผู้แสยะยิ้ม', hunt: 'คนล่ามนุษย์', amb: 'ถูกดักทาง', rob: 'ปล้นร้าน', qhunt: 'งานล่าสัตว์', qreclaim: 'งานทวงของ' };
+    const newOf = kin => { let sd = (Math.random() * 1e9) >>> 0, x; for (let i = 0; i < 600; i++) { x = G.newLife(sd + i, META, {}); if (!kin || x.pc.kin === kin) break; } G.begin(x); return x; };
+    const setT = (s, t) => { s.t = t; s.act = G.actAt(t); s.act3 = G.act3(t); if (G.KINS[s.pc.kin] && t > 0) { const yrs = Math.floor(t / 12); s.pc.age = Math.max(s.pc.age, (G.adultAge ? G.adultAge(s) : 16) + Math.min(yrs, 30)); } };
+    const go = () => { show('play'); render(); window.scrollTo({ top: 0 }); };
+    let box = null;
+    const mk = () => {
+      box = h('div', { id: 'devbox', style: 'position:fixed;right:8px;top:8px;z-index:99999;width:300px;max-height:92vh;overflow:auto;background:#141016;color:#e8dcc4;border:2px solid #6b5a3e;padding:10px;font:13px/1.45 sans-serif' });
+      const kinSel = h('select', { style: 'width:100%' }, [h('option', { value: '' }, 'เผ่าสุ่ม')].concat(Object.keys(G.KINS).map(k => h('option', { value: k }, G.KINS[k].n))));
+      const foeSel = h('select', { style: 'width:100%' }, Object.keys(G.COMBAT ? G.COMBAT.ROSTER : {}).map(k => h('option', { value: k }, FOE_N[k] || k)));
+      const endSel = h('select', { style: 'width:100%' }, Object.keys(G.FATE_STORY || {}).map(k => h('option', { value: 'f:' + k }, 'ชะตา · ' + ((G.FATES && G.FATES[k] && G.FATES[k].t) || k))).concat(Object.keys(G.CAUSES).map(k => h('option', { value: 'c:' + k }, 'ตาย · ' + ((G.CAUSES[k] && G.CAUSES[k].t) || k)))));
+      /* ตัวเลือกฉากปิด (28 ธ.ค. หน้าจำลองฉากปิด): จำนวนคนที่ช่วยไว้ ยาอายุวัฒนะ และเริ่มดูจากฉากไหน */
+      const savedIn = h('input', { type: 'number', min: '0', max: '999', value: '', placeholder: 'ตามจริง', style: 'width:70px' });
+      const foreverIn = h('input', { type: 'checkbox' });
+      const fromSel = h('select', null, ['การ์ดจุดจบ', 'เรื่องหลังจากนั้น', 'รายชื่อคนข้างกาย', 'ฉากเทียน', 'สรุปชีวิต', 'ชื่อเกม'].map((t, i) => h('option', { value: String(i) }, t)));
+      const endOpt = h('div', { style: 'font-size:12px;margin:3px 0' }, h('label', null, 'คนที่ช่วยไว้ ', savedIn), ' ', h('label', null, foreverIn, ' ยาอายุวัฒนะ'), h('div', null, h('label', null, 'เริ่มดูที่ ', fromSel)));
+      const endPrep = () => {
+        if (G.p5 && !G.p5.snap0) G.p5.snap0 = G.p5.snap;
+        if (G.p5) G.p5.snap = st => { const r = G.p5.snap0(st); if (savedIn.value !== '') r.saved = Math.max(0, +savedIn.value || 0); if (foreverIn.checked) { r.forever = true; r.die = G.p5.T.candle_forever; } return r; };
+        G.cinFrom = +fromSel.value || 0;
+      };
+      const B = (t, f) => h('button', { class: 'btn', style: 'margin:2px 2px 2px 0;padding:4px 8px;font-size:12px', onclick: () => { try { f(); } catch (e) { console.error(e); alertLine(String(e)); } } }, t);
+      const msg = h('div', { style: 'color:#c9a35c;min-height:1.4em' });
+      const alertLine = t => { msg.textContent = t; };
+      const need = () => { if (!S || !S.pc) { TESTRUN = true; S = newOf(kinSel.value); } return S; };
+      box.append(
+        h('b', null, 'หลังบ้านทดสอบ'), h('div', { style: 'opacity:.7;font-size:11px' }, 'ไม่บันทึกเซฟระหว่างทดสอบ · ปิดด้วย Ctrl+Shift+D'), B('ซ่อนแผง (เปิดอีกครั้งที่ปุ่มมุมซ้ายล่าง)', () => toggle()), msg,
+        h('div', null, 'ตัวละคร'), kinSel, B('สร้างตัวละครใหม่', () => { TESTRUN = true; S = newOf(kinSel.value); go(); alertLine(S.pc.name + ' เผ่า' + G.KINS[S.pc.kin].n); }),
+        h('div', { style: 'margin-top:6px' }, 'กระโดดไปช่วงเวลา (แสง เสียง เอฟเฟกต์)'), h('div', null, ERAS.map(([n, t]) => B(n, () => { const s = need(); TESTRUN = true; setT(s, t); s.phase = 'event'; G.next(s); go(); alertLine('เดือน ' + t + ' · ' + (G.era ? G.era.phaseOf(s) : '')); }))),
+        h('div', null, [B('เปิดไฟฉาย', () => G.era && G.era.force('on')), B('ข้ามความมืด', () => G.era && G.era.force('skipdark')), B('เงาคนผ่าน', () => G.era && G.era.force('shadow'))]),
+        h('div', { style: 'margin-top:6px' }, 'หน้าต่อสู้'), foeSel, B('เริ่มการต่อสู้', () => { const s = need(); TESTRUN = true; s.fight = null; s.fightQ = { kind: foeSel.value === 'rob' ? 'rob' : foeSel.value === 'qhunt' || foeSel.value === 'qreclaim' ? 'quest' : 'amb', key: foeSel.value }; s.cur = 'WFIGHT'; s.phase = 'event'; s.fromSched = true; go(); }),
+        h('div', { style: 'margin-top:6px' }, 'ฉากปิด'), endSel, endOpt, B('ไปฉากปิด', () => { const s = need(); TESTRUN = true; endPrep(); const v = endSel.value; if (v.startsWith('f:') && s.t < 744) setT(s, 744); s.pendingEnd = v.startsWith('f:') ? { fate: v.slice(2) } : { cause: v.slice(2) }; G.proceed(s); if (s.phase === 'ending') ending(); else { go(); alertLine('เกมเปลี่ยนจุดจบนี้เป็นอย่างอื่น'); } }),
+        h('div', { style: 'margin-top:6px' }, 'ตัวช่วย'), h('div', null, [
+          B('ของเต็ม', () => { const s = need(); for (const k of ['food', 'fuel', 'med', 'candle', 'salv']) s.res[k] = (s.res[k] || 0) + 20; render(); }),
+          B('เลือดสติเต็ม', () => { const s = need(); s.pc.hp = s.pc.hpMax; s.pc.san = s.pc.sanMax; render(); }),
+          B('บทเรียน +5', () => { const s = need(); s.lessons = (s.lessons || 0) + 5; render(); }),
+          B('ไปพักทบทวน', () => { const s = need(); s.cur = 'Y'; s.phase = 'event'; go(); }),
+          B('กลับหน้าแรก', () => { TESTRUN = false; title(); })])
+      );
+      document.body.appendChild(box);
+    };
+    let tab = null;
+    const toggle = () => { if (box) { box.remove(); box = null; if (window.WMVY_DEVOK === true && !tab) { tab = h('button', { class: 'btn small', style: 'position:fixed;left:8px;bottom:8px;z-index:99999', onclick: () => { tab.remove(); tab = null; mk(); } }, 'หลังบ้าน'); document.body.appendChild(tab); } } else mk(); };
+    window.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) { e.preventDefault(); toggle(); } });
+    if (/#test\b/.test(location.hash) || window.WMVY_DEVOK === true) setTimeout(mk, 300);
+    G.devPanel = { open: () => box || mk(), close: () => box && toggle() };
+  }
 
   if (PREVIEW) {
     S = G.newLife((Math.random() * 4294967296) >>> 0, META, {}); G.begin(S);

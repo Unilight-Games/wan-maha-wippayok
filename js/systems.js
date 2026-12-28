@@ -25,7 +25,16 @@
     silent: { n: 'เก็บตัว', d: 'ปิดปากเงียบแบกรับบาดแผลและความลับบางอย่างไว้เพียงลำพัง' },
     jester: { n: 'ตลกร้าย', d: 'กล้าหัวเราะเยาะโชคชะตาได้แม้ในห้วงเวลาที่ไม่มีใครกล้าขำออก' },
     healer: { n: 'มือหมอ', d: 'ทุ่มเทเฝ้าดูแลคนเจ็บป่วยจนหลงลืมที่จะรักษาชีวิตของตัวเอง' },
-    wanderer: { n: 'ใจไม่อยู่นิ่ง', d: 'ไม่อาจหยุดนิ่งอยู่กับที่ได้ อยากรู้เสมอว่าหลังสันเนินเบื้องหน้าซ่อนสิ่งใดเอาไว้' }
+    wanderer: { n: 'ใจไม่อยู่นิ่ง', d: 'ไม่อาจหยุดนิ่งอยู่กับที่ได้ อยากรู้เสมอว่าหลังสันเนินเบื้องหน้าซ่อนสิ่งใดเอาไว้' },
+    // นิสัยเพิ่ม 8 แบบ (28 ธ.ค. Non สั่งให้มี 20 แบบ)
+    patient: { n: 'ใจเย็น', d: 'รอได้นานกว่าทุกคน และไม่เคยขึ้นเสียงแม้ในวันที่ทุกอย่างพัง' },
+    hothead: { n: 'ใจร้อน', d: 'ลงมือก่อนคิด โกรธเร็วและหายโกรธเร็วพอกัน' },
+    proud: { n: 'ถือตัว', d: 'ไม่ยอมก้มหัวให้ใคร และไม่ยอมรับความช่วยเหลือง่าย ๆ' },
+    playful: { n: 'ขี้เล่น', d: 'หาเรื่องสนุกได้จากทุกอย่าง แม้แต่กองหิมะกับเศษไม้' },
+    guardian: { n: 'หวงคนในบ้าน', d: 'ยอมแลกทุกอย่างเพื่อคนในครอบครัว และไม่ไว้ใจคนนอกง่าย ๆ' },
+    curious: { n: 'ช่างสงสัย', d: 'ถามไม่หยุด แกะทุกอย่างที่แกะได้ และอยากรู้ให้ได้ว่าของข้างในทำงานยังไง' },
+    tender: { n: 'ช่างเอาใจ', d: 'จำได้ว่าใครชอบอะไร และหาทางทำให้คนข้างตัวรู้ว่ามีคนคอยใส่ใจ' },
+    thrifty: { n: 'ขี้หวงของ', d: 'เก็บทุกอย่างไว้เผื่อวันข้างหน้า และนับเสบียงทุกคืนก่อนนอน' },
   };
   const FAMILY = ['mother', 'father', 'sibling', 'kid', 'partner', 'grand'];
   S.ensure = s => {
@@ -65,7 +74,7 @@
     for (const c of s.comps.filter(c => c.alive || c.locked)) {
       if (c.age < 12) continue;
       if (!c.inf) {
-        if (c.locked) continue;
+        if (c.locked || (G.compFeverImmune && G.compFeverImmune(s, c))) continue;
         let p = s.act <= 4 ? .014 : .007;
         if (G.cu(s, 'smiler', 'kin')) p *= .7;
         if (late) p *= .3;
@@ -90,7 +99,8 @@
   // G.DREAMS อยู่ใน events_dreams.js · s.dream = { id, step, status: open|done|lost, since, lastT, person, from }
   S.dreamFits = s => Object.keys(G.DREAMS || {}).filter(id => { try { return G.DREAMS[id].fits(s); } catch (e) { return false; } });
   function offerDreams(s) {
-    const ids = S.dreamFits(s), out = [];
+    // ความปรารถนาที่เคยเดินในเส้นทางนี้แล้ว (คนก่อนหรือตัวเอง) ไม่ถูกเสนอซ้ำ เรื่องของมันจึงไม่วนกลับมา (27 ธ.ค. Non สั่งว่าอีเวนต์ต้องไม่ซ้ำในเส้นทางการเล่น)
+    const ids = S.dreamFits(s).filter(id => !(s.usedDR && s.usedDR[id]) || (s.dreamPrev && s.dreamPrev.id === id)), out = [];
     const ws = id => { try { return G.DREAMS[id].w ? G.DREAMS[id].w(s) : 1; } catch (e) { return 1; } };
     while (out.length < 3 && ids.length) { const id = h().wpick(s, ids, ws); if (!id) break; out.push(id); ids.splice(ids.indexOf(id), 1); }
     s.dreamOffer = out;
@@ -99,6 +109,7 @@
   function setDream(s, id, res, from) {
     const D = G.DREAMS[id]; if (!D) return;
     s.dream = { id, step: 0, status: 'open', since: s.t, lastT: s.t, from: from || null };
+    s.usedDR = s.usedDR || {}; s.usedDR[id] = 1;
     if (D.init) D.init(s);
     if (from && s.dreamPrev && s.dreamPrev.id === id) { s.dream.step = s.dreamPrev.step || 0; if (s.dreamPrev.person) s.dream.person = s.dreamPrev.person; }
     s.mem.push({ t: s.t, x: (from ? 'สานต่อความปรารถนาของ' + from + ' คือ' : 'ตั้งใจว่าจะ') + S.dreamName(s) });
@@ -110,7 +121,27 @@
     s.pc.san = Math.min(s.pc.sanMax, s.pc.san + 2);
     s.mem.push({ t: s.t, x: 'ทำความปรารถนาสำเร็จ คือ' + S.dreamName(s) });
     res && res.notes.push('ความปรารถนาสำเร็จแล้ว: ' + S.dreamName(s) + ' (สติ +2)');
+    if (s.dream.id === 'cure') S.feverCured(s, res);
   }
+  /* ยารักษาไข้มานา (28 ธ.ค. ข้อ 14): ทำความปรารถนาหายารักษาสำเร็จ ทุกคนที่ติดโรคและยังไม่กลายเป็นผู้แสยะยิ้มหายไข้
+     และไม่มีใครในกลุ่มหรือนิคมของคุณ รวมทั้งตัวคุณ ติดไข้มานาได้อีกตลอดชีวิตที่เหลือ (flags.feverproof) */
+  S.FEVER_CURE_T = {
+    note: 'ตัวยาที่คุณดั้นด้นตามหามาครึ่งชีวิตได้ผลจริง สมาชิกทุกคนในกลุ่มที่ถูกไข้เกาะอยู่ในอกต่างหายขาดเป็นปกติ และนับแต่วันนี้ ไข้มานาจะไม่อาจแทรกซึมเข้ามาในกลุ่มของคุณได้อีก',
+    healed: 'พิษไข้ในร่างของ{n}สลายหายไปสิ้นแล้ว',
+    mem: 'นำยารักษาไข้มานากลับมาช่วยกลุ่มไว้ได้ ไม่มีใครในกลุ่มต้องติดโรคนี้อีก',
+    deed: 'นำยารักษาไข้มานากลับมาช่วยพวกพ้องของตัวเอง'
+  };
+  S.feverCured = function (s, res) {
+    const T = S.FEVER_CURE_T;
+    s.flags.feverproof = 1;
+    if (s.pc.fever) { s.flags.hadfever = 1; s.pc.fever = 0; }
+    const names = [];
+    for (const c of s.comps) if ((c.alive || c.locked) && (c.inf || 0) >= 1 && (c.inf || 0) < 3) { c.inf = 0; c.infT = 0; c.cured = true; if (c.locked) { c.locked = false; c.alive = true; } names.push(G.callName(c)); }
+    if (s.col) s.col.feverproof = 1;
+    s.mem.push({ t: s.t, x: T.mem });
+    if (G.deeds && G.deeds.add) G.deeds.add(s, ['heal'], 'ความปรารถนา', T.deed);
+    if (res && res.notes) { res.notes.push(T.note); for (const n of names) res.notes.push(T.healed.replace('{n}', n)); }
+  };
   function dreamLost(s, res) {
     if (!s.dream || s.dream.status !== 'open') return;
     s.dream.status = 'lost'; s.dream.lostT = s.t;
@@ -134,7 +165,11 @@
       kids, saved: s.led ? s.led.saved : 0, killed: s.led ? s.led.killed : 0, noto: s.noto || 0,
       dream: s.dream ? { id: s.dream.id, n: S.dreamName(s), status: s.dream.status } : null,
       chronicle: F(s, 'chronicle') || G.hasSkill(s, 'learned'), hunted: F(s, 'huntedhumans'), pet: s.pet && s.pet.alive ? s.pet.name : null,
-      caravan: !!s.caravan, d: Date.now()
+      caravan: !!s.caravan, d: Date.now(),
+      // หน้าพงศาวดาร (28 ธ.ค. Non สั่ง): เพศ ทักษะ และคนในครอบครัว
+      sk: (s.pc.sk || []).map(id => G.SKILLS[id] ? G.SKILLS[id].n : '').filter(Boolean),
+      fam: (s.comps || []).filter(c => c.kind === 'partner' || c.kind === 'kid' || G.KINREL.includes(c.rel)).map(c => ({
+        n: c.name, r: c.kind === 'partner' ? 'คู่ครอง' : c.kind === 'kid' ? (c.mine ? (c.sex === 'f' ? 'ลูกสาว' : 'ลูกชาย') : 'ลูกเลี้ยง') : c.rel, a: !!c.alive }))
     };
   };
   // หาชีวิตก่อนที่เข้ากับร่องรอยแบบหนึ่ง และยังไม่เคยถูกใช้ในชีวิตนี้
@@ -252,11 +287,16 @@
     if (alive(s).some(c => (c.inf || 0) >= 2 && !c.noticed) && R(s) < .5) { const e = ev('SM1'); if (ok(e)) return e; }
     // ความปรารถนา: ถามเมื่อโตพอ ถามซ้ำได้ทุกห้าปีถ้ายังไม่รู้
     if ((!s.dream || s.dream.status !== 'open') && s.pc.age >= 14 && (!s.dreamAskT || s.t - s.dreamAskT >= 60) && (!s.dream || s.t - (s.dream.doneT || s.dream.lostT || 0) >= 48)) {
-      if (R(s) < .35) { const e = ev('H0'); if (ok(e)) return e; }
+      if (R(s) < .35 && (!G.nth || G.nth(s, 'H0') <= 5)) { const e = ev('H0'); if (ok(e)) return e; } // ฉากเปิดหกแบบ ครบแล้วไม่ถามอีก (events_dreams.js H0V)
     }
     if (s.dream && s.dream.status === 'open' && s.t - s.dream.lastT >= 18 && R(s) < .45) {
       const D = G.DREAMS[s.dream.id], k = s.dream.step + 1;
-      if (D && k <= (D.steps || 3)) { const e = ev('DR_' + s.dream.id + k); if (ok(e)) return e; }
+      if (D && k <= (D.steps || 3)) {
+        const e = ev('DR_' + s.dream.id + k);
+        // ขั้นที่เคยลองแล้วไม่คืบ ไม่เล่าเรื่องเดิมซ้ำ ใช้เรื่องลองอีกครั้ง (DRR) หนึ่งหนต่อขั้น ถ้าไม่สำเร็จอีก ความปรารถนาหลุดมือ (27 ธ.ค.)
+        if (e && G.nth && G.nth(s, e.id) > 0) { s.dream.retry = s.dream.retry || {}; if (!s.dream.retry[k]) { const r = ev('DRR'); if (r) { s.dream.retry[k] = 1; return r; } } else { return ev('DRL'); } }
+        else if (ok(e)) return e;
+      }
     }
     return null;
   };
@@ -334,7 +374,7 @@
     if (mm.includes('promise')) lines.push('คุณเคยสัญญากับ' + prev.name + 'ไว้ข้อหนึ่ง และคุณยังจำได้ทุกคำ');
     if (lines.length) s.heirIntro = (s.heirIntro || '') + '\n\n' + lines.join(' ');
     if (bd >= 2) s.pc.san = Math.min(s.pc.sanMax, s.pc.san + 1);
-    if ((c.inf || 0) >= 1) s.pc.fever = Math.max(s.pc.fever || 0, Math.min(2, c.inf));
+    if ((c.inf || 0) >= 1 && !(G.feverImmune && G.feverImmune(s))) s.pc.fever = Math.max(s.pc.fever || 0, Math.min(2, c.inf));
     s.log.push({ t: s.t, mark: 'heir', gen: s.gen, name: s.pc.name, rel: c.rel, prev: prev.name, kin: G.KINS[s.pc.kin] ? G.KINS[s.pc.kin].n : '', will: !!s.pc.will });
     S.ensure(s);
   };

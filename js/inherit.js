@@ -150,6 +150,8 @@
   };
 
   /* ---------------------------------------------------------------- หลังส่งต่อ: ของตกทอด คำสั่งเสีย เรื่องรับช่วง */
+  // ทายาทที่ยังเด็กรับงานที่ค้างไว้ได้เมื่อโตพอจะตัดสินใจเอง (28 ธ.ค. Non สั่ง รับเควสได้ก็ต่อเมื่อโตแล้ว)
+  const adultT = s => s.t + Math.max(0, Math.ceil((G.adultAge(s) - s.pc.age) * 12));
   IN.apply = function (s, info) {
     if (!info) return;
     const bq = info.bequest;
@@ -164,7 +166,7 @@
     if (bq && bq.k === 'live') { s.pc.san = s.pc.sanMax; s.mem.push({ t: s.t, x: fw(info, 'จดจำคำสั่งเสียสุดท้ายของ{prevn}ได้ขึ้นใจทุกถ้อยคำ') }); }
     if (bq && bq.k === 'grudge' && I.FOE[bq.cause]) {
       s.grudge = { from: info.from, prel: info.prel, cause: bq.cause, foeN: fw(info, I.FOE[bq.cause]) };
-      s.sched.push({ id: 'GR1', t: s.t + 18 + ri(s, 37) });
+      s.sched.push({ id: 'GR1', t: Math.max(s.t + 18 + ri(s, 37), adultT(s)) });
       s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     }
     if (s.inh) {
@@ -173,7 +175,7 @@
       if (bq && bq.k === 'task' && !s.inh.sec && s.dreamPrev) s.inh.wish = true;
       if (info.pistol && s.inh.sec === 32) s.flags.pistol = 1;
       const any = s.inh.sec || s.inh.chains.length || s.inh.loom || s.inh.live || s.inh.foeN || s.inh.wish;
-      if (any) s.sched.unshift({ id: 'INH1', t: s.t });
+      if (any) { const at = adultT(s); if (at > s.t) { s.sched.push({ id: 'INH1', t: at }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); } else s.sched.unshift({ id: 'INH1', t: s.t }); }
     }
     s.bequest = null;
   };

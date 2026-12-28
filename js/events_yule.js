@@ -10,7 +10,7 @@
   'use strict';
   const E = G.EVENTS;
   const snowing = s => G.pk(s) !== 'sea' && (s.t < 408 || s.t % 12 >= 9 || s.t % 12 < 3);
-  const adult = s => s.pc.age >= (G.AGE_MIN || 16);
+  const adult = s => s.pc.age >= G.adultAge(s);
   const art = s => s.t >= 408 ? 'x_forest_veil' : 'g02_forest_under_veil';
   const pet = s => !!(s.pet && s.pet.alive);
   const youngKid = s => G.myKids(s).filter(k => k.age <= 12).sort((a, b) => a.age - b.age)[0] || null;

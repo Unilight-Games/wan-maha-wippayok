@@ -6,8 +6,10 @@
 (function (G) {
   'use strict';
   if (typeof document === 'undefined') return;
-  const T = G.chapel = {};
   const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  /* ห้องหนึ่งห้องคือแคนวาสหนึ่งใบ หน้าแรกใช้ห้องหนึ่ง ฉากเทียนตอนจบเกมใช้อีกห้อง (28 ธ.ค. Non สั่งให้เทียนตอนจบเป็นแบบเดียวกับหน้าแรก) */
+  function Room() {
+  const T = {};
   let cv = null, cx = null, lm = null, lmx = null, comp = null, compx = null, imgL = null, imgD = null, ready = 0;
   let cand = [], smoke = [], raf = 0, last = 0, tick = 0, mode = 'idle', t0 = 0, done = null, skipFn = null, timers = [];
   const W = 320, H = 180;
@@ -18,9 +20,9 @@
     const D = G.CHAPEL; if (!D) return;
     cand = D.c.map(([x, y, w, h, r, k, g], i) => ({ x, y, w, h, r, k, g, i, ph: R() * 6.28, sp: 4 + R() * 5, f: 1, lvl: 1, out: null, sway: 0, hgt: 0 }));
   }
-  T.mount = function (host) {
+  T.mount = function (host, dark) {
     if (cv || !host || !G.CHAPEL) return;
-    build();
+    build(); if (dark) { mode = 'dark'; for (const c of cand) c.lvl = 0; }
     cv = make(W, H); cv.className = 'chapel px'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d');
     lm = make(W, H); lmx = lm.getContext('2d'); comp = make(W, H); compx = comp.getContext('2d');
     imgL = new Image(); imgD = new Image();
@@ -28,8 +30,10 @@
     imgL.onload = ok; imgD.onload = ok;
     imgL.src = 'assets/scenes/n_chapel_lit.png'; imgD.src = 'assets/scenes/n_chapel_dark.png';
     host.insertBefore(cv, host.firstChild);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+    vis = () => { if (document.hidden) stop(); else start(); };
+    document.addEventListener('visibilitychange', vis);
   };
+  let vis = null;
 
   // ค่าวูบไหวของแต่ละเล่ม เปลี่ยนเป็นจังหวะเหมือนภาพพิกเซล
   function flick(c, t) {
@@ -37,6 +41,7 @@
     return Math.max(.55, Math.min(1.1, .86 + a * .16));
   }
   function frame(ts) {
+    if (T.gone && cv && !cv.isConnected) { raf = 0; T.destroy(); return; }
     raf = requestAnimationFrame(frame);
     if (!last) last = ts;
     const dt = Math.min(.1, (ts - last) / 1000); last = ts;
@@ -52,8 +57,15 @@
         if (was > 0 && c.lvl === 0) puff(c);
       }
       if (mode === 'in' && c.out != null && now >= c.out && c.lvl < 1) c.lvl = Math.min(1, (now - c.out) / .35);
+      if (c.go != null) { const k = (performance.now() - c.go) / 1000; if (c.to > 0 && c.lvl < 1) c.lvl = Math.min(1, k / .5); else if (c.to === 0 && c.lvl > 0) { const q = Math.max(0, 1 - k / (c.dur || 2.6)); c.lvl = c.dur > 3 ? q * q : q; if (c.lvl < .35 && c.dur > 3 && !c.wisp) c.wisp = performance.now() + 6500; if (c.lvl === 0) { puff(c); c.go = null; } } else c.go = null; }
     }
-    if (!step && mode === 'idle' && !smoke.length) return; // ภาพนิ่งระหว่างจังหวะ ไม่ต้องวาดซ้ำ
+    // สายควันจากไส้เทียนที่ค่อย ๆ ดับ (ฉากเทียนตอนจบ) ลอยขึ้นช้า ๆ เป็นเส้นบาง แล้วจางหายไปเอง
+    if (!RM.matches) for (const c of cand) if (c.wisp) {
+      const left = (c.wisp - performance.now()) / 1000;
+      if (left <= 0) { c.wisp = 0; continue; }
+      if (R() < .05 + left * .012) { const L = 2.2 + R() * 1.6; smoke.push({ x: c.x + (R() - .5) * .6, y: c.y - 1 - (c.lvl > 0 ? 2 : 0), vy: 4 + R() * 3.5, life: L, max: L, ph: R() * 6, age: 0, curl: .4 + R() * .5, a: .28 + R() * .14 }); }
+    }
+    if (!step && (mode === 'idle' || mode === 'dark' || mode === 'end') && !smoke.length) return; // ภาพนิ่งระหว่างจังหวะ ไม่ต้องวาดซ้ำ
     draw(dt);
   }
   function draw(dt) {
@@ -85,8 +97,8 @@
     // ควันจากไส้ที่เพิ่งดับ
     for (let i = smoke.length - 1; i >= 0; i--) {
       const p = smoke[i]; p.life -= dt; if (p.life <= 0) { smoke.splice(i, 1); continue; }
-      p.age += dt; p.y -= p.vy * dt; p.x += Math.sin(p.age * 3 + p.ph) * .25;
-      cx.globalAlpha = Math.max(0, p.life / p.max) * .55; cx.fillStyle = '#8a8694'; cx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+      p.age += dt; p.y -= p.vy * dt; p.x += p.curl ? Math.sin(p.age * 1.3 + p.ph) * (1.2 + p.age * 1.1 * p.curl) * dt : Math.sin(p.age * 3 + p.ph) * .25;
+      cx.globalAlpha = Math.max(0, p.life / p.max) * (p.a || .55); cx.fillStyle = '#8a8694'; cx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
     }
     cx.globalAlpha = 1;
   }
@@ -138,4 +150,23 @@
     timers.push(setTimeout(() => { if (mode === 'in') { mode = 'idle'; for (const c of cand) { c.lvl = 1; c.out = null; } } }, 1800));
     start();
   };
+
+  /* ฉากเทียนตอนจบ: ห้องมืดทั้งห้อง เทียนเล่มใหญ่กลางแท่นคือเทียนของคุณ
+     เทียนของคนที่คุณช่วยไว้ติดไล่จากแท่นออกไปหาขอบห้อง แล้วเทียนของคุณค่อย ๆ ดับเหลือแค่ควัน */
+  const order = () => cand.map(c => c).sort((a, b) => (a === me() ? -1 : b === me() ? 1 : (Math.hypot(a.x - 160, (a.y - 92) * 1.6) - Math.hypot(b.x - 160, (b.y - 92) * 1.6))));
+  let ME = null; const me = () => ME || (ME = cand.reduce((m, c) => (c.w > 1 && c.g === 'altar' && (!m || c.h > m.h) ? c : m), null));
+  T.total = () => cand.length - 1;
+  T.lightMe = () => { const c = me(); if (!c) return; mode = 'end'; c.to = 1; c.go = performance.now(); start(); };
+  T.lightOthers = (n, ms, each) => {
+    const L = order().slice(1, 1 + n); if (!L.length) return 0;
+    const gap = RM.matches ? 0 : ms / L.length;
+    L.forEach((c, i) => timers.push(setTimeout(() => { c.to = 1; c.go = performance.now(); start(); if (each) each(i); }, i * gap)));
+    return L.length;
+  };
+  T.outMe = (dur) => { const c = me(); if (!c) return; c.to = 0; c.dur = dur || 2.6; c.go = performance.now(); start(); };
+  T.destroy = () => { timers.forEach(clearTimeout); timers = []; stop(); if (vis) document.removeEventListener('visibilitychange', vis); if (cv && cv.parentNode) cv.parentNode.removeChild(cv); cv = null; };
+  return T;
+  }
+  const main = G.chapel = Room();
+  main.room = (host) => { const r = Room(); r.gone = true; r.mount(host, true); return r; };
 })(typeof window !== 'undefined' ? (window.G = window.G || {}) : (globalThis.G = globalThis.G || {}));

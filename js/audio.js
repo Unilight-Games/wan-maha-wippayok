@@ -7,7 +7,7 @@
   if (typeof window === 'undefined') return;
   const AC = window.AudioContext || window.webkitAudioContext;
   const SND = window.SND = { ready: false, on: true, vol: { music: .7, amb: .5, sfx: .8 } };
-  if (!AC) { SND.unlock = SND.scene = SND.mood = SND.sfx = SND.cue = SND.hush = () => {}; return; }
+  if (!AC) { SND.unlock = SND.scene = SND.mood = SND.sfx = SND.cue = SND.hush = SND.silence = () => {}; return; }
   let ctx = null, master, comp, bus = {}, rev, noiseW, noiseP, noiseB;
   let curMood = null, curScene = null, wantMood = 'title', wantScene = 't01_title';
   const R = Math.random, now = () => ctx.currentTime;
@@ -27,6 +27,7 @@
       const send = ctx.createGain(); send.gain.value = k === 'amb' ? .12 : .5; g.connect(send); send.connect(rev); bus[k + 'Send'] = send;
     }
     noiseW = noise('white'); noiseP = noise('pink'); noiseB = noise('brown');
+    loadSamples();
     SND.ready = true;
   }
   function impulse(sec, decay) {
@@ -152,6 +153,41 @@
   }
   function fade(a, to, ms, done) { const from = a.volume, t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); else if (done) done(); }; step(); }
 
+  /* ---------------------------------------------------------------- เสียงอัดจริง (28 ธ.ค.)
+     ไฟล์อยู่ใน js/data_sfx.js เป็น data URI · ถอดเป็นบัฟเฟอร์ครั้งเดียวหลังเปิดเสียง
+     ถ้ายังถอดไม่เสร็จหรือถอดไม่ได้ บรรยากาศใช้เสียงสังเคราะห์แบบเดิมไปก่อน */
+  const SB = {}; let sbDone = false;
+  function loadSamples() {
+    const D = window.G && window.G.SFX_DATA; if (!D) return;
+    const keys = Object.keys(D); let left = keys.length;
+    const fin = () => { if (--left > 0) return; sbDone = true; if (amb) startAmb(amb.kind, amb.base); };
+    for (const k of keys) {
+      fetch(D[k]).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(buf => { SB[k] = buf; fin(); }).catch(fin);
+    }
+  }
+  const pick = pre => { const ks = Object.keys(SB).filter(k => k.indexOf(pre) === 0); return ks.length ? SB[ks[Math.floor(R() * ks.length)]] : null; };
+  // วงวนเสียงอัดจริง เริ่มที่ตำแหน่งสุ่มให้แต่ละฉากไม่ขึ้นต้นเหมือนกัน
+  function sampLoop(name, dst, vol, rate) {
+    const b = SB[name]; if (!b) return null;
+    const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .03; s.loopEnd = b.duration - .03; if (rate) s.playbackRate.value = rate;
+    const g = ctx.createGain(); g.gain.value = vol; s.connect(g); g.connect(dst); s.start(now(), .03 + R() * (b.duration - .1));
+    return { s, g };
+  }
+  // เสียงสั้นหนึ่งครั้ง กรองเสียงแหลมออกตามระยะ (ยิ่งไกลยิ่งทึบ)
+  function sampHit(buf, t, dst, vol, opt) {
+    if (!buf) return false; opt = opt || {};
+    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = opt.rate || (.92 + R() * .16);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = opt.cut || 6000;
+    const g = ctx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g);
+    if (opt.pan != null && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = opt.pan; g.connect(p); p.connect(dst); } else g.connect(dst);
+    if (opt.wet) g.connect(bus.sfxSend);
+    s.start(t); return true;
+  }
+  SND.buf = pick; SND.hit = (pre, t, dst, vol, opt) => sampHit(pick(pre), t, dst, vol, opt);
+  // ฉากที่มีคนอยู่กันมาก ได้เสียงผู้คนคลอ · ฉากที่มีกองไฟกลางแจ้ง ได้เสียงไฟปะทุ
+  const CROWD_ART = { refugees: .5, settlement: .4, market: .55, flute_square: .5, orc_camp: .45, orc_camp_b: .45, council: .3, caravan: .3, ranger_camp: .3, town_lamps: .35, lamp_street: .35, army: .55 };
+  const FIRE_ART = { snow_camp: .55, snow_camp_b: .55, snow_camp_c: .55, ritual_fire: .7, orc_camp: .5, orc_camp_b: .5, hunters_torches: .4, night_watch: .6, caravan: .35, burning_city: .9 };
+
   /* ---------------------------------------------------------------- บรรยากาศตามภาพฉาก */
   const SCENE = {
     snow: ['g04_snow_camp', 'g05_snowfield_wind', 'g07_mountain_pass'],
@@ -170,15 +206,28 @@
   const SC_OF = {}; for (const k in SCENE) for (const a of SCENE[k]) SC_OF[a] = k;
   let amb = null;
   const AMB_LEVEL = .32;
-  function stopAmb() { if (!amb) return; const a = amb; amb = null; a.g.gain.setTargetAtTime(0.0001, now(), .8); clearInterval(a.timer); setTimeout(() => a.nodes.forEach(n => { try { n.stop(); } catch (e) { } }), 4000); }
-  function startAmb(kind) {
+  function stopAmb() { if (!amb) return; const a = amb; amb = null; a.g.gain.setTargetAtTime(0.0001, now(), .8); if (a.sg) a.sg.gain.setTargetAtTime(0.0001, now(), .8); clearInterval(a.timer); setTimeout(() => a.nodes.forEach(n => { try { n.stop(); } catch (e) { } }), 4000); }
+  function startAmb(kind, base) {
     stopAmb(); if (!kind) return;
     // บรรยากาศเป็นเสียงคลอ (22 ธ.ค. Non บอกว่าดังและแสบหู): เบาลงราวหนึ่งในสาม และตัดย่านแหลมเหนือ 1.1 kHz ทิ้ง
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = .5; lp.connect(bus.amb);
     const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(lp); g.gain.setTargetAtTime(AMB_LEVEL, now(), 1.2);
-    const nodes = [], A = { g, nodes, kind };
-    const layer = (buf, type, freq, q, vol) => { const s = loopNoise(buf), f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const lg = ctx.createGain(); lg.gain.value = vol; s.connect(f); f.connect(lg); lg.connect(g); nodes.push(s); return { f, lg }; };
-    const wind = (vol, lo, hi) => { const w = layer(noiseP, 'bandpass', (lo + hi) / 2, .7, vol); A.winds = (A.winds || []).concat({ w, lo, hi, vol }); };
+    const nodes = [], A = { g, nodes, kind, base };
+    // ชั้นเสียงอัดจริงผ่านตัวกรองที่เปิดกว้างกว่า (ไม่ต้องตัดถึง 1.1 kHz เพราะเสียงจริงไม่แสบหูแบบเสียงซ่า)
+    const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 5200; lp2.Q.value = .4; lp2.connect(bus.amb);
+    const sg = ctx.createGain(); sg.gain.value = 0.0001; sg.connect(lp2); sg.gain.setTargetAtTime(.17, now(), 1.4); A.sg = sg; A.sgLp = lp2;
+    const real = sbDone && Object.keys(SB).length > 0, keepS = n => { if (n) nodes.push(n.s); return n; };
+    if (real) {
+      if (kind === 'snow' || kind === 'ice') keepS(sampLoop('wind', sg, kind === 'ice' ? 1.1 : .95));
+      if (kind === 'ruin' || kind === 'fear' || kind === 'war' || kind === 'light') keepS(sampLoop('wind', sg, kind === 'light' ? .25 : .45, .9));
+      if (kind === 'forest') keepS(sampLoop('wind', sg, .3, .8));
+      if (kind === 'fire') keepS(sampLoop('fire', sg, .85));
+      if (base && FIRE_ART[base]) keepS(sampLoop('fire', sg, FIRE_ART[base]));
+      if (base && CROWD_ART[base]) { const c = keepS(sampLoop('crowd', sg, CROWD_ART[base] * .55)); if (c) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; c.g.disconnect(); c.g.connect(f); f.connect(sg); } }
+    }
+    const SYN = real ? .45 : 1; // มีเสียงจริงแล้ว เสียงสังเคราะห์ลดลงเหลือเป็นพื้น
+    const layer = (buf, type, freq, q, vol) => { vol *= SYN; const s = loopNoise(buf), f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const lg = ctx.createGain(); lg.gain.value = vol; s.connect(f); f.connect(lg); lg.connect(g); nodes.push(s); return { f, lg }; };
+    const wind = (vol, lo, hi) => { const w = layer(noiseP, 'bandpass', (lo + hi) / 2, .7, vol); A.winds = (A.winds || []).concat({ w, lo, hi, vol: vol * SYN }); };
     if (kind === 'snow') { wind(.5, 220, 800); wind(.14, 600, 1100); }
     if (kind === 'ice') { wind(.45, 200, 700); }
     if (kind === 'forest') { wind(.24, 300, 1000); layer(noiseB, 'lowpass', 300, .5, .25); }
@@ -195,8 +244,11 @@
       if (!ctx || ctx.state !== 'running') return;
       const t = now();
       for (const x of A.winds || []) { x.w.f.frequency.setTargetAtTime(x.lo + R() * (x.hi - x.lo), t, 1.6); x.w.lg.gain.setTargetAtTime(x.vol * (.5 + R() * .4), t, 2.2); }
-      if (A.swell) { A.swell.lg.gain.setTargetAtTime(.15 + R() * .55, t, 2); A.swell.f.frequency.setTargetAtTime(300 + R() * 700, t, 2); }
-      if (kind === 'fire') for (let i = 0; i < 4; i++) if (R() < .6) crackle(t + R() * 1.5, .03 + R() * .06);
+      if (A.swell) { A.swell.lg.gain.setTargetAtTime((.15 + R() * .55) * SYN, t, 2); A.swell.f.frequency.setTargetAtTime(300 + R() * 700, t, 2); }
+      if (real && (kind === 'sea' || (kind === 'ice' && R() < .3)) && R() < .7) sampHit(SB.wave, t + R() * 1.2, sg, kind === 'sea' ? 1.3 : .6, { rate: .8 + R() * .3, cut: 3500 });
+      if (real && kind === 'river' && R() < .35) sampHit(SB.wave, t + R(), sg, .5, { rate: 1.3 + R() * .3, cut: 2500 });
+      if (real && kind === 'war') { if (R() < .3) sampHit(pick('gun'), t + R() * 1.4, sg, .35 + R() * .3, { cut: 1500 + R() * 1500, pan: R() * 1.6 - .8, wet: true }); if (R() < .15) for (let i = 0, n = 2 + Math.floor(R() * 3); i < n; i++) sampHit(pick('clash'), t + R() * .3 + i * (.25 + R() * .3), sg, .18, { cut: 2200, pan: R() * 1.4 - .7, wet: true }); }
+      if (kind === 'fire' && !real) for (let i = 0; i < 4; i++) if (R() < .6) crackle(t + R() * 1.5, .03 + R() * .06);
       if (kind === 'cave' && R() < .45) drip(t + R() * 1.5);
       if (kind === 'forest' && R() < .08) creak(t + R());
       if (kind === 'ruin' && R() < .05) clank(t + R());
@@ -252,6 +304,7 @@
   function startCrowd() {
     stopCrowd(); const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(bus.amb); g.gain.setTargetAtTime(.5, now(), 1.5);
     const nodes = [], lfo = [];
+    if (SB.crowd) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(g); const c = sampLoop('crowd', f, .9); nodes.push(c.s); crowd = { g, nodes, timer: 0 }; return; }
     for (const [fr, q, v] of [[300, 3, .45], [600, 4, .3], [1000, 5, .16]]) { const s = loopNoise(noiseP), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr; f.Q.value = q; const lg = ctx.createGain(); lg.gain.value = v; s.connect(f); f.connect(lg); lg.connect(g); nodes.push(s); lfo.push(lg); }
     const timer = setInterval(() => { const t = now(); for (const lg of lfo) lg.gain.setTargetAtTime(.15 + R() * .5, t, .25); }, 300);
     crowd = { g, nodes, timer };
@@ -259,7 +312,7 @@
   function stopCrowd(sec) { if (!crowd) return; const c = crowd; crowd = null; c.g.gain.setTargetAtTime(0.0001, now(), (sec || 2) / 3); setTimeout(() => { clearInterval(c.timer); c.nodes.forEach(n => { try { n.stop(); } catch (e) { } }); }, (sec || 2) * 1000 + 1500); }
 
   /* ---------------------------------------------------------------- ทางเข้าจากหน้าจอ */
-  function apply() { if (!ctx) return; if (wantScene !== curScene) { curScene = wantScene; startAmb(SC_OF[wantScene] || (G.artAmb && G.artAmb(wantScene)) || (G.artAmb && G.artFor && G.artAmb(G.artFor(null, wantScene))) || null); } if (wantMood !== curMood) startMood(wantMood); }
+  function apply() { if (!ctx) return; if (wantScene !== curScene) { curScene = wantScene; const art = wantScene && wantScene.slice(0, 2) === 'n_' ? wantScene : (G.artFor && wantScene ? G.artFor(null, wantScene) : wantScene); startAmb(SC_OF[wantScene] || (G.artAmb && G.artAmb(wantScene)) || (G.artAmb && G.artFor && G.artAmb(G.artFor(null, wantScene))) || null, art && art.slice(0, 2) === 'n_' ? art.slice(2, -2) : null); } if (wantMood !== curMood) startMood(wantMood); }
   SND.unlock = () => {
     try { if (!ctx) build(); if (ctx.state === 'suspended') ctx.resume(); apply(); } catch (e) { }
   };
@@ -267,12 +320,16 @@
   SND.mood = m => { wantMood = m; if (ctx) apply(); };
   // เงียบทั้งดนตรีและบรรยากาศ (ตอนเทียนดับบนหน้าแรก) หน้าถัดไปเรียก scene กับ mood ใหม่เอง
   SND.hush = () => { if (!ctx) return; wantMood = null; wantScene = null; curMood = null; curScene = null; stopSeq(); fileMood(null); stopAmb(); };
+  // เพลงค่อย ๆ จางจนเงียบสนิทไปพร้อมเทียนที่ดับในฉากปิด (28 ธ.ค. 17:12 Non: หลังเทียนดับต้องเงียบ)
+  SND.silence = ms => { if (!ctx) return; wantMood = null; wantScene = null; curMood = null; curScene = null; stopSeq(); stopAmb(); if (fileEl) { const old = fileEl; old.onended = old.onerror = null; fade(old, 0, ms || 2500, () => old.pause()); fileEl = null; } };
   SND.sfx = name => { if (!ctx || !SND.on || !FX[name]) return; try { FX[name](now() + .02); } catch (e) { } };
   SND.cue = name => {
     if (!ctx) return;
     if (name === 'crowd') startCrowd();
     if (name === 'crowdOut') stopCrowd(6);
   };
+  // ข้อ 38 (28 ธ.ค.): ให้ js/era.js สร้างเสียงของแต่ละช่วงเวลาบนชั้นเสียงเดียวกัน
+  SND._x = () => (ctx && SND.on) ? { ctx, bus, rev, noiseW, noiseP, noiseB } : null;
   // ความดังรวมตอนนี้ (ใช้ตรวจว่ามีเสียงออกจริง)
   SND.level = () => { if (!SND.meter) return 0; const d = new Float32Array(SND.meter.fftSize); SND.meter.getFloatTimeDomainData(d); let x = 0; for (const v of d) x += v * v; return Math.sqrt(x / d.length); };
   SND.state = () => ({ ctx: ctx ? ctx.state : 'none', mood: curMood, scene: curScene, amb: amb ? amb.kind : null, file: !!fileEl });
