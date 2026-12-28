@@ -169,7 +169,7 @@
       // หน้าพงศาวดาร (28 ธ.ค. Non สั่ง): เพศ ทักษะ และคนในครอบครัว
       sk: (s.pc.sk || []).map(id => G.SKILLS[id] ? G.SKILLS[id].n : '').filter(Boolean),
       fam: (s.comps || []).filter(c => c.kind === 'partner' || c.kind === 'kid' || G.KINREL.includes(c.rel)).map(c => ({
-        n: c.name, r: c.kind === 'partner' ? 'คู่ครอง' : c.kind === 'kid' ? (c.mine ? (c.sex === 'f' ? 'ลูกสาว' : 'ลูกชาย') : 'ลูกเลี้ยง') : c.rel, a: !!c.alive }))
+        n: c.name, r: c.kind === 'partner' ? 'คู่ครอง' : c.kind === 'kid' ? (c.mine ? (c.sex === 'f' ? 'ลูกสาว' : 'ลูกชาย') : 'ลูกเลี้ยง') : c.rel, a: !!c.alive, t: !c.alive && (!!c.taken || c.how === 'takenlost') }))
     };
   };
   // หาชีวิตก่อนที่เข้ากับร่องรอยแบบหนึ่ง และยังไม่เคยถูกใช้ในชีวิตนี้

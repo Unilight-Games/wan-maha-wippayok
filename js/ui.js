@@ -1472,7 +1472,7 @@
       h('div', { style: 'color:var(--dim)' }, (r.endN || '') + ' · ปีที่ ' + r.endY + ' · ' + G.ageWords(r.ageN != null ? r.ageN : r.age, !!r.ageApprox) + (r.home ? ' · ' + r.home : '')),
       r.dream ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ความปรารถนา: ' + r.dream.n + ' (' + (ST[r.dream.status] || '') + ')') : null,
       h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'เพศ' + (r.sex === 'f' ? 'หญิง' : 'ชาย') + (r.sk && r.sk.length ? ' · ทักษะ: ' + r.sk.join(' · ') : '')),
-      r.fam && r.fam.length ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ครอบครัว: ' + r.fam.map(f => f.r + ' ' + f.n + (f.a ? '' : ' (จากไปแล้ว)')).join(' · '))
+      r.fam && r.fam.length ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ครอบครัว: ' + r.fam.map(f => f.r + ' ' + f.n + (f.a ? '' : f.t ? ' (ถูกพาตัวไป)' : ' (จากไปแล้ว)')).join(' · '))
         : r.kids && r.kids.length ? h('div', { style: 'color:var(--dim);font-size:.85rem' }, 'ลูก: ' + r.kids.join(' · ')) : null,
       chronAct(r)));
     modal(h('div', { class: 'chron' }, head('พงศาวดารผู้รอดชีวิต'),

@@ -156,7 +156,7 @@
     const say = (keys, v) => { for (const k of keys) { const x = pickVar(s, k, used, v.who); if (x) { used.add(x); return T(x, v); } } return ''; };
     const order = { partner: 0, kid: 1, mother: 2, father: 2, grand: 2, clan: 2, sibling: 3 };
     const comps = s.comps.slice().sort((a, b) => (order[a.kind] ?? 4) - (order[b.kind] ?? 4) || (b.alive ? 1 : 0) - (a.alive ? 1 : 0));
-    for (const c of comps.slice(0, 10)) {
+    for (const c of comps.filter(c => c.alive || G.deadComp(c)).slice(0, 10)) {
       const who = G.tagName(c.rel, c.name), bd = c.bd || 0;
       let line = '';
       if (!c.alive) {

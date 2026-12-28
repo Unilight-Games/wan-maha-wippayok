@@ -78,9 +78,15 @@
     n: s => 'ตามหา' + G.tagName(P(s).rel, P(s).name) + ' ที่พลัดพรากกันในวันฟ้าดับ',
     pick: 'ตามหาคนในครอบครัวที่พลัดพรากกันไปในวันฟ้าดับ',
     fits: s => y(s) >= 1 && y(s) <= 40 && bornY(s) <= -3, w: s => 1.6,
-    init: s => { const older = ri(s, 2) === 0, sex = ri(s, 2) === 0 ? 'f' : 'm';
-      const rel = pick(s, older ? (sex === 'f' ? ['พี่สาว', 'แม่'] : ['พี่ชาย', 'พ่อ']) : (sex === 'f' ? ['น้องสาว'] : ['น้องชาย']));
-      s.dream.person = { name: pick(s, G.NAMES[s.pc.kin] ? G.NAMES[s.pc.kin][sex] : G.NAMES.rimmen[sex]), rel, sex, kin: s.pc.kin }; },
+    // 28 ธ.ค. แก้บัค: เดิมสุ่มได้แม่หรือพ่อทั้งที่พ่อแม่อยู่ในกลุ่มหรือรู้แล้วว่าตาย และสุ่มชื่อซ้ำคนที่มีอยู่ได้
+    init: s => {
+      const has = k => s.comps.some(c => c.kind === k);
+      const opts = [['พี่สาว', 'f'], ['พี่ชาย', 'm'], ['น้องสาว', 'f'], ['น้องชาย', 'm']];
+      if (!has('mother')) opts.push(['แม่', 'f'], ['แม่', 'f']);
+      if (!has('father')) opts.push(['พ่อ', 'm'], ['พ่อ', 'm']);
+      const [rel, sex] = pick(s, opts), used = new Set(s.comps.map(c => c.name).concat(s.pc.name));
+      const pool = (G.NAMES[s.pc.kin] ? G.NAMES[s.pc.kin][sex] : G.NAMES.rimmen[sex]).filter(n => !used.has(n));
+      s.dream.person = { name: pick(s, pool.length ? pool : G.NAMES.rimmen[sex]), rel, sex, kin: s.pc.kin }; },
     v: { done: s => 'หลังจากดั้นด้นตามหามาอย่างยาวนานหลายปี ในที่สุดคุณก็พบ' + G.tagName(P(s).rel, P(s).name) + 'จนได้ ผู้คนส่วนใหญ่ที่พลัดพรากกันในวันฟ้าดับต่างถูกความมืดกลืนหายไปตลอดกาล แต่คุณคือหนึ่งในไม่กี่ชีวิตที่ฝ่าความตายกลับมาพบกันอีกครั้ง',
       lost: s => 'คุณจำใจยุติการตามหา' + G.tagName(P(s).rel, P(s).name) + 'ลง ในวันที่ความจริงอันโหดร้ายเปิดเผย หรือในวันที่หัวใจของคุณแตกสลายเกินกว่าจะรับรู้ความจริงนั้นอีกต่อไป',
       open: s => 'คุณยังคงออกตามหา' + G.tagName(P(s).rel, P(s).name) + 'เรื่อยมาจวบจนวันสุดท้ายของชีวิต โดยไม่มีใครล่วงรู้เลยว่าอีกฝ่ายกำลังตามหาคุณอยู่ด้วยเช่นกันหรือไม่' } });
