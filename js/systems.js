@@ -236,7 +236,7 @@
     }
     if (tok === 'tlock') { const c = tgt(s); if (c) { c.locked = true; c.alive = false; c.how = 'locked'; s.lockedName = c.name; s.lockedRel = c.rel; note(G.tagName(c.rel, c.name) + ' ถูกขังแยกไว้'); } return true; }
     if (tok === 'tfree') { const c = tgt(s); if (c && c.locked) { c.locked = false; c.alive = true; c.how = null; note(G.tagName(c.rel, c.name) + ' ออกจากห้องหินมาอยู่กับทุกคนอีกครั้ง'); } return true; }
-    if ((m = tok.match(/^tsk:(\w+)$/))) { const c = tgt(s); if (c && G.SKILLS[m[1]] && !(c.sk || []).includes(m[1])) { c.sk = (c.sk || []).concat(m[1]); note(c.name + 'เรียน' + G.skL(m[1])); } return true; }
+    if ((m = tok.match(/^tsk:(\w+)$/))) { const c = tgt(s); if (c && !G.compOld(s, c) && G.SKILLS[m[1]] && !(c.sk || []).includes(m[1])) { c.sk = (c.sk || []).concat(m[1]); note(c.name + 'เรียน' + G.skL(m[1])); } return true; }
     if (tok === 'tcure') { const c = tgt(s); if (c && c.inf) { c.inf = 0; c.infT = 0; c.cured = true; note('ไข้ในตัว' + G.callName(c) + 'หายไปแล้ว'); } return true; }
     if ((m = tok.match(/^tinf:(\d)$/))) { const c = tgt(s); if (c) { c.inf = +m[1]; c.infT = s.t; } return true; }
     if (tok === 'tclear') { const c = tgt(s); if (c) { c.herring = false; c.noticed = true; } return true; }

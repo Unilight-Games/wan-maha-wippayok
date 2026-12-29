@@ -331,7 +331,7 @@
 
   // งานของตัวละครเองในนิคม: แรงงานของคนอื่นไปเข้านิคม ครัวเรือนได้แค่สิ่งที่ตัวเองหา
   C.forage = function (s, y, g, F) {
-    const c = s.col; if (!c || g < 1) return;
+    const c = s.col; if (!c || g < 1 || G.pcOld(s)) return; // คนแก่ไม่ออกไปทำงานกับคนอื่น (29 ธ.ค.)
     if (c.role === 'hunter' && (F === 'food' || F === 'mix')) y.food += 1;
     if (c.role === 'folk') { const k = F === 'mix' ? 'food' : F === 'light' ? 'candle' : F; y[k] = (y[k] || 0) + 1; }
   };

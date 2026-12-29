@@ -260,13 +260,13 @@
   G.HYBRID = { veilborn: ['rimmen', 'nightelf'], feral: ['rimmen', 'beast'], stalker: ['nightelf', 'beast'] };
   G.BLOOD = { shadow: { n: 'ชาโดว์ออร์ค', adv: 'dark' }, berserk: { n: 'เบอร์เซอร์กัน', adv: 'fight' }, rimmenorc: { n: 'ออร์คเลือดมนุษย์', adv: null } };
   (function () {
-    const def = { veilborn: { n: 'เวลบอร์น', life: 185, lifeMax: 210 }, feral: { n: 'เฟรัลบลัด', life: 50, lifeMax: 75 }, stalker: { n: 'สตอล์กเกอร์', life: 135, lifeMax: 160, st: { INF: -1 } } };
+    const def = { veilborn: { n: 'เวลบอร์น', life: 185, lifeMax: 210, oldAt: 110 }, feral: { n: 'เฟรัลบลัด', life: 70, lifeMax: 85, oldAt: 45 }, stalker: { n: 'สตอล์กเกอร์', life: 135, lifeMax: 160, oldAt: 85, st: { INF: -1 } } };
     const av = (a, b) => Math.round((a + b) / 2);
     for (const [id, ps] of Object.entries(G.HYBRID)) {
       const A = G.KINS[ps[0]], B = G.KINS[ps[1]], st = {};
       for (const k of ['STR', 'AGI', 'VIT', 'PER', 'INF', 'INT']) st[k] = Math.max(A.st[k] || 0, B.st[k] || 0);
       Object.assign(st, def[id].st || {});
-      G.KINS[id] = { n: def[id].n, st, life: def[id].life, lifeMax: def[id].lifeMax, adultAt: av(A.adultAt, B.adultAt), mateAt: av(A.mateAt, B.mateAt), fertileTo: av(A.fertileTo, B.fertileTo), parents: ps.slice() };
+      G.KINS[id] = { n: def[id].n, st, life: def[id].life, lifeMax: def[id].lifeMax, adultAt: av(A.adultAt, B.adultAt), mateAt: av(A.mateAt, B.mateAt), fertileTo: av(A.fertileTo, B.fertileTo), oldAt: def[id].oldAt, parents: ps.slice() };
       G.NAMES[id] = { m: G.NAMES[ps[0]].m.concat(G.NAMES[ps[1]].m), f: G.NAMES[ps[0]].f.concat(G.NAMES[ps[1]].f) };
     }
   })();
@@ -280,6 +280,12 @@
   G.mateAge = s => KN(s.pc.kin).mateAt || 18;
   G.fertileTo = k => KN(k).fertileTo || 46;
   // อายุขัยของคนหนึ่งคน (ข้อ 26): เผ่ากำหนดช่วง บาดแผลฉกรรจ์และการป่วยหนักหักออกครั้งละหนึ่งปี
+  // วัยชรา (29 ธ.ค. Non สั่ง): เรียนทักษะใหม่ไม่ได้ และไม่ออกไปทำงานกับคนอื่น · บาดแผลที่หักอายุขัยทำให้แก่เร็วขึ้นด้วย · สวาลานไม่แก่
+  G.oldAt = (kin, mod) => { const K = KN(kin); if (K.ageless) return Infinity; return (K.oldAt || Math.round(K.life * .6)) + (mod || 0); };
+  G.pcOld = s => s.pc.age >= G.oldAt(s.pc.kin, s.pc.lifeMod);
+  G.compOld = (s, c) => c.age != null && c.age >= G.oldAt(c.kin || s.pc.kin, c.lifeMod);
+  // สอนและเรียนกับคนข้างกายได้เมื่อผูกพันกันแล้วขึ้นไป (29 ธ.ค. Non สั่ง)
+  G.bonded = c => (c.bd || 0) >= 1;
   G.lifeSpan = (kin, mod) => { const K = KN(kin); if (K.ageless) return null; return { from: K.life + (mod || 0), to: K.lifeMax + (mod || 0) }; };
   G.isKin = (s, k) => s.pc.kin === k || G.kinsOf(s).includes(k);
   const pureOf = k => (G.KINS[k] && G.KINS[k].parents) || [k];
@@ -338,13 +344,17 @@
   G.mateName = s => { const P = G.partner(s); if (P) return P.name; const n = s.court && s.npc && s.npc[s.court]; return n ? n.name : 'คนคนนั้น'; };
   G.myKids = s => G.compsAlive(s).filter(c => c.kind === 'kid' && c.mine);
   G.setFam = (s, v) => { if (G.FAM[v]) s.fam = v; };
+  // เรื่องหัวใจของแต่ละเผ่า (29 ธ.ค. Non แจ้งว่าเผ่าอื่นหาคู่ยาก): สวาลานไม่มีเรื่องหัวใจของตัวเอง จึงใช้ของมนุษย์ เพราะสืบเชื้อสายมาจากมนุษย์ที่ถูกทดลอง
+  G.loveKins = s => s.pc.kin === 'swalan' ? ['swalan', 'rimmen'] : G.kinsOf(s);
+  // เผ่าที่อายุขัยสั้นมีเวลาเป็นหนุ่มสาวน้อยกว่า เรื่องพบกันจึงมาถี่ขึ้นตามความเร็วของชีวิต (มนุษย์สัตว์ราว 1.8 เท่า ออร์คาริมราว 1.4 เท่าของมนุษย์)
+  G.lovePace = s => { const K = G.KINS[s.pc.kin] || {}; return K.ageless ? 1 : Math.max(1, Math.min(2, 100 / (K.life || 100))); };
   G.famOk = (s, e) => {
     if (e.sex && e.sex !== s.pc.sex) return false;
-    if (e.kin && !G.kinsOf(s).some(k => e.kin.includes(k))) return false;
+    if (e.kin && !G.loveKins(s).some(k => e.kin.includes(k))) return false;
     if (s.pc.age < G.mateAge(s) || G.pk(s) === 'sea') return false;
     const P = G.partner(s), M = s.court && s.npc && s.npc[s.court];
     switch (e.fam) {
-      case 'meet': return !P && !s.court && (!e.mateKin || !G.kinsOf(s).includes(e.mateKin));
+      case 'meet': return !P && !s.court && (!e.mateKin || !G.loveKins(s).includes(e.mateKin));
       case 'court': return !P && !!M && !!e.cross === !!s.courtX;
       case 'wed': return !P && !!M && (s.courtN || 0) >= 2 && !!e.cross === !!s.courtX;
       case 'child': return !!P && s.fam === 'child' && G.goodLife(s) && !s.preg && G.myKids(s).length < 6 && (s.pc.sex === 'f' ? s.pc.age <= G.fertileTo(s.pc.kin) : P.age <= G.fertileTo(P.kin || s.pc.kin));
@@ -354,16 +364,25 @@
     }
     return true;
   };
+  // เรื่องหัวใจมาตามเวลา (29 ธ.ค.): ปีหนึ่งมีเรื่องให้เล่นไม่กี่เรื่อง ถ้าปล่อยให้สุ่มอย่างเดียว คนโสดอาจรอนานหลายสิบปี
+  // ยังไม่มีใคร: ราวทุก 2 ปีครึ่งมีเรื่องพบกันหนึ่งครั้ง · กำลังคบหา: ราวทุก 10 เดือนเรื่องเดินหน้า · เผ่าอายุสั้นถี่ขึ้นตาม G.lovePace
+  G.loveDue = s => {
+    if (s.pc.age < G.mateAge(s) || G.pk(s) === 'sea' || s.t < 12 || G.partner(s)) return false;
+    const gap = Math.round((s.court ? 10 : 30) / G.lovePace(s));
+    return s.t - (s.loveT == null ? -999 : s.loveT) >= gap;
+  };
   function famBeat(s) {
     if (s.pc.age < G.mateAge(s) || G.pk(s) === 'sea' || s.t < 12) return null;
     const P = G.partner(s); let stage = null, p = 0;
     if (!P && s.court) { stage = (s.courtN || 0) >= 2 ? ['wed', 'court'] : ['court']; p = .7; }
-    else if (!P && !s.court) { stage = ['meet']; p = s.fam === 'seek' ? .45 : .14; } // ไม่มีปุ่มมองหาคู่แล้ว (28 ธ.ค.) เรื่องพบกันมาเองเป็นระยะ
+    else if (!P && !s.court) { stage = ['meet']; p = Math.min(.6, (s.fam === 'seek' ? .45 : .22) * G.lovePace(s)); } // ไม่มีปุ่มมองหาคู่แล้ว (28 ธ.ค.) เรื่องพบกันมาเองเป็นระยะ
     else if (P && s.fam === 'child' && !s.preg && G.goodLife(s)) { stage = ['child']; p = .6; }
     else if (P && s.fam !== 'child' && !s.preg && G.goodLife(s) && (s.wantAskT == null || s.t - s.wantAskT >= (s.fam === 'nochild' ? 36 : 12))) { s.wantAskT = s.t; return G.EVENTS.find(e => e.id === 'FW1') || null; }
+    if (stage && stage[0] !== 'child' && G.loveDue(s)) p = 1;
     if (!stage || R(s) >= p) return null;
     const pool = G.EVENTS.filter(e => e.fam && stage.includes(e.fam) && eligible(s, e));
     if (!pool.length) return null;
+    if (stage[0] !== 'child') s.loveT = s.t;
     const wed = pool.filter(e => e.fam === 'wed');
     if (wed.length && R(s) < .6) return pick(s, wed);
     const same = pool.filter(e => !e.cross), cross = pool.filter(e => e.cross);
@@ -472,7 +491,7 @@
     if (e.a && !e.a.includes(s.act)) return false;
     if (!e.a && e.L === 'C' && s.act >= 4) return false;
     if (e.pl && !G.plOk(e, s)) return false;
-    if (e.kin && !G.kinsOf(s).some(k => e.kin.includes(k))) return false;
+    if (e.kin && !(e.fam ? G.loveKins(s) : G.kinsOf(s)).some(k => e.kin.includes(k))) return false;
     try { if (e.need && !e.need(s)) return false; } catch (err) { return false; }
     return true;
   }
@@ -497,20 +516,32 @@
       { t: 'ซ่อมที่พักให้แน่นหนา', s: 'STR', ok: ['ลมหนาวเข้าไม่ถึงที่นอนอีก', 'fuel+1'], mix: ['ดีขึ้นนิดหน่อย', ''], bad: ['หลังคาที่ซ่อมพังลงมาตอนกลางคืน', 'hp-1:cold'] }
     ] };
 
+  // ซ่อมการตั้งครรภ์ที่ค้าง: เรื่องคลอดหลุดจากคิว (รุ่นก่อน 29 ธ.ค. ทิ้งเรื่องคลอดของท้องที่สองเป็นต้นไป และท้องที่อยู่บนแพ) ให้คลอดทันทีเมื่อครบกำหนด
+  G.birthId = s => { const ks = G.loveKins(s); const e = G.EVENTS.find(x => x.fam === 'birth' && x.sex === s.pc.sex && (x.kin || []).some(k => ks.includes(k))) || G.EVENTS.find(x => x.fam === 'birth' && x.sex === s.pc.sex); return e ? e.id : null; };
+  G.fixPreg = s => {
+    if (!s.preg || s.sched.some(x => { const e = G.EVENTS.find(y => y.id === x.id); return e && e.fam === 'birth'; })) return;
+    const id = G.birthId(s); if (!id) { s.preg = null; return; }
+    if (s.used) delete s.used[id];
+    s.sched.push({ id, t: Math.max(s.t, s.preg.t + 9) }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  };
   G.next = function (s) {
     s.notes = s.notes || [];
     // หมุดโลกกับเรื่องต่อเนื่องที่ถึงเวลา เรื่องต่อเนื่องที่เงื่อนไขไม่ครบแล้ว (คนตาย ย้ายถิ่น) จะหลุดไปเงียบ ๆ
+    G.fixPreg(s); if (G.fixChains) G.fixChains(s);
     while (s.sched.length && s.sched[0].t <= s.t) {
       const it = s.sched.shift(), e = G.event(it.id, s);
+      // เรื่องคลอด (29 ธ.ค. Non แจ้งว่าตั้งครรภ์ 13 ปีไม่คลอด): คลอดได้ทุกที่ทุกครั้ง ไม่ถูกตัดเพราะเคยคลอดมาแล้วหรือเพราะอยู่บนแพ
+      if (e && e.fam === 'birth') { if (!s.preg) continue; s.cur = it.id; s.chainFrom = null; s.fromSched = true; s.phase = 'event'; return; }
       if (!e) continue;
       if (G.pk(s) === 'sea' && e.L === 'A' && e.id !== 'A10') continue;
       // เหตุการณ์ของปมลับที่ยังเกิดไม่ได้ (อยู่บนแพ หรือเงื่อนไขยังไม่ครบ) เลื่อนออกไปทีละปี ไม่ทิ้งไป
-      const later = () => { if (it.sp && (it.n || 0) < 10) { s.sched.push({ id: it.id, t: s.t + 12, sp: 1, n: (it.n || 0) + 1 }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); } };
-      if (G.pk(s) === 'sea' && e.L !== 'A' && e.id[0] !== 'W') { later(); continue; } // เรื่องบนฝั่งที่ค้างอยู่ไม่ตามขึ้นแพ
+      // เรื่องที่มีสถานะรอมันอยู่ (e.hold เช่นเส้นทางชดใช้) เลื่อนออกไปแทนการทิ้ง เหมือนเรื่องของปมลับ (29 ธ.ค.)
+      const later = () => { if ((it.sp || e.hold) && (it.n || 0) < 10) { s.sched.push(Object.assign({}, it, { t: s.t + 12, sp: 1, n: (it.n || 0) + 1 })); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); } };
+      if (G.pk(s) === 'sea' && e.L !== 'A' && e.id[0] !== 'W') { it.sp = 1; later(); continue; } // เรื่องบนฝั่งไม่ตามขึ้นแพ แต่รอไว้จนกลับขึ้นฝั่ง (29 ธ.ค. เดิมเรื่องต่อเนื่องที่ไม่ใช่ปมลับถูกทิ้ง)
       if (e.L === 'A' && s.news && s.news[e.id]) { s.used[e.id] = 1; s.lessons += 1; if (G.NEWS[e.id]) s.newsq = (s.newsq || []).concat(G.fmt(s, val(s, G.NEWS[e.id]))); continue; }
       if (e.L === 'A' && e.need) { let ok = true; try { ok = !!e.need(s); } catch (err) { ok = false; } if (!ok) continue; }
       if (e.L !== 'A') {
-        if (s.used[e.id]) continue;
+        if (s.used[e.id] && !it.again) continue; // again: เรื่องที่นัดตัวเองซ้ำ (เช่นขอเวลาก่อน) เกิดได้แม้เคยเกิดแล้ว
         if (e.pl && !G.plOk(e, s)) { later(); continue; }
         let okNeed = true; try { okNeed = !e.need || !!e.need(s); } catch (err) { okNeed = false; }
         if (!okNeed) { later(); continue; }
@@ -532,6 +563,7 @@
     }
     if (s.t >= G.horizon(s)) { endWith(s, { fate: G.pk(s) === 'sea' ? 'celestia' : 'unity' }); return; }
     // จังหวะของเรื่องคู่ครอง: เมื่อผู้เล่นเลือกมองหาคู่ กำลังคบหา หรืออยากมีลูก เรื่องนั้นมาถึงทุกปีหรือปีเว้นปี ไม่ต้องรอสุ่มจากกองใหญ่
+    if (G.loveDue(s)) { const lb = famBeat(s); if (lb) { s.cur = lb.id; s.phase = 'event'; return; } }
     const sb = G.sys && G.sys.beat ? G.sys.beat(s) : null; if (sb) { s.cur = sb.id; s.phase = 'event'; return; }
     const fb = famBeat(s); if (fb) { s.cur = fb.id; s.phase = 'event'; return; }
     const pool = G.EVENTS.filter(e => !e.beatOnly && eligible(s, e));
@@ -588,8 +620,8 @@
     for (const k of Object.keys(s.use || {}).filter(k => s.use[k] >= 3 && s.pc.st[k] < 4).sort((a, b) => s.use[b] - s.use[a]).slice(0, 2)) {
       const m = s.pc.st[k]; out.push({ kind: 'stat', id: k, cost: m < 0 ? 3 : 4 + m });
     }
-    const teachers = {};
-    for (const c of G.compsAlive(s)) for (const x of c.sk || []) if (!teachers[x]) teachers[x] = c;
+    const teachers = {}, old = G.pcOld(s);
+    for (const c of G.compsAlive(s).filter(G.bonded)) for (const x of c.sk || []) if (!teachers[x]) teachers[x] = c;
     const card = G.CARDS.find(x => x.id === s.pc.card);
     const cand = [...new Set(Object.keys(teachers).concat(G.PLACE_SKILL[s.place] || G.PLACE_SKILL[G.pk(s)] || ['sea', 'learned'], card ? card.teach : []))].filter(id => G.SKILLS[id] && !has(s, id));
     if (!s.home && !s.caravan && G.pk(s) !== 'sea' && s.t >= 3) out.push({ kind: 'found', id: 'home', cost: 0 });
@@ -622,21 +654,21 @@
     }
     // สอนคนข้างกาย: ไม่ใช้บทเรียน แต่นับเป็นหนึ่งในสามอย่างของการพัก · เด็กอายุ 5 ปีขึ้นไปหรือผู้ใหญ่ที่ยังไม่รู้
     let tn = 0;
-    for (const c of G.compsAlive(s).filter(c => c.age >= 5).sort((a, b) => (a.kind === 'kid' ? 0 : 1) - (b.kind === 'kid' ? 0 : 1) || (a.sk || []).length - (b.sk || []).length)) {
+    for (const c of G.compsAlive(s).filter(c => c.age >= 5 && G.bonded(c) && !G.compOld(s, c)).sort((a, b) => (a.kind === 'kid' ? 0 : 1) - (b.kind === 'kid' ? 0 : 1) || (a.sk || []).length - (b.sk || []).length)) {
       const can = (s.pc.sk || []).filter(x => !(c.sk || []).includes(x) && !(G.SKILLS[x] && G.SKILLS[x].exp));
       if (!can.length) continue;
       out.push({ kind: 'teach', id: can[(Math.floor(s.t / 12) + tn) % can.length], who: c.name, cost: 0 }); if (++tn >= 3) break;
     }
     let n = 0;
     // เจนศึก: ศึกที่รอดมาเป็นครู ไม่ต้องมีคนสอน (24 ธ.ค.)
-    if (G.fighter(s) && !has(s, 'veteran') && (s.battles || 0) >= G.VET_AT) { out.push({ kind: 'skill', id: 'veteran', cost: 5, vet: 1, tname: '' }); n++; }
-    for (const id of cand.filter(x => !G.SKILLS[x].exp)) {
+    if (!old && G.fighter(s) && !has(s, 'veteran') && (s.battles || 0) >= G.VET_AT) { out.push({ kind: 'skill', id: 'veteran', cost: 5, vet: 1, tname: '' }); n++; }
+    for (const id of old ? [] : cand.filter(x => !G.SKILLS[x].exp)) {
       const sk = G.SKILLS[id], tc = teachers[id];
       if (sk.tier === 2 && !tc && !has(s, 'learned')) continue;
       out.push({ kind: 'skill', id, cost: (sk.tier === 2 ? 6 : 4) - (tc ? 1 : 0), tname: tc ? G.tagName(tc.rel, tc.name) : '' });
       if (++n >= 3) break;
     }
-    if (G.magic) for (const o of G.magic.offers(s)) out.push(o);
+    if (G.magic && !old) for (const o of G.magic.offers(s)) out.push(o);
     return out;
   }
   G.offers = offers;
@@ -657,10 +689,13 @@
   }
   G.Y_MAX = 3;
   function buildY(s) {
-    const of = G.offers(s), tc = G.compsAlive(s).filter(c => (c.sk || []).some(x => !has(s, x)));
+    const of = G.offers(s), old = G.pcOld(s), tc = old ? [] : G.compsAlive(s).filter(c => G.bonded(c) && (c.sk || []).some(x => !has(s, x)));
+    const cold = G.compsAlive(s).filter(c => c.age >= 5 && !G.bonded(c) && ((c.sk || []).some(x => !has(s, x)) || (s.pc.sk || []).some(x => !(c.sk || []).includes(x))));
     return { id: 'Y', L: 'Y', title: 'พักทบทวน', art: s.act === 1 ? 'g03_cave_shelter' : 'g04_snow_camp', v: [], dt: 0,
       text: 'คุณได้หยุดพักและทบทวนว่าอะไรพาคุณรอดมาได้ ตอนนี้มีบทเรียน ' + s.lessons + ' แต้ม จากทุกครั้งที่ต้องเสี่ยงและทุกเหตุการณ์ใหญ่ที่ผ่านมาได้' +
-        (tc.length ? ' ' + G.andList(tc.map(G.callName)) + ' ยังมีเรื่องที่สอนคุณได้' : ''),
+        (tc.length ? ' ' + G.andList(tc.map(G.callName)) + ' ยังมีเรื่องที่สอนคุณได้' : '') +
+        (old ? ' คุณเข้าสู่วัยชราแล้ว มือและความจำไม่รับสิ่งใหม่อีก จึงเรียนทักษะใหม่ไม่ได้ แต่ยังสอนสิ่งที่รู้ให้คนที่ผูกพันกันได้' : '') +
+        (cold.length ? ' ส่วน' + G.andList(cold.slice(0, 3).map(G.callName)) + 'ยังไม่สนิทพอจะสอนหรือเรียนอะไรกับคุณ' : ''),
       ch: of.map(o => {
         if (G.offerExt && G.offerExt[o.kind]) return Object.assign({ buy: o }, G.offerExt[o.kind].label(s, o));
         if (o.kind === 'found') return { t: 'ตั้งรกรากที่' + s.spawnL + ' · ทำให้สร้างบ้านและตั้งธรรมเนียมได้ แต่ถ้าย้ายไปที่อื่น บ้านจะถูกทิ้ง', buy: o };
@@ -873,7 +908,7 @@
     // บันทึก
     if (e.L === 'A') s.lessons += 1;
     if (s.preDone) delete s.preDone[e.id]; // ให้ pre ทำงานใหม่ทุกครั้งที่อีเวนต์ซ้ำกลับมา
-    if (e.id !== 'Y') { s.nth = s.nth || {}; s.nth[e.id] = (s.nth[e.id] || 0) + 1; if (e.rep) { s.usedAt = s.usedAt || {}; s.usedAt[e.id] = s.t; } else s.used[e.id] = 1; if (e.id !== 'Q' && !s.seen.includes(e.id)) s.seen.push(e.id); }
+    if (e.id !== 'Y') { s.nth = s.nth || {}; s.nth[e.id] = (s.nth[e.id] || 0) + 1; if (e.rep) { s.usedAt = s.usedAt || {}; s.usedAt[e.id] = s.t; } else { s.used[e.id] = 1; if (s.sched && s.sched.some(x => x.id === e.id && !x.again)) s.sched = s.sched.filter(x => x.id !== e.id || x.again); } if (e.id !== 'Q' && !s.seen.includes(e.id)) s.seen.push(e.id); }
     const va = s.verbsAct[s.act] = s.verbsAct[s.act] || {}; for (const x of e.v || []) va[x] = 1;
     s.log.push({ t: s.t, title: res.title, choice: v.t, text: res.text, tier: res.tier, gen: s.gen, id: e.id });
     s._ev = 0; s._evRes = null;
@@ -1105,14 +1140,14 @@
       // คนในเรื่องเรียนจากคุณ: teachall · teachone · teachkid:ทักษะ · killk:ชนิดคน
       else if ((m = tok.match(/^teach(all|one):(\w+)$/))) {
         const c = s.comps.find(c => c.npc === m[2] && c.alive);
-        if (c) { const can = (s.pc.sk || []).filter(x => !(c.sk || []).includes(x)); const got = m[1] === 'all' ? can : can.length ? [pick(s, can)] : []; if (got.length) { c.sk = (c.sk || []).concat(got); res && res.notes.push(c.name + 'เรียน' + G.andList(got.map(G.skL)) + 'จากคุณ'); } }
+        if (c && G.bonded(c) && !G.compOld(s, c)) { const can = (s.pc.sk || []).filter(x => !(c.sk || []).includes(x)); const got = m[1] === 'all' ? can : can.length ? [pick(s, can)] : []; if (got.length) { c.sk = (c.sk || []).concat(got); res && res.notes.push(c.name + 'เรียน' + G.andList(got.map(G.skL)) + 'จากคุณ'); } }
       }
-      else if (tok === 'teachkids') { for (const c of G.compsAlive(s).filter(c => c.age <= 16)) { const can = (s.pc.sk || []).filter(x => !(c.sk || []).includes(x)); if (can.length) { const x = pick(s, can); c.sk = (c.sk || []).concat(x); res && res.notes.push(c.name + 'เรียน' + G.skL(x) + 'จากคุณ'); } } }
-      else if ((m = tok.match(/^teachkid:(\w+)$/))) { const c = G.compsAlive(s).find(c => c.age <= 14); if (c && G.SKILLS[m[1]] && !(c.sk || []).includes(m[1])) { c.sk = (c.sk || []).concat(m[1]); res && res.notes.push(c.name + 'เรียน' + G.skL(m[1]) + 'จากคุณ'); } }
+      else if (tok === 'teachkids') { for (const c of G.compsAlive(s).filter(c => c.age <= 16 && G.bonded(c))) { const can = (s.pc.sk || []).filter(x => !(c.sk || []).includes(x)); if (can.length) { const x = pick(s, can); c.sk = (c.sk || []).concat(x); res && res.notes.push(c.name + 'เรียน' + G.skL(x) + 'จากคุณ'); } } }
+      else if ((m = tok.match(/^teachkid:(\w+)$/))) { const c = G.compsAlive(s).find(c => c.age <= 14 && G.bonded(c)); if (c && G.SKILLS[m[1]] && !(c.sk || []).includes(m[1])) { c.sk = (c.sk || []).concat(m[1]); res && res.notes.push(c.name + 'เรียน' + G.skL(m[1]) + 'จากคุณ'); } }
       else if ((m = tok.match(/^killk:(\w+)(?::(\w+))?$/))) { const c = s.comps.find(c => c.alive && c.kind === m[1]); if (c) { c.alive = false; c.how = m[2] || 'dead'; res && res.notes.push(G.tagName(c.rel, c.name) + (c.how === 'left' ? ' จากไป' : ' ตาย')); if (c.how !== 'left') { s.mem.push({ t: s.t, x: 'เสีย' + G.tagName(c.rel, c.name) + 'ไป', person: c.name }); onDeath(s, res); } } }
       else if ((m = tok.match(/^led:(\w+)([+-]\d+)$/))) s.led[m[1]] = (s.led[m[1]] || 0) + +m[2];
       // เรื่องต่อเนื่อง: q:อีเวนต์:+เดือน
-      else if ((m = tok.match(/^q:(\w+):\+(\d+)$/))) { s.sched.push({ id: m[1], t: s.t + (+m[2]), from: s._curTitle || '' }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); }
+      else if ((m = tok.match(/^q:(\w+):\+(\d+)$/))) { if (!s.sched.some(x => x.id === m[1])) s.sched.push({ id: m[1], t: s.t + (+m[2]), from: s._curTitle || '' }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); } // ไม่นัดเรื่องเดียวกันซ้ำ (29 ธ.ค.)
       // คนในเรื่อง: npc:กุญแจ:เผ่า:ฐานะ · join:กุญแจ:kid|adult[:ทักษะ+ทักษะ] · sk:กุญแจ:ทักษะ · killn:กุญแจ[:วิธี]
       // เผ่าเว้นว่างได้ (npc:กุญแจ::ฐานะ) ใช้เผ่าของตัวละคร (24 ธ.ค. ตรวจบัค: อีเวนต์เปิดเรื่อง 15 เรื่องเขียนแบบนี้ เดิมไม่สร้างคนในเรื่อง ข้อความจึงขึ้นว่า เขา แทนชื่อ)
       else if ((m = tok.match(/^npc:(\w+)(?::(\w*))?(?::([^:\s]+))?$/))) {
@@ -1185,7 +1220,7 @@
         if (c) { c.alive = false; c.how = m[2] || 'dead'; const word = { locked: 'ถูกขังไว้', left: 'จากไป', lost: 'หายไปในความมืด', sick: 'ตายด้วยไข้' }[c.how] || 'ตาย'; res && res.notes.push(G.tagName(c.rel, c.name) + ' ' + word); if (c.how !== 'left') { s.mem.push({ t: s.t, x: 'เสีย' + G.tagName(c.rel, c.name) + 'ไป', person: c.name }); onDeath(s, res); } }
       }
       // รางวัลจากเรื่อง: learn:ทักษะ (ได้ทักษะทันที) · les+N (บทเรียน) · pet:wolf|none
-      else if ((m = tok.match(/^learn:(\w+)$/))) { if (G.SKILLS[m[1]] && !has(s, m[1])) { s.pc.sk.push(m[1]); s.grown = (s.grown || []).concat({ t: s.t, kind: 'skill', id: m[1] }); res && res.notes.push('ตอนนี้คุณ' + G.skK(m[1]) + 'แล้ว · ' + G.SKILLS[m[1]].fx); } }
+      else if ((m = tok.match(/^learn:(\w+)$/))) { if (G.SKILLS[m[1]] && !has(s, m[1]) && G.pcOld(s)) { res && res.notes.push('ในวัยชรา คุณจดจำวิธีนั้นไว้ได้ แต่มือไม่ยอมทำตามอีกแล้ว จึงไม่ได้ทักษะใหม่'); } else if (G.SKILLS[m[1]] && !has(s, m[1])) { s.pc.sk.push(m[1]); s.grown = (s.grown || []).concat({ t: s.t, kind: 'skill', id: m[1] }); res && res.notes.push('ตอนนี้คุณ' + G.skK(m[1]) + 'แล้ว · ' + G.SKILLS[m[1]].fx); } }
       else if ((m = tok.match(/^les\+(\d+)$/))) { s.lessons = (s.lessons || 0) + (+m[1]); res && res.notes.push('บทเรียน +' + m[1]); }
       else if (G.magic && G.magic.fx(s, tok, res)) { }
       else if (G.colony && G.colony.fx(s, tok, res)) { }
@@ -1372,6 +1407,11 @@
      ทอย 2d6 + ประสาทสัมผัสหรือกำลัง · 10 ขึ้นไปได้ดี · 7 ถึง 9 พอได้ · ต่ำกว่านั้นมือเปล่า
      หกคู่ หรือได้ดีแล้วโชคเข้าข้าง เจอของหายาก · หนึ่งคู่ อาจเจอเรื่องร้ายระหว่างทาง */
   function forage(s, res) {
+    // วัยชรา (29 ธ.ค. Non สั่ง): ถ้ามีคนอื่นอยู่ด้วย คนแก่อยู่เฝ้าที่พัก ผู้ใหญ่ที่ยังแข็งแรงออกไปหาของแทน ใช้ทักษะของคนที่ออกไป · อยู่ลำพังยังต้องออกไปเอง
+    const able = G.pcOld(s) ? G.compsAlive(s).filter(c => G.compAdult(s, c) && !G.compOld(s, c)) : [];
+    const stay = G.pcOld(s) && (able.length > 0 || s.group.size > 0 || !!s.col);
+    const hs = id => stay ? able.some(c => (c.sk || []).includes(id)) : has(s, id);
+    if (G.pcOld(s) && s.oldNote !== (stay ? 1 : 2)) { s.oldNote = stay ? 1 : 2; res.notes.push(stay ? 'คุณเข้าสู่วัยชราแล้ว จึงอยู่เฝ้าที่พักขณะที่' + (able.length ? G.andList(able.slice(0, 3).map(G.callName)) : 'คนในกลุ่ม') + 'ออกไปหาของแทน' : 'คุณเข้าสู่วัยชราแล้ว แต่ไม่มีใครออกไปหาของแทน จึงยังต้องพาร่างชราออกไปเอง'); }
     // งานของฤดูนี้ (23 ธ.ค. ตามที่ Non สั่ง): ไม่มีให้กดเลือกแล้ว ตัวละครสุ่มงานเองตามโอกาสจาก G.workOdds ซึ่งให้ของที่ขาดมาก่อน
     const odds = G.workOdds(s), F = pickOdds(s, odds), fk = F === 'light' ? 'candle' : F;
     s.focus = F; res.fgf = res.fgf || {}; res.fgf[F] = (res.fgf[F] || 0) + 1;
@@ -1380,9 +1420,9 @@
     const nat = dd[0] === 6 && dd[1] === 6 ? 'hi' : dd[0] === 1 && dd[1] === 1 ? 'lo' : '';
     // ในซากเมือง คนที่รู้ทางในซากเมืองปีนป่ายมุดลอดหาของได้ด้วยความคล่องแคล่ว และนับความรู้ทางแทนทักษะหาของป่า
     // (23 ธ.ค. ปรับสมดุล: เด็กกำพร้าและเด็กคณะเร่ไม่มีทั้ง PER STR และทักษะหาของ จึงอดตายในองก์ 1 เกินครึ่ง)
-    const streetwise = has(s, 'street') && G.town(s);
+    const streetwise = hs('street') && G.town(s);
     // ข้อ 31 สมดุล (28 ธ.ค.): ความรู้ว่าควรหาที่ไหนก็ใช้ได้ (INT) และค่าจากตัวเองนับได้ไม่เกิน +2 เดิมไนท์เอลฟ์ได้ +3 มนุษย์ได้ +0.6 มนุษย์ตายในสงครามแห่งความอดอยากราว 70% ขณะที่เผ่าอื่น 17%
-    const roll = dd[0] + dd[1] + Math.min(2, Math.max(st.PER, st.STR, st.INT, streetwise ? st.AGI : -9)) + (has(s, 'forage') || streetwise ? 1 : 0) + (cu(s, 'food', 'work') ? 1 : 0)
+    const roll = dd[0] + dd[1] + (stay ? 0 : Math.min(2, Math.max(st.PER, st.STR, st.INT, streetwise ? st.AGI : -9))) + (hs('forage') || streetwise ? 1 : 0) + (cu(s, 'food', 'work') ? 1 : 0)
       + (ad(s, 'snowread') && winter ? 1 : 0) - (s.caravan && !ad(s, 'cairn') && !(G.WANDER && G.WANDER.tier(s) >= 1) ? 1 : 0) + (G.WANDER ? G.WANDER.forageBonus(s) : 0) + (G.p4 ? G.p4.forageMod(s) : 0);
     const sc = G.HARD.scav[G.act3(s.t) - 1] || 0; // หลังการล่มสลาย ของที่หาง่ายถูกเก็บไปหมดแล้ว (G.HARD)
     let g = roll >= 10 + sc ? 2 : roll >= 7 ? 1 : 0;
@@ -1398,15 +1438,15 @@
     else if (F === 'fuel') { y.fuel = [0, 2, 3][g]; y.food = g === 2 ? 1 : 0; }
     else if (F === 'light') { y.candle = [0, 1, 2][g]; y.food = g === 2 ? 1 : 0; }
     else if (F === 'salv') { y.salv = [0, 1, 2][g]; y.fuel = g >= 1 ? 1 : 0; }
-    else if (F === 'med') { y.med = g === 2 ? 1 : g === 1 && ri(s, 2) === 0 ? 1 : 0; y.food = g >= 1 ? 1 : 0; if (has(s, 'herbs') && g >= 1) y.med += 1; }
+    else if (F === 'med') { y.med = g === 2 ? 1 : g === 1 && ri(s, 2) === 0 ? 1 : 0; y.food = g >= 1 ? 1 : 0; if (hs('herbs') && g >= 1) y.med += 1; }
     else { y.food = g >= 1 ? 1 : 0; y.fuel = g >= 1 ? 1 : 0; if (g === 2) { if (s.t < 408 && ri(s, 2) === 0) y.candle = 1; else y.food += 1; } }
     const fFood = F === 'food' || F === 'mix', fFuel = F === 'fuel' || F === 'mix' || F === 'salv', fWood = F === 'fuel' || F === 'salv';
     if (g >= 1) {
-      if (has(s, 'hunt') && fFood) y.food += 1;
+      if (hs('hunt') && fFood) y.food += 1;
       if (s.pet && s.pet.alive && s.pet.kind === 'wolf') y.food += 1; // หมาป่าล่าเองได้
-      if (has(s, 'fire') && fFuel) y.fuel += 1;
+      if (hs('fire') && fFuel) y.fuel += 1;
       if (bld(s, 'store') && fFood) y.food += 1;
-      if (has(s, 'street') && town) y.salv += 1;
+      if (hs('street') && town) y.salv += 1;
       if (ad(s, 'icefish') && fFood && winter && ['plain', 'blackforest', 'port'].includes(G.pk(s))) y.food += 1;
       if (ad(s, 'peat') && fFuel && G.pk(s) === 'plain') y.fuel += 1;
       if (ad(s, 'ruinwood') && fFuel && town) y.fuel += 1;
@@ -1414,20 +1454,20 @@
       if (T >= 2) y[fk] += 1; // หมู่บ้านขึ้นไปแบ่งงานกันทำ
     }
     if (g === 2) {
-      if (has(s, 'herbs') && F !== 'med') y.med += 1;
+      if (hs('herbs') && F !== 'med') y.med += 1;
       if (ad(s, 'track') && fFood) y.food += 1;
       if (ad(s, 'snowshoe') && F === 'fuel' && winter) y.fuel += 1;
       if (ad(s, 'sealhunt') && (G.pk(s) === 'port' || G.pk(s) === 'sea')) y.food += 1;
       if (ad(s, 'lampoil') && (G.pk(s) === 'port' || G.pk(s) === 'sea')) y.candle += 1;
-      if (ad(s, 'tallow') && (has(s, 'hunt') || ad(s, 'track'))) y.candle += 1;
-      if ((ad(s, 'smoke') || bld(s, 'smokehouse')) && has(s, 'hunt')) y.food += 1;
+      if (ad(s, 'tallow') && (hs('hunt') || ad(s, 'track'))) y.candle += 1;
+      if ((ad(s, 'smoke') || bld(s, 'smokehouse')) && hs('hunt')) y.food += 1;
     }
     if (g === 0 && ad(s, 'lichen') && winter) y.food += 1;
     G.applyPlaceYield(s, y, () => R(s)); // ของที่หาได้ขึ้นกับถิ่น (23 ธ.ค.) ตัวเลขไม่แสดงให้ผู้เล่นเห็น
     // สงครามแห่งความอดอยาก: สัตว์ถูกล่าจนเกลี้ยง ทุกค่ายแย่งของกิน วันที่ออกไปได้ดีก็ได้ไม่มากกว่าวันธรรมดา
     if (s.act === 3 && g === 2 && y.food >= 2) y.food -= 1;
     if (G.pk(s) === 'sea') { y.food += 1; y.fuel = Math.max(0, y.fuel - 1); } // ปลามีทุกเดือน ไม้หายาก
-    if (has(s, 'sea') && G.pk(s) === 'port') y.food += 1;
+    if (hs('sea') && G.pk(s) === 'port') y.food += 1;
     if (G.pk(s) === 'blackforest' && fFuel) y.fuel += 1;
     if (town && s.t < 240 && g >= 1 && fWood) y.fuel += 1; // ซากเมืองยังมีไม้ให้รื้อในยี่สิบปีแรก
     if (s.t >= 408 && G.pk(s) !== 'sea' && fFood && !hunted) y.food += 1; // ฤดูกาลกลับมา ดินให้ผลอีกครั้ง (ฤดูที่ต้องหลบคนล่า ออกไปเก็บไม่ได้)
@@ -1637,7 +1677,7 @@
     // ทักษะของคนข้างกาย (22 ธ.ค. ตามที่ Non สั่ง): ไม่มีใครเรียนจากคุณเองโดยอัตโนมัติ ต้องสอนตอนพักทบทวน หรือเรียนจากเหตุการณ์
     // ธรรมเนียมสอนเด็กกับโรงเรียนที่คุณตั้งไว้ยังสอนเด็กในกลุ่มแทนคุณ · วิถีกับวิธีปรับตัวยังซึมจากการอยู่ด้วยกัน
     for (const c of G.compsAlive(s)) {
-      if (!['sibling', 'kid'].includes(c.kind) || c.age < 5 || ri(s, 4)) continue;
+      if (!['sibling', 'kid'].includes(c.kind) || c.age < 5 || G.compOld(s, c) || ri(s, 4)) continue;
       const canA = (s.pc.ad || []).filter(x => !(c.ad || []).includes(x));
       const can = [].concat(cu(s, 'teach', 'hunt') ? ['forage', 'hunt'] : [], bld(s, 'school') ? ['learned'] : []).filter(x => G.SKILLS[x] && !(c.sk || []).includes(x));
       if (can.length && ri(s, 2) === 0) { const x = pick(s, can); c.sk = (c.sk || []).concat(x); res.notes.push(c.name + 'เรียน' + G.skL(x) + (bld(s, 'school') && x === 'learned' ? 'ที่โรงเรียนของชุมชน' : 'ตามธรรมเนียมของกลุ่ม')); break; }

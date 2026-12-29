@@ -31,12 +31,14 @@
      life: อายุที่เริ่มเสี่ยงตายเพราะชราภาพ · lifeMax: อายุมากที่สุดที่อยู่ได้ · มนุษย์ 100 ถึง 115 ตามที่ Non สั่ง
      adultAt: วัยที่ตัดสินใจเองได้ ต่อสู้ นำ และปกป้องคนอื่นได้ · mateAt: วัยที่หาคู่ได้ · fertileTo: วัยสุดท้ายที่มีลูกได้
      เผ่าที่อายุขัยสั้นโตเร็วและหาคู่เร็วกว่า · สวาลานไร้อายุขัยตราบที่ยังได้ดูดกลืนชีวิต (ageless)
+     29 ธ.ค. Non สั่งให้อายุขัยตรงกับ Kins of Kirana V.2: ไนท์เอลฟ์ถึง 450 · ออร์คาริมเฉลี่ย 70 · มนุษย์สัตว์เฉลี่ย 50 ถึง 60
+     oldAt: วัยชรา เรียนทักษะใหม่ไม่ได้ และไม่ออกไปทำงานกับคนอื่น (ออร์คาริม 50 ตามลอร์ที่กลับถิ่นไปเลี้ยงลูกหลาน)
      อายุขัยจริงของแต่ละคนลดลงตามบาดแผลฉกรรจ์และการป่วยหนัก (s.pc.lifeMod ใน engine.js) */
   G.KINS = {
-    rimmen: { n: 'มนุษย์', st: { STR: 0, AGI: 0, VIT: 0, PER: 0, INF: 1, INT: 1 }, life: 100, lifeMax: 115, adultAt: 16, mateAt: 18, fertileTo: 48 },
-    nightelf: { n: 'ไนท์เอลฟ์', st: { STR: 0, AGI: 2, VIT: 1, PER: 2, INF: 0, INT: -1 }, life: 435, lifeMax: 460, adultAt: 30, mateAt: 40, fertileTo: 300 },
-    orc: { n: 'ออร์คาริม', st: { STR: 2, AGI: 0, VIT: 2, PER: 0, INF: -1, INT: -1 }, life: 55, lifeMax: 80, adultAt: 14, mateAt: 15, fertileTo: 42 },
-    beast: { n: 'มนุษย์สัตว์', st: { STR: 1, AGI: 1, VIT: 1, PER: 1, INF: -1, INT: -1 }, life: 40, lifeMax: 65, adultAt: 12, mateAt: 13, fertileTo: 34 },
+    rimmen: { n: 'มนุษย์', st: { STR: 0, AGI: 0, VIT: 0, PER: 0, INF: 1, INT: 1 }, life: 100, lifeMax: 115, adultAt: 16, mateAt: 18, fertileTo: 48, oldAt: 60 },
+    nightelf: { n: 'ไนท์เอลฟ์', st: { STR: 0, AGI: 2, VIT: 1, PER: 2, INF: 0, INT: -1 }, life: 450, lifeMax: 475, adultAt: 30, mateAt: 40, fertileTo: 300, oldAt: 320 },
+    orc: { n: 'ออร์คาริม', st: { STR: 2, AGI: 0, VIT: 2, PER: 0, INF: -1, INT: -1 }, life: 70, lifeMax: 85, adultAt: 14, mateAt: 15, fertileTo: 42, oldAt: 50 },
+    beast: { n: 'มนุษย์สัตว์', st: { STR: 1, AGI: 1, VIT: 1, PER: 1, INF: -1, INT: -1 }, life: 55, lifeMax: 70, adultAt: 12, mateAt: 13, fertileTo: 34, oldAt: 38 },
     // สวาลาน (ช่วงที่ 4): ลูกหลานของนักโทษประหารที่ถูกทดลองยาอายุวัฒนะผสมสสารมืดในยุคเรืองปัญญา (Astral §สวาลาน)
     // อายุขัยระบุไม่ได้ตราบที่ยังได้ดูดกลืนชีวิต เกมตั้งไว้ยาว · ใช้เวทไม่ได้ ใช้พลังจิตในสายเลือดแทน
     swalan: { n: 'สวาลาน', st: { STR: 0, AGI: 1, VIT: -1, PER: 2, INF: -1, INT: 1 }, life: 9999, lifeMax: 9999, adultAt: 16, mateAt: 18, fertileTo: 120, ageless: 1 }

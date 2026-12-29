@@ -350,6 +350,7 @@
     for (const A of f.allies.filter(x => !x.gen)) { const c = alive(s).find(x => x.name === A.n); if (c) { c.touchT = s.t; if (!A.up) res.notes.push(G.tagName(c.rel, c.name) + ' ' + fresh(s, 'cb_allyhurt', TXT.allyHurt)); } }
     const tier = C.tierOf(s), ctx = f.ctx; s.fight = null;
     if (f.done === 'win' && ctx.kind !== 'rob') C.spoils(s, f.foes, res);
+    C.slain(s, f.foes, res);
     if (f.done === 'win' && G.swalan && G.swalan.is(s)) G.swalan.fedFight(s, res);
     for (const id of f.psiUse || []) if (G.psi) G.psi.use(s, id, res); // ราคาของพลังจิตจ่ายหลังจบการต่อสู้
     if (ctx.kind === 'raid' && G.ACTS && G.ACTS.resolve) G.ACTS.resolve(s, ctx.key, tier, res);
@@ -357,6 +358,18 @@
     else if (ctx.kind === 'quest') H().applyFx(s, 'qdone:' + tier, res);
     else if (ctx.kind === 'rob') H().applyFx(s, 'shoprob:' + tier, res);
     return tier;
+  };
+  // ศัตรูที่ล้มลงอาจสิ้นใจจากบาดแผล (29 ธ.ค. Non สั่ง): เฉพาะโจรกับผู้แสยะยิ้ม นับรวมในชีวิตที่พรากไป
+  // ล้มพอดีมีโอกาสรอด ยิ่งแผลลึกเกินแรงที่เหลือยิ่งตาย · ผู้แสยะยิ้มไม่ยอมแพ้จึงตายง่ายกว่า · หนีไปแล้วไม่นับ
+  C.SLAIN_BASE = { bandit: .35, boss: .35, smiler: .55 };
+  C.slain = (s, foes, res) => {
+    const dead = foes.filter(x => !x.up && !x.fled && C.SLAIN_BASE[x.k] != null && R(s) < Math.min(.9, C.SLAIN_BASE[x.k] + .2 * Math.max(0, -x.hp)));
+    if (!dead.length) return 0;
+    s.led = s.led || {}; s.led.killed = (s.led.killed || 0) + dead.length;
+    const sm = dead.filter(x => x.k === 'smiler').length, bd = dead.length - sm;
+    if (bd) { res.notes.push(fresh(s, 'cb_slain_b', TXT.slainB).replace(/\{n\}/g, bd === 1 ? 'โจรคนหนึ่ง' : 'โจร ' + bd + ' คน')); s.mem.push({ t: s.t, x: 'ฆ่าโจร ' + bd + ' คนระหว่างป้องกันตัว' }); }
+    if (sm) { res.notes.push(fresh(s, 'cb_slain_s', TXT.slainS).replace(/\{n\}/g, sm === 1 ? 'ผู้แสยะยิ้มตนนั้น' : 'ผู้แสยะยิ้มทั้ง ' + sm + ' ตน')); s.mem.push({ t: s.t, x: 'ปลิดชีพผู้แสยะยิ้ม ' + sm + ' ตน' }); }
+    return dead.length;
   };
   C.ambEnd = (s, tier, res) => {
     if (tier === 'bad') { const k = pick(s, ['food', 'fuel', 'salv']); const n = Math.min(s.res[k], 2 + ri(s, 3)); if (n) H().applyFx(s, k + '-' + n, res); res.notes.push(fresh(s, 'cb_robbed', TXT.robbed)); }
@@ -445,6 +458,8 @@
     allyDown: ['{who}ทรุดคว่ำลงกับพื้นแล้วแน่นิ่งไปตลอดกาล'], allyHurt: ['บาดเจ็บปางตายจากการต่อสู้ แต่ยังฝืนลมหายใจรอดมาได้'],
     killP: ['{foe}ร่วงลงกระแทกพื้นและไม่กระดิกอีกเลย', '{foe}เข่าอ่อนทรุดฮวบ ก่อนฟุบหน้าจมลงไปในกองหิมะ'],
     killB: ['{foe}แผดเสียงร้องโหยหวนเป็นเฮือกสุดท้ายก่อนร่างจะล้มตึง', '{foe}ชักกระตุกดิ้นรนอยู่บนพื้นครู่หนึ่งก่อนจะแน่นิ่งไป'],
+    slainB: ['เมื่อฝุ่นหิมะจางลง {n}ไม่ได้ลุกขึ้นมาอีก บาดแผลที่ได้รับจากคุณลึกเกินกว่าจะรอดถึงเช้า', 'คุณก้มลงดู {n}ที่ล้มอยู่ ลมหายใจสุดท้ายผ่อนออกมาเป็นไอขาวบาง ๆ แล้วก็หยุดไป', 'พวกที่หนีรอดไม่ได้หันกลับมามอง ทิ้ง{n}ให้นอนสิ้นใจอยู่บนพื้นหิมะที่แดงฉาน'],
+    slainS: ['{n}กระตุกอยู่ครู่หนึ่งก่อนจะนิ่งไป รอยแสยะบนใบหน้ายังค้างอยู่แม้ดวงตาจะดับแสงแล้ว', 'คุณรอจนแน่ใจว่า{n}ไม่ลุกขึ้นมาอีก เสียงหัวเราะแหบแห้งที่เคยดังอยู่ในลำคอเงียบหายไปในที่สุด', '{n}ไม่ยอมหยุดดิ้นรนจนกระทั่งเลือดหยดสุดท้ายไหลออกจากร่าง'],
     win: ['ความเงียบโรยตัวลงมาอีกครั้ง คุณยืนหอบหายใจเป็นไอขาวอยู่ท่ามกลางซากร่างที่นอนเกลื่อนพื้น'],
     sp_beast: ['คุณรีบปาดแล่เนื้อจากซากที่ยังอุ่นจัด แล้วถลกหนังออกมาเท่าที่คมมีดจะทำได้ ก่อนกลิ่นคาวเลือดจะเรียกตัวอื่นให้ตามมา', 'เนื้อจากซากของมันมีมากพอให้ทั้งกลุ่มได้ต้มกินประทังชีวิตไปได้อีกหลายมื้อ', 'คุณลากร่างหนักอึ้งของมันมาทิ้งไว้ข้างกองไฟ เนื้อที่ได้ในคืนนี้คุ้มค่ากับทุกรอยแผลและเลือดที่เสียไป'],
     sp_beast0: ['ซากนั้นเละเทะจนแทบไม่เหลือเนื้อดีให้แล่ คุณจำต้องทิ้งมันไว้เป็นอาหารของฝูงอีกาและปล่อยให้หิมะกลบไป'],

@@ -142,6 +142,18 @@
       { t: R.C5[2], res: out('R5', 2, 'san+1 rd:pass') }
     ] });
 
+  // เส้นทางชดใช้มีสถานะรอเรื่องถัดไปอยู่ (29 ธ.ค.): ถ้าเรื่องถัดไปเกิดไม่ได้ (อยู่บนแพ) ให้เลื่อนออกไป ถ้าหลุดจากคิวไปแล้ว นัดใหม่
+  for (const e of E) if (/^RD[2-5]$/.test(e.id)) e.hold = true;
+  const ch0 = G.choose;
+  G.choose = function (s) { const id = s && s.cur, out = ch0.apply(this, arguments); if (s && s.rd && /^RD[2-5]$/.test(id || '')) s.rd.last = id; return out; };
+  const fc0 = G.fixChains;
+  G.fixChains = s => {
+    if (fc0) fc0(s);
+    const r = s.rd; if (!r || !r.st || r.st >= 5 || r.fall) return;
+    if (s.sched.some(x => /^RD[2-5]$/.test(x.id)) || /^RD[1-5]$/.test(s.cur || '')) return;
+    const L = r.last || '', id = L === 'RD4' ? 'RD5' : L === 'RD3' ? 'RD4' : (L === 'RD2' && r.st >= 2) ? 'RD3' : 'RD2';
+    s.sched.push({ id, t: s.t + 6, again: 1 }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+  };
   /* ---------------------------------------------------------------- คำสั่งในผลของทางเลือก */
   const fx0 = S.fx;
   S.fx = function (s, tok, res) {
@@ -150,7 +162,8 @@
     const r = rd(s), k = m[1], mem = t => s.mem.push({ t: s.t, x: fw(s, t) });
     if (k === 'admit') { r.st = 1; r.t = s.t; mem(R.M1); }
     else if (k === 'away') r.tries++;
-    else if (k === 'later') { r.later = (r.later || 0) + 1; if (r.later <= 2) G._h.applyFx(s, 'q:RD2:+12', res); }
+    // ขอเวลา: นัดเรื่องเดิมใหม่อีกปี (29 ธ.ค. แก้: เดิมเรื่องที่เคยเกิดแล้วถูกตัดทิ้ง เส้นทางชดใช้ค้างตลอดชีวิต) · ขอเวลาเกินสองครั้งนับเป็นการหันหลัง คนเดิมกลับมาได้อีก
+    else if (k === 'later') { r.later = (r.later || 0) + 1; if (r.later <= 2) { s.sched.push({ id: 'RD2', t: s.t + 12, again: 1 }); s.sched.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); } else { r.st = 0; r.tries++; r.later = 0; } }
     else if (k === 'paid' || k === 'forgiven') { r.st = 2; r.paid = 1; if (k === 'forgiven') { r.forgiven = 1; mem(R.M2); } }
     else if (k === 'buyall' || k === 'buyhalf') {
       const all = k === 'buyall', n = buyN(s, all);

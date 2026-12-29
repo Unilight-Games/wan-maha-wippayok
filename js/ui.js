@@ -271,7 +271,7 @@
     const C = G.colony, q = G.qol(s), condEl = cond(s);
     el.append(...[
       h('div', { class: 'who' }, pc.name),
-      h('div', { class: 'meta' }, (pc.blood && G.BLOOD[pc.blood] ? G.BLOOD[pc.blood].n : G.KINS[pc.kin].n) + (pc.sub ? ' สาย' + pc.sub : '') + ' · อายุ ' + pc.age),
+      h('div', { class: 'meta' }, (pc.blood && G.BLOOD[pc.blood] ? G.BLOOD[pc.blood].n : G.KINS[pc.kin].n) + (pc.sub ? ' สาย' + pc.sub : '') + ' · อายุ ' + pc.age + (G.pcOld(s) ? ' · วัยชรา' : '')),
       h('div', { class: 'meta' }, G.placeName(s) + ' · ' + G.realmText(s, s.spawnL) + (s.gen > 1 ? ' · รุ่นที่ ' + s.gen : '')),
       bar('hp' + (W ? ' warn' : ''), 'hp', 'เลือด', pc.hp, pc.hpMax, [W ? 'ตอนนี้: ' + G.WOUND_TH[W] : '', pc.fw > 0 ? 'แผลสด อีก ' + pc.fw + ' เดือนจึงเริ่มฟื้นเลือดเอง' : '']),
       bar('san' + (M ? ' warn' : ''), 'san', 'สติ', pc.san, pc.sanMax, M ? 'ตอนนี้: ใจสั่น' : ''),
@@ -280,37 +280,72 @@
         h('span', tip('trust', s.leader ? 'ตอนนี้คุณเป็นหัวหน้า' : ''), icon('i06_trust'), ' ความไว้ใจ ' + sign(s.group.trust)),
         safeSpan(s)),
       need,
-      condEl ? sec('cond', 'สภาพตอนนี้', condEl, condEl.children.length + ' อย่าง') : null,
-      s.col && C ? sec('col', 'นิคม' + (s.home ? ' · ' + s.home.name : ''), colBlock(s), C.ROLES[s.col.role].n) : null,
-      h('button', { class: 'btn small toggle', style: 'margin-top:.5rem', 'aria-expanded': open ? 'true' : 'false', onclick: () => { $('side').classList.toggle('open'); side(); } }, open ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียดทั้งหมด'),
-      (FOLD = h('div', { class: 'fold' },
-        sec('stats', 'ค่าประจำตัว', stats),
-        sec('mana', 'มานาและไข้มานา', h('div', { class: 'mana' }, h('span', tip('arc', null, { class: 'arcl' }), icon('i11_arcana'), G.ARC[pc.arc]), manaLine(s), fever), pc.fever ? 'ไข้มานา ' + G.FEVER_STAGE[pc.fever] : ''),
-        sec('qol', 'คุณภาพชีวิต', qolBlock(s), q.total + ' · ' + q.label),
-        sec('dream', 'ความปรารถนา', dreamBlock(s)),
-        sec('work', 'งานและคู่ครอง', focusBlock(s), 'เน้น' + G.FOCUS[topWork(s)].n),
-        sec('magic', 'เวท', magicBlock(s)),
-        sec('home', s.col ? 'บ้านและธรรมเนียม' : 'บ้าน ชุมชน และธรรมเนียม', homeBlock(s)),
-        sec('skills', 'ทักษะและการปรับตัว', skills(s), (s.pc.sk || []).length + ' ทักษะ · บทเรียน ' + (s.lessons || 0)),
-        sec('comps', 'คนข้างกาย', [
+      h('div', { class: 'sidebtns' },
+        h('button', { class: 'btn small', onclick: log }, 'บันทึกชีวิต'),
+        h('button', { class: 'btn small', onclick: help }, 'วิธีเล่น'),
+        h('button', { class: 'btn small', onclick: () => { save(); title(); } }, 'พัก'))].filter(Boolean));
+    // หน้าปัดเป็นปุ่มลอยกลางล่างของจอ (29 ธ.ค. Non สั่ง คล้ายปุ่มกระเป๋าใน Kirana TTRPG Sheet) แผงข้างเหลือแต่ของที่ต้องเห็นตลอด
+    const alive = s.comps.filter(c => c.alive).length + (s.pet && s.pet.alive ? 1 : 0);
+    const D = [
+      dsec('cond', 'สภาพตอนนี้', 'i09_health', condEl, condEl ? condEl.children.length + ' อย่าง' : '', condEl ? condEl.children.length : null, 'neg'),
+      s.col && C ? dsec('col', 'นิคม' + (s.home ? ' · ' + s.home.name : ''), 'q_safe', colBlock(s), C.ROLES[s.col.role].n, null) : null,
+      dsec('stats', 'ค่าประจำตัว', 's_str', stats, '', null),
+      dsec('mana', 'มานาและไข้มานา', 'i11_arcana', h('div', { class: 'mana' }, h('span', tip('arc', null, { class: 'arcl' }), icon('i11_arcana'), G.ARC[pc.arc]), manaLine(s), fever), pc.fever ? 'ไข้มานา ' + G.FEVER_STAGE[pc.fever] : '', pc.fever ? '!' : null, 'neg'),
+      dsec('qol', 'คุณภาพชีวิต', 'q_total', qolBlock(s), q.total + ' · ' + q.label, q.total, q.total < 40 ? 'neg' : ''),
+      dsec('dream', 'ความปรารถนา', 'u_dream', dreamBlock(s), '', null),
+      dsec('work', 'งานและคู่ครอง', 'u_focus', focusBlock(s), 'เน้น' + G.FOCUS[topWork(s)].n, null),
+      dsec('magic', 'เวท', 'u_spell', magicBlock(s), '', null),
+      dsec('home', s.col ? 'บ้านและธรรมเนียม' : 'บ้าน ชุมชน และธรรมเนียม', 'q_warm', homeBlock(s), '', null),
+      dsec('skills', 'ทักษะและการปรับตัว', 'u_lesson', skills(s), (s.pc.sk || []).length + ' ทักษะ · บทเรียน ' + (s.lessons || 0), (s.pc.sk || []).length, s.lessons > 0 ? 'gold' : ''),
+      dsec('comps', 'คนข้างกาย', 'i07_people', [
         s.heirloom && G.INH ? h('div', { class: 'loomline', 'data-tiph': G.INH.LOOM_PANEL, 'data-tip': G.INH.LOOM_TIP.replace('{n}', s.heirloom.owners.length).replace('{names}', s.heirloom.owners.join(' · ')) }, h('b', null, G.INH.LOOM_PANEL + ': '), s.heirloom.n) : null,
-        h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, G.p4 && c.alive ? eraTag(s, c) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ', taken: 'ถูกพาตัวไป', takenlost: 'ไม่ได้กลับมา' }[c.how] || 'ตาย'))))
-          .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร')))]),
-        h('div', { class: 'sidebtns' },
-          h('button', { class: 'btn small', onclick: log }, 'บันทึกชีวิต'),
-          h('button', { class: 'btn small', onclick: help }, 'วิธีเล่น'),
-          h('button', { class: 'btn small', onclick: () => { save(); title(); } }, 'พัก'))))].filter(Boolean));
-    // จอกว้าง: หัวข้อที่พับได้ไปอยู่ในที่ว่างใต้ภาพฉาก แผงข้างเหลือแต่ของที่ต้องเห็นตลอด (23 ธ.ค.) · นิคมไปด้วยเมื่อแผงข้างล้น
-    // จอกว้าง: ตำแหน่งของหัวข้อตายตัว (23 ธ.ค. ตามที่ Non สั่ง ไม่ให้หัวข้อย้ายไปมา)
-    // แผงขวา = ตัวละคร: ค่าหลัก ของที่มี สภาพตอนนี้ ค่าประจำตัว มานา เวท ทักษะ และปุ่ม
-    // ใต้ภาพฉาก = ค่ายและชีวิต: นิคม บ้านและธรรมเนียม คนข้างกาย งานและคู่ครอง คุณภาพชีวิต ความปรารถนา
-    const af = $('artFold'), afi = $('artFoldIn'), wide = WIDE.matches && !document.body.classList.contains('noart');
-    afi.textContent = '';
-    if (wide) {
-      for (const k of LEFT_SECS) { const d = el.querySelector('details.sec.k-' + k); if (d) afi.append(d); }
-      const btns = FOLD.querySelector('.sidebtns'); FOLD.after(...FOLD.children); FOLD.remove(); if (btns) el.append(btns);
-      af.classList.add('on');
-    } else af.classList.remove('on');
+        h('ul', { class: 'comps' }, s.comps.length || s.pet ? s.comps.map(c => renaming === c.name && c.mine && c.alive ? nameRow(c) : h('li', { class: c.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, c.rel), c.name, c.mine && c.alive ? h('button', { class: 'rename', title: 'ตั้งชื่อใหม่', 'aria-label': 'ตั้งชื่อ' + c.name + 'ใหม่', onclick: () => { renaming = c.name; side(); } }, '✎') : null, c.mine && (c.blood || c.kin !== s.pc.kin) ? h('small', { class: 'kintag' }, c.blood ? G.BLOOD[c.blood].n : G.KINS[c.kin].n) : null, G.p4 && c.alive ? eraTag(s, c) : null, c.alive && c.tr && G.TRAITS[c.tr] ? h('small', { class: 'ctr', 'data-tiph': G.TRAITS[c.tr].n, 'data-tip': G.TRAITS[c.tr].d + '\nความผูกพัน: ' + G.sys.bondWord(c.bd || 0) }, h('i', null, G.TRAITS[c.tr].n), ' · ' + G.sys.bondWord(c.bd || 0)) : null, c.alive ? h('small', { class: 'csk' }, (c.sk || []).length ? c.sk.map(G.skK).join(' · ') : 'ยังไม่มีทักษะ จนกว่าคุณจะสอนหรือเรียนจากเหตุการณ์') : null), h('small', null, c.alive ? 'อายุ ' + c.age + (G.compOld(s, c) ? ' · วัยชรา' : '') : ({ locked: 'ถูกขัง', left: 'ทิ้งไว้', lost: 'หายไป', sick: 'ป่วยตาย', gone: 'จากไป', exiled: 'ถูกขับไล่', sacrifice: 'ตายแทนคุณ', taken: 'ถูกพาตัวไป', takenlost: 'ไม่ได้กลับมา' }[c.how] || 'ตาย'))))
+          .concat(s.pet ? [h('li', { class: s.pet.alive ? '' : 'gone' }, h('span', null, h('span', { class: 'reltag' }, s.pet.kind === 'wolf' ? 'หมาป่า' : 'หมา'), s.pet.name), h('small', null, s.pet.alive ? '' : 'ตาย'))] : []) : h('li', null, h('span', { style: 'color:var(--dim)' }, 'ไม่มีใคร')))], '', alive)
+    ].filter(Boolean);
+    renderDock(D);
+    // จอกว้าง: แผงตัวละครไปอยู่ใต้ภาพฉาก เรื่องได้พื้นที่เต็มส่วนที่เหลือ · ซ่อนภาพฉากแล้วแผงกลับไปอยู่ขวาเหมือนเดิม
+    const wide = WIDE.matches && !document.body.classList.contains('noart'), sd = $('side'), ac = document.querySelector('#play .artcol');
+    if (wide && sd.parentNode !== ac) ac.append(sd);
+    else if (!wide && sd.parentNode === ac) $('play').append(sd);
+    $('play').classList.toggle('sidein', wide);
+  }
+  // ปุ่มลอยของหน้าปัด: k รหัส · ic ไอคอน · badge ตัวเลขมุมปุ่ม · เปิดได้ทีละหน้าต่าง จำไว้ในเครื่องว่าเปิดอันไหนและหน้าต่างอยู่ตรงไหน
+  function dsec(k, title, ic, body, extra, badge, bcls) {
+    const L = [].concat(body).filter(Boolean); if (!L.length) return null;
+    return { k, title, ic, body: L, extra, badge, bcls };
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && META.dock && document.body.classList.contains('playing')) { const x = document.querySelector('#dock .dx'); if (x) x.click(); } });
+  function renderDock(D) {
+    let root = $('dock'); if (!root) { root = h('div', { id: 'dock' }); document.body.append(root); }
+    const prevWin = root.querySelector('.dwin .dbody'), keep = prevWin ? prevWin.scrollTop : 0;
+    root.textContent = '';
+    if (META.dock && !D.some(x => x.k === META.dock)) META.dock = null;
+    const bar = h('div', { class: 'dbar', role: 'toolbar', 'aria-label': 'หน้าปัด' }, D.map(x => h('button', {
+      class: 'dbtn' + (META.dock === x.k ? ' on' : ''), title: x.title, 'aria-pressed': META.dock === x.k ? 'true' : 'false',
+      onclick: () => { META.dock = META.dock === x.k ? null : x.k; store(MKEY, META); renderDock(D); }
+    }, icon(x.ic), h('span', { class: 'lbl' }, DLBL[x.k] || x.title), x.badge != null && x.badge !== 0 ? h('span', { class: 'badge' + (x.bcls ? ' ' + x.bcls : '') }, String(x.badge)) : null)));
+    root.append(bar);
+    const x = D.find(d => d.k === META.dock); if (!x) return;
+    const close = () => { META.dock = null; store(MKEY, META); renderDock(D); };
+    const head = h('div', { class: 'dhead' }, icon(x.ic), h('b', null, x.title), x.extra ? h('small', null, x.extra) : null, h('button', { class: 'dx', title: 'ปิด', 'aria-label': 'ปิด', onclick: close }, '✕'));
+    const body = h('div', { class: 'dbody' }, x.body);
+    const win = h('div', { class: 'dwin k-' + x.k, role: 'dialog', 'aria-label': x.title }, head, body);
+    const wp = (META.dockPos || {})[x.k];
+    if (wp && WIDE.matches) { win.style.left = wp.x + 'px'; win.style.top = wp.y + 'px'; win.style.bottom = 'auto'; win.style.transform = 'none'; }
+    root.append(win);
+    body.scrollTop = keep;
+    dragWin(win, head, p => { META.dockPos = META.dockPos || {}; META.dockPos[x.k] = p; store(MKEY, META); });
+    requestAnimationFrame(() => { const r = win.getBoundingClientRect(); if (r.left < 0 || r.top < 0 || r.right > innerWidth + 2 || r.bottom > innerHeight + 2) { if (META.dockPos) delete META.dockPos[x.k]; win.style.left = win.style.top = win.style.bottom = win.style.transform = ''; } });
+  }
+  const DLBL = { cond: 'สภาพ', col: 'นิคม', stats: 'ค่าตัว', mana: 'มานา', qol: 'ชีวิต', dream: 'ปรารถนา', work: 'งาน', magic: 'เวท', home: 'บ้าน', skills: 'ทักษะ', comps: 'คนข้างกาย' };
+  function dragWin(el, handle, onEnd) {
+    let sx = 0, sy = 0, ox = 0, oy = 0, id = null, moved = false;
+    handle.addEventListener('pointerdown', e => { if (e.button !== 0 || e.target.closest('button') || !WIDE.matches) return; id = e.pointerId; handle.setPointerCapture(id); const r = el.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; moved = false; e.preventDefault(); });
+    handle.addEventListener('pointermove', e => { if (id == null || e.pointerId !== id) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; if (!moved) return;
+      const x = Math.max(4, Math.min(innerWidth - el.offsetWidth - 4, ox + dx)), y = Math.max(4, Math.min(innerHeight - el.offsetHeight - 4, oy + dy));
+      el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.bottom = 'auto'; el.style.transform = 'none'; });
+    const up = () => { if (id == null) return; try { handle.releasePointerCapture(id); } catch (e) { } id = null; if (moved && onEnd) onEnd({ x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); };
+    handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
   }
   const LEFT_SECS = ['col', 'home', 'comps', 'work', 'qol', 'dream'];
   const WIDE = window.matchMedia('(min-width: 861px)');

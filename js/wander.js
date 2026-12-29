@@ -262,6 +262,8 @@
   W.REWARD = { deliver: 'food+3 salv+2 trust+1', escort: 'food+2 salv+3 med+1', hunt: 'food+4 salv+2', seek: 'salv+2 med+1 trust+1', reclaim: 'food+3 med+2', herbs: 'med+3' };
   const qActive = s => (s.quests || []).filter(q => q.st === 'open');
   W.qActive = qActive;
+  // งานที่เลยกำหนดถูกนับว่าสายทุกครั้งที่เกมหาเรื่องถัดไป (29 ธ.ค.) เดิมตรวจเฉพาะตอนที่เรื่องของสายพเนจรได้คิว งานจึงค้างเปิดอยู่นานหลังเลยกำหนด
+  { const fc0 = G.fixChains; G.fixChains = s => { if (fc0) fc0(s); for (const x of qActive(s)) if (x.due && s.t > x.due) { x.st = 'late'; s.qLate = (s.qLate || 0) + 1; } }; }
   W.qLabel = q => (W.QUESTS[q.k] ? W.QUESTS[q.k].n : '') + ' · ' + q.g.name + (q.dest ? ' · ไป' + PN(q.dest) : '');
   // สร้างงานใหม่ตอนเรื่อง QT เปิด (pre: qnew)
   const qNew = s => {
@@ -275,7 +277,8 @@
   E.push({ id: 'WQT', L: 'W', beatOnly: true, dt: 0, title: 'คำวิงวอนจากคนแปลกหน้า', art: 'refugees', v: ['people', 'moral'], pre: 'qnew',
     text: s => s.qOffer ? join(s.qOffer.intro, W.qWho(s)) : 'นักเดินทางคนหนึ่งก้าวสวนผ่านไปในความเงียบโดยไม่เอ่ยคำใด',
     ch: [
-      { t: 'รับปากยื่นมือเข้าช่วย', req: s => !!s.qOffer, hide: true, res: [s => fresh(s, 'qyes', QYES_T).replace(/\{giver\}/g, s.qOffer ? s.qOffer.g.name : ''), 'qaccept'] },
+      { t: 'รับปากยื่นมือเข้าช่วย', req: s => !!s.qOffer && !G.pcOld(s), hide: true, res: [s => fresh(s, 'qyes', QYES_T).replace(/\{giver\}/g, s.qOffer ? s.qOffer.g.name : ''), 'qaccept'] },
+      { t: 'บอกเขาว่าร่างชราของคุณออกไปทำงานแบบนี้ไม่ไหวแล้ว', req: s => G.pcOld(s), hide: true, res: [s => (s.qOffer ? s.qOffer.g.name : 'เขา') + 'มองมือที่สั่นและหลังที่งุ้มลงของคุณอยู่ครู่หนึ่ง ก่อนจะพยักหน้าอย่างเข้าใจ แล้วเดินไปถามคนอื่นต่อ', 'qdecline'] },
       { t: 'ปฏิเสธตรง ๆ ว่าตอนนี้เอาตัวรอดก็เต็มกลืนแล้ว', res: [s => fresh(s, 'qno', QNO_T).replace(/\{giver\}/g, s.qOffer ? s.qOffer.g.name : ''), 'qdecline'] }
     ] });
   W.qWho = s => { const c = alive(s).filter(x => x.age >= 14); return c.length ? 'คนในกลุ่มต่างหันมามองหน้ากัน ก่อนสายตาทุกคู่จะหันกลับมาหยุดที่คุณ' : ''; };
