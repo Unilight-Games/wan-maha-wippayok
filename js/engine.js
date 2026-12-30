@@ -285,7 +285,9 @@
   G.pcOld = s => s.pc.age >= G.oldAt(s.pc.kin, s.pc.lifeMod);
   G.compOld = (s, c) => c.age != null && c.age >= G.oldAt(c.kin || s.pc.kin, c.lifeMod);
   // สอนและเรียนกับคนข้างกายได้เมื่อผูกพันกันแล้วขึ้นไป (29 ธ.ค. Non สั่ง)
-  G.bonded = c => (c.bd || 0) >= 1;
+  // 30 ธ.ค. Non เคาะตามคำแนะนำ: คนในครอบครัว (พ่อแม่ ปู่ย่าตายาย พี่น้อง คู่ครอง ลูก) นับว่าผูกพันไว้ก่อน เว้นแต่ความสัมพันธ์ติดลบ · คนนอกต้องผูกพันจริง
+  G.isFamily = c => ['mother', 'father', 'grand', 'sibling', 'partner'].includes(c.kind) || (G.myKid && G.myKid(c));
+  G.bonded = c => (c.bd || 0) >= 1 || (G.isFamily(c) && (c.bd || 0) >= 0);
   G.lifeSpan = (kin, mod) => { const K = KN(kin); if (K.ageless) return null; return { from: K.life + (mod || 0), to: K.lifeMax + (mod || 0) }; };
   G.isKin = (s, k) => s.pc.kin === k || G.kinsOf(s).includes(k);
   const pureOf = k => (G.KINS[k] && G.KINS[k].parents) || [k];
@@ -343,6 +345,8 @@
   G.partner = s => s.comps.find(c => c.kind === 'partner' && c.alive) || null;
   G.mateName = s => { const P = G.partner(s); if (P) return P.name; const n = s.court && s.npc && s.npc[s.court]; return n ? n.name : 'คนคนนั้น'; };
   G.myKids = s => G.compsAlive(s).filter(c => c.kind === 'kid' && c.mine);
+  // ลูกของตัวละคร: ลูกที่เกิดเองกับเด็กที่รับมาเลี้ยง (29 ธ.ค. ตรวจพบ: เพื่อนในบ้านเลี้ยงเด็ก หลาน และพี่น้องของทายาทเคยถูกนับเป็นลูก)
+  G.myKid = c => c.kind === 'kid' && (!!c.mine || c.rel === 'เด็กที่คุณรับไว้');
   G.setFam = (s, v) => { if (G.FAM[v]) s.fam = v; };
   // เรื่องหัวใจของแต่ละเผ่า (29 ธ.ค. Non แจ้งว่าเผ่าอื่นหาคู่ยาก): สวาลานไม่มีเรื่องหัวใจของตัวเอง จึงใช้ของมนุษย์ เพราะสืบเชื้อสายมาจากมนุษย์ที่ถูกทดลอง
   G.loveKins = s => s.pc.kin === 'swalan' ? ['swalan', 'rimmen'] : G.kinsOf(s);
@@ -368,14 +372,14 @@
   // ยังไม่มีใคร: ราวทุก 2 ปีครึ่งมีเรื่องพบกันหนึ่งครั้ง · กำลังคบหา: ราวทุก 10 เดือนเรื่องเดินหน้า · เผ่าอายุสั้นถี่ขึ้นตาม G.lovePace
   G.loveDue = s => {
     if (s.pc.age < G.mateAge(s) || G.pk(s) === 'sea' || s.t < 12 || G.partner(s)) return false;
-    const gap = Math.round((s.court ? 10 : 30) / G.lovePace(s));
+    const gap = Math.round((s.court ? 10 : 30) / G.lovePace(s) * (!s.court && G.pcOld(s) ? 3 : 1)); // วัยชรา: เรื่องพบคนใหม่ห่างขึ้นสามเท่า (30 ธ.ค.)
     return s.t - (s.loveT == null ? -999 : s.loveT) >= gap;
   };
   function famBeat(s) {
     if (s.pc.age < G.mateAge(s) || G.pk(s) === 'sea' || s.t < 12) return null;
     const P = G.partner(s); let stage = null, p = 0;
     if (!P && s.court) { stage = (s.courtN || 0) >= 2 ? ['wed', 'court'] : ['court']; p = .7; }
-    else if (!P && !s.court) { stage = ['meet']; p = Math.min(.6, (s.fam === 'seek' ? .45 : .22) * G.lovePace(s)); } // ไม่มีปุ่มมองหาคู่แล้ว (28 ธ.ค.) เรื่องพบกันมาเองเป็นระยะ
+    else if (!P && !s.court) { stage = ['meet']; p = Math.min(.6, (s.fam === 'seek' ? .45 : .22) * G.lovePace(s)) * (G.pcOld(s) ? .35 : 1); } // ไม่มีปุ่มมองหาคู่แล้ว (28 ธ.ค.) เรื่องพบกันมาเองเป็นระยะ
     else if (P && s.fam === 'child' && !s.preg && G.goodLife(s)) { stage = ['child']; p = .6; }
     else if (P && s.fam !== 'child' && !s.preg && G.goodLife(s) && (s.wantAskT == null || s.t - s.wantAskT >= (s.fam === 'nochild' ? 36 : 12))) { s.wantAskT = s.t; return G.EVENTS.find(e => e.id === 'FW1') || null; }
     if (stage && stage[0] !== 'child' && G.loveDue(s)) p = 1;
@@ -478,8 +482,17 @@
      ซึ่งเปลี่ยนเนื้อเรื่องตามครั้งที่เจอแทน (G.nth) */
   G.onceAll = function () { for (const e of G.EVENTS) if (e.rep && !e.beatOnly && !e.keepRep) { e._rep = e.rep; delete e.rep; } };
   G.nth = (s, id) => ((s.nth || {})[id] || 0); // ครั้งที่เท่าไรที่เรื่องนี้ขึ้น นับจาก 1 หลังเริ่มฉาก
+  // เรื่องที่เนื้อเรื่องต้องมีหิมะ (30 ธ.ค.): เกิดเฉพาะหน้าหนาวหรือก่อนแสงแรก · ตรวจจากชื่อเรื่องและเนื้อเรื่องครั้งแรกที่เจอแล้วจำไว้
+  const SNOWY = /พายุหิมะ|หิมะตก|หิมะโปรย|หิมะโหม|หิมะสาด|หิมะที่ตกค้าง|นับคืนหิมะ|น้ำแข็งบาง|ผิวน้ำแข็ง|แผ่นน้ำแข็ง|ใต้น้ำแข็ง|หลุมหิมะ|ถ้ำหิมะ|ลมหนาวพัด|ลมหนาวกรรโชก|ลมหนาวกรีด|หนาวจัด|ทุ่งหิมะ|กองหิมะ|ผืนหิมะ|หิมะทับถม|หิมะท่วม|หิมะหนา|โกยหิมะ|ขุดหิมะ|ม่านหิมะ|หิมะเก่า|หิมะใหม่|เกล็ดหิมะ|หล่มหิมะ/;
+  G.snowBound = e => {
+    if (e._snow != null) return e._snow;
+    if (/^(A\d|Y$|W|H0)/.test(e.id) || ['meet', 'court', 'wed', 'child', 'birth'].includes(e.fam)) return (e._snow = false);
+    const o = []; const w = x => { if (x == null) return; if (typeof x === 'string') o.push(x); else if (typeof x === 'function') o.push(x.toString()); else if (Array.isArray(x)) x.forEach(w); };
+    w([e.title, e.text]); return (e._snow = SNOWY.test(o.join(' ')));
+  };
   function eligible(s, e) {
     if (e.L === 'A' || e.L === 'K' || e.L === 'Z' || e.L === 'O') return false;
+    if (G.snowing && !G.snowing(s) && G.snowBound(e)) return false;
     if (e.fam && !G.famOk(s, e)) return false;
     if (e.rep) { if (s.usedAt && s.usedAt[e.id] != null && s.t - s.usedAt[e.id] < e.rep) return false; } else if (s.used[e.id]) return false;
     if (G.pk(s) === 'sea' ? !(e.pl && e.pl.includes('sea')) : (e.pl && e.pl.includes('sea') && e.pl.length === 1)) return false;
@@ -818,6 +831,7 @@
     // ทางเลือกที่ล็อกเพราะอายุไม่ทำให้ไม่มีทางเลือกเหลือ: ปลดแบบนำกลุ่มก่อน แล้วจึงแบบปกป้อง แบบต่อสู้ไม่ปลด
     if (choices.length && choices.every(x => x.locked)) for (const ty of ['L', 'P']) { const k = choices.filter(x => x.age === ty); if (k.length) { for (const x of k) { x.locked = false; x.why = ''; } G._ageFallback = (G._ageFallback || 0) + 1; break; } }
     let tx; try { tx = val(s, altText(s, e)); } catch (err) { tx = e.title; }
+    if (G.warmText) { tx = G.warmText(s, tx); for (const x of choices) x.t = G.warmText(s, x.t); }
     return { id: e.id, title: G.fmt(s, val(s, e.title)), text: G.fmt(s, tx), art: G.artFor(s, (G.ART_MAP && G.ART_MAP[e.id]) || val(s, e.art) || G.PLACES[s.place].art), choices, from: s.chainFrom || null, chain: e.L === 'K' || e.L === 'O', news: s.newsq && s.newsq.length ? s.newsq.slice() : null };
   };
 
@@ -930,6 +944,7 @@
     res.yearChips = merge(res.chips.slice(evN)); res.chips = merge(res.chips.slice(0, evN));
     { const cnt = {}, order = []; for (const n of res.notes || []) { if (!(n in cnt)) order.push(n); cnt[n] = (cnt[n] || 0) + 1; } res.notes = order.map(n => cnt[n] > 1 ? n + ' (' + cnt[n] + ' ครั้งในปีนี้)' : n); }
     res.notes = (res.notes || []).map(n => G.fmt(s, n));
+    if (G.warmText) { res.text = G.warmText(s, res.text); res.notes = (res.notes || []).map(n => G.warmText(s, n)); }
     s.lastResult = res; s.phase = 'result';
     return res;
   };
@@ -1317,22 +1332,29 @@
   G.qol = function (s) {
     const mouths = G.mouths(s);
     const need = 1 + Math.floor((mouths - 1) / 2);
-    const food = clamp(Math.round(100 * s.res.food / (need * 3)) - (ad(s, 'onemeal') ? 10 : 0), 0, 100);
-    const warm = clamp(Math.round(60 * Math.min(1, s.res.fuel / 2) + (bld(s, 'shelter') ? 20 : 0) + (bld(s, 'hearth') ? 20 : 0) + (G.pk(s) === 'sea' ? 10 : 0)), 0, 100);
+    // 30 ธ.ค. Non แจ้งว่าทรัพยากรในนิคมกับคุณภาพชีวิตเฟ้อ: ปรับเกณฑ์ทุกด้านให้เต็มยากขึ้น ยุคมืดดึงจิตใจลง และในนิคมวัดจากยุ้งกับกองฟืนของนิคมแทนครัวของบ้าน
+    const Col = s.col && G.colony, dark = s.t < 408, warmM = !dark && s.t % 12 >= 3 && s.t % 12 < 9;
+    // อาหาร: เต็มเมื่อมีกินได้หกรอบ (เดิมสามรอบ) · ในนิคม ยุ้งของนิคมกับการปันส่วนเป็นตัวตั้ง ความหลากหลายจากคอกสัตว์ โรงรมควัน และไร่ทำให้เต็มได้
+    const food = Col ? clamp(Math.round(Math.min(55, 15 + 6 * G.colony.seasons(s)) - ({ full: 0, lean: 15, strict: 30 })[s.col.ration || 'full'] + (bld(s, 'pens') ? 8 : 0) + (bld(s, 'smokehouse') ? 4 : 0) + (bld(s, 'innerfields') || bld(s, 'field') ? 6 : 0) + (bld(s, 'market') ? 4 : 0)), 0, 100)
+      : clamp(Math.round(100 * s.res.food / (need * 6)) - (ad(s, 'onemeal') ? 10 : 0), 0, 100);
+    // ความอบอุ่น: ฟืนเต็มที่สี่หน่วย (เดิมสอง) · หน้าร้อนหลังแสงแรกอุ่นขึ้นเอง · ในนิคมวัดจากกองฟืนของนิคม
+    const warm = Col ? clamp(Math.round(Math.min(45, 12 * G.colony.heatSeasons(s)) + (bld(s, 'shelter') ? 8 : 0) + (bld(s, 'hearth') ? 8 : 0) + (bld(s, 'longhouse') ? 8 : 0) + (warmM ? 15 : 0)), 0, 100)
+      : clamp(Math.round(50 * Math.min(1, s.res.fuel / 4) + (bld(s, 'shelter') ? 15 : 0) + (bld(s, 'hearth') ? 15 : 0) + (G.pk(s) === 'sea' ? 5 : 0) + (warmM ? 20 : 0)), 0, 100);
     const T = Math.max(0, G.homeTier(s));
     const safe = clamp(40 + (G.magic && G.magic.dailyOn(s, 'ward') ? 15 : 0) + (s.home ? 10 : 0) + 4 * T + (ad(s, 'watchsleep') ? 10 : 0) - (s.caravan ? 10 : 0) + (bld(s, 'wall') ? 20 : 0) + (bld(s, 'watch') ? 15 : 0) + Math.min(15, s.group.size * 2) + (cu(s, 'stranger', 'closed') ? 10 : 0) + (cu(s, 'law', 'exile') ? 5 : 0)
       - (s.flags.marked ? 15 : 0) - (s.flags.traderenemy ? 15 : 0) - (s.flags.huntedbykin ? 20 : 0) - (cu(s, 'smiler', 'exile') ? 10 : 0)
       + (cu(s, 'mark', 'fang') ? 8 : 0) + (cu(s, 'mark', 'hands') ? 4 : 0) + (cu(s, 'oath', 'nosmile') ? 6 : 0), 0, 100);
-    const health = clamp(Math.round(80 * s.pc.hp / s.pc.hpMax + (s.res.med > 0 ? 15 : 0) + (bld(s, 'healer') ? 10 : 0) - 15 * (s.pc.fever || 0)), 0, 100);
-    const mindq = clamp(Math.round(80 * s.pc.san / s.pc.sanMax + 20 - 12 * (s.der || []).length + (bld(s, 'graves') ? 10 : 0) + (ad(s, 'storyfire') ? 5 : 0) + (cu(s, 'rite', 'names') ? 10 : 0) + (cu(s, 'smiler', 'lock') ? 5 : 0)
+    const health = clamp(Math.round(65 * s.pc.hp / s.pc.hpMax + (s.res.med > 0 ? 10 : 0) + (bld(s, 'healer') ? 10 : 0) + (dark ? 0 : 5) - 15 * (s.pc.fever || 0)), 0, 100);
+    const mindq = clamp(Math.round(60 * s.pc.san / s.pc.sanMax + (dark ? 0 : 10) - 12 * (s.der || []).length + (bld(s, 'graves') ? 10 : 0) + (ad(s, 'storyfire') ? 5 : 0) + (cu(s, 'rite', 'names') ? 10 : 0) + (cu(s, 'smiler', 'lock') ? 5 : 0)
       + (cu(s, 'name', 'dead') || cu(s, 'name', 'light') ? 5 : 0) + (cu(s, 'mark', 'flute') ? 6 : 0) - (cu(s, 'oath', 'noask') ? 5 : 0)), 0, 100);
-    const belong = clamp(G.compsAlive(s).length * 15 + s.group.trust * 6 + (s.home ? 20 : s.caravan ? 12 : 0) + 4 * T + Object.keys(s.cult || {}).length * 6 + (s.pet && s.pet.alive ? 8 : 0) + (s.leader ? 10 : 0) + (cu(s, 'name', 'new') ? 5 : 0) + (cu(s, 'mark', 'candle') ? 6 : 0), 0, 100);
+    const belong = clamp(Math.min(40, G.compsAlive(s).length * 10) + s.group.trust * 5 + (s.home ? 15 : s.caravan ? 10 : 0) + 3 * T + Object.keys(s.cult || {}).length * 5 + (s.pet && s.pet.alive ? 8 : 0) + (s.leader ? 10 : 0) + (cu(s, 'name', 'new') ? 5 : 0) + (cu(s, 'mark', 'candle') ? 6 : 0), 0, 100);
     // ในนิคม ความปลอดภัยมาจากนิคมเป็นหลัก สุขภาพผสมกับสุขภาพของนิคม และบทบาทในนิคมทำให้รู้สึกมีที่ทาง
     // ความปลอดภัยใช้ค่าเดียวกับที่ตัดสินโอกาสถูกบุก (G.safety ใน acts.js ตั้งแต่ 23 ธ.ค.) ค่าเดิมเหลือไว้เมื่อโหลดไม่ครบ
     const C = s.col, safeV = G.safety ? G.safety(s).v : C ? clamp(C.safe - (s.flags.marked ? 15 : 0) - (s.flags.huntedbykin ? 20 : 0) + (G.magic && G.magic.dailyOn(s, 'ward') ? 10 : 0), 0, 100) : safe;
-    const healthV = C ? Math.round(.7 * health + .3 * C.health) : health, belongV = C ? clamp(belong + (C.role !== 'folk' ? 10 : 0) + Math.round((C.order - 50) / 5), 0, 100) : belong;
-    const parts = { food, warm, safe: safeV, health: healthV, mind: mindq, belong: belongV };
-    const total = Math.round((food * 1.2 + warm * 1.1 + safeV + healthV + mindq + belongV * 0.9) / 6.2);
+    const healthV = C ? Math.round(.6 * health + .4 * C.health) : health, belongV = C ? clamp(Math.min(85, belong) + (C.role !== 'folk' ? 5 : 0) + Math.round((C.order - 60) / 5), 0, 100) : belong;
+    const safeP = Math.round(safeV * .8); // ความปลอดภัยเต็มร้อยไม่มีในยุคนี้
+    const parts = { food, warm, safe: safeP, health: healthV, mind: mindq, belong: belongV };
+    const total = Math.round((food * 1.2 + warm * 1.1 + safeP + healthV + mindq + belongV * 0.9) / 6.2);
     const label = total < 20 ? 'ทุกข์แสนสาหัส' : total < 40 ? 'ประทังชีวิต' : total < 60 ? 'พอมีพอกิน' : total < 80 ? 'มั่นคง' : 'ดีที่สุดเท่าที่ยุคนี้ให้ได้';
     return { total, parts, label };
   };

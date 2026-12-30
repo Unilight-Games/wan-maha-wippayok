@@ -13,7 +13,7 @@
   const tgt = s => S.tgt(s);
   const trOf = s => { const c = tgt(s); return c && c.tr && G.TRAITS[c.tr] ? c.tr : 'kind'; };
   const byTr = M => s => M[trOf(s)] || M.kind;
-  const kidsAll = s => A(s).filter(c => c.kind === 'kid');
+  const kidsAll = s => A(s).filter(c => G.myKid(c));
 
   /* ---------------------------------------------------------------- เรื่องหัวใจกับลูกวนกลับมาได้ (28 ธ.ค. แก้บัค)
      engine.js ตั้งระยะวนให้อีเวนต์ครอบครัวก่อนไฟล์อีเวนต์ครอบครัวจะโหลด ระยะวนจึงไม่เคยถูกตั้ง และ G.onceAll ทำให้ทุกเรื่องเกิดได้ครั้งเดียว
@@ -44,7 +44,7 @@
     if (tok === 'famnochild') { s.fam = 'nochild'; return true; }
     if ((m = tok.match(/^ftgt:(partner|kid|teen)$/))) {
       S.ensure(s);
-      const pool = m[1] === 'partner' ? A(s).filter(c => c.kind === 'partner') : A(s).filter(c => c.kind === 'kid' && (m[1] === 'teen' ? c.age >= 12 && c.age <= 19 : c.age >= 5 && c.age <= 13));
+      const pool = m[1] === 'partner' ? A(s).filter(c => c.kind === 'partner') : A(s).filter(c => G.myKid(c) && (m[1] === 'teen' ? c.age >= 12 && c.age <= 19 : c.age >= 5 && c.age <= 13));
       for (const c of pool) if (!c.tr) c.tr = pick(s, Object.keys(G.TRAITS));
       const c = pool.length ? pick(s, pool) : null; s.ctgt = c ? c.name : null; return true;
     }
@@ -92,7 +92,7 @@
   /* ---------------------------------------------------------------- FP เรื่องของคู่ครองตามนิสัย */
   const famEv = (o, pre, need) => E.push(Object.assign({ L: 'L', w: 1.3, rep: 30, v: ['home', 'people'], pre,
     need: s => A(s).some(need) && G.pk(s) !== 'sea' }, o));
-  const isP = c => c.kind === 'partner', isK = c => c.kind === 'kid' && c.age >= 5 && c.age <= 13, isT = c => c.kind === 'kid' && c.age >= 12 && c.age <= 19;
+  const isP = c => c.kind === 'partner', isK = c => G.myKid(c) && c.age >= 5 && c.age <= 13, isT = c => G.myKid(c) && c.age >= 12 && c.age <= 19;
 
   const NIGHT = {
     brave: '{t}นั่งลับมีดอยู่ข้างประตูทั้งคืน บอกว่าแค่นอนไม่หลับ แต่สายตาจับจ้องออกไปในความมืดนอกรั้วไม่วาง',
@@ -282,7 +282,7 @@
   };
   G.rivalName = s => rivalOf(s).n;
   function takeLoved(s, res) {
-    const pool = A(s).filter(c => (c.kind === 'partner' || (c.kind === 'kid' && c.age >= 3)) && !c.locked);
+    const pool = A(s).filter(c => (c.kind === 'partner' || (G.myKid(c) && c.age >= 3)) && !c.locked);
     if (!pool.length) return;
     const c = pick(s, pool); c.alive = false; c.taken = true; c.how = 'taken'; c.takenT = s.t;
     s.takenName = c.name; s.mem.push({ t: s.t, x: rivalOf(s).n + 'พาตัว' + G.callName(c) + 'ไป', person: c.name });
@@ -303,7 +303,7 @@
   }
   const takenName = s => { const c = takenOf(s); return c ? G.callName(c) : 'คนที่คุณรัก'; };
   E.push({ id: 'KN1', L: 'U', w: .7, title: 'บ้านที่ว่างไปหนึ่งคน', art: 'warlord_raid', v: ['people', 'fear'],
-    need: s => s.t >= 30 && !s.kidnapped && G.pk(s) !== 'sea' && A(s).some(c => c.kind === 'partner' || (c.kind === 'kid' && c.age >= 3)),
+    need: s => s.t >= 30 && !s.kidnapped && G.pk(s) !== 'sea' && A(s).some(c => c.kind === 'partner' || (G.myKid(c) && c.age >= 3)),
     pre: 'takeloved',
     text: s => { s.kidnapped = 1; const r = rivalOf(s); return 'คุณกลับมาจากหาฟืนแล้วพบประตูบ้านเปิดอ้า รอยเท้าหลายคู่ย่ำไปทั่วลาน และ' + takenName(s) + 'ไม่อยู่ในบ้าน\n\nบนเสาประตูมีผ้าผูกไว้ผืนหนึ่ง เป็นสัญลักษณ์ของ' + r.n + ' ' + r.why + ' คนในค่ายบอกว่าเห็นขบวนของเขามุ่งไปทางเหนือตั้งแต่ตอนบ่าย และได้ยินเขาตะโกนว่าคุณจะได้รู้ว่าการเสียคนที่รักมันรู้สึกยังไง'; },
     ch: [
@@ -344,7 +344,7 @@
 
   /* ---------------------------------------------------------------- VL ตัวร้ายที่รักครอบครัว */
   const villainy = s => (s.villain || 0) + (s.led ? s.led.killed || 0 : 0) + (s.noto || 0) * 0 + (F(s, 'huntedhumans') ? 2 : 0) + (F(s, 'informed') ? 1 : 0);
-  const hasFam = s => A(s).some(c => c.kind === 'partner' || c.kind === 'kid');
+  const hasFam = s => A(s).some(c => c.kind === 'partner' || G.myKid(c));
   const vl = o => E.push(Object.assign({ L: 'U', w: 1.5, v: ['moral', 'home'] }, o, { need: s => villainy(s) >= 2 && hasFam(s) && G.pk(s) !== 'sea' && (!o.need || o.need(s)) }));
   vl({ id: 'VL1', title: 'ยาสามห่อในค่ายข้างเคียง', art: 'snow_camp_b',
     text: s => { const k = kidsAll(s)[0]; return (k ? G.callName(k) : 'คนในบ้าน') + 'ไข้ขึ้นมาสามวันแล้ว ยาในบ้านหมด\n\nค่ายข้างเคียงมียาอยู่สามห่อ คุณรู้เพราะเคยเห็นตอนไปแลกของ และรู้ด้วยว่าพวกเขาไม่มีวันขายให้คนแบบคุณ'; },
@@ -454,7 +454,7 @@
     ]
   };
   const wishFor = (s, c, kind) => {
-    const L = kind === 'fever' ? WISH.fever : c.kind === 'partner' ? WISH.partner : c.kind === 'kid' ? WISH.kid : ['mother', 'father', 'grand'].includes(c.kind) || c.age >= 55 ? WISH.elder : WISH.other;
+    const L = kind === 'fever' ? WISH.fever : c.kind === 'partner' ? WISH.partner : G.myKid(c) ? WISH.kid : ['mother', 'father', 'grand'].includes(c.kind) || c.age >= 55 ? WISH.elder : WISH.other;
     return pick(s, L).replace(/\{n\}/g, G.callName(c));
   };
   const DEAD = ['old', 'sacrifice', 'dead', 'killed', 'starve', 'cold', 'sick', 'fever', 'wound'];
@@ -510,7 +510,7 @@
   const SC = [
     { id: 'SCH1', when: () => true, title: 'มือที่ดึงขึ้นมาจากหิมะ', art: 'blizzard', text: 'คุณจำได้แค่ความหนาวที่ไม่หนาวแล้ว กับเสียงหัวใจที่ช้าลงทุกครั้ง\n\nแล้วก็มีมือคู่หนึ่งขุดหิมะออกจากหน้าคุณ คนแปลกหน้าที่ไม่ได้บอกชื่อแบกคุณขึ้นหลัง เดินฝ่าพายุไปถึงถ้ำที่มีไฟลุกอยู่ เขาป้อนน้ำซุปให้ทีละช้อน แล้วหายไปตอนรุ่งสาง ทิ้งห่อเสบียงไว้ข้างตัวคุณ', fx: 'food+2 fuel+1' },
     { id: 'SCH2', when: s => savedN(s) >= 3, title: 'คนที่คุณเคยช่วยไว้', art: 'snow_camp', text: 'คนที่ลากคุณออกมาเป็นคนที่คุณเคยช่วยชีวิตไว้เมื่อหลายปีก่อน คุณจำหน้าเขาไม่ได้ด้วยซ้ำ แต่เขาจำได้ทุกอย่าง\n\nเขาบอกว่ารอวันนี้มาตลอด วันที่จะได้ใช้หนี้ แล้วก็นั่งเฝ้าคุณอยู่สามวันจนไข้ลด', fx: 'food+2 med+1' },
-    { id: 'SCH3', when: s => A(s).some(c => c.kind === 'kid' && c.age >= 10), title: 'ลูกที่ไม่ยอมทิ้ง', art: 'snow_camp_c', text: s => { const k = A(s).filter(c => c.kind === 'kid' && c.age >= 10)[0]; return (k ? G.callName(k) : 'ลูกของคุณ') + 'ลากคุณกลับบ้านด้วยเลื่อนที่ทำจากประตูเก่า ระยะทางที่ผู้ใหญ่เดินครึ่งวัน เด็กใช้เวลาสองวันเต็ม โดยไม่ได้นอนเลยสักงีบ\n\nตอนคุณลืมตา ' + (k ? k.name : 'เด็ก') + 'หลับอยู่ข้างเตียงทั้งที่มือยังกำเชือกลากเลื่อนไว้แน่น'; }, fx: 'fuel+1' },
+    { id: 'SCH3', when: s => A(s).some(c => G.myKid(c) && c.age >= 10), title: 'ลูกที่ไม่ยอมทิ้ง', art: 'snow_camp_c', text: s => { const k = A(s).filter(c => G.myKid(c) && c.age >= 10)[0]; return (k ? G.callName(k) : 'ลูกของคุณ') + 'ลากคุณกลับบ้านด้วยเลื่อนที่ทำจากประตูเก่า ระยะทางที่ผู้ใหญ่เดินครึ่งวัน เด็กใช้เวลาสองวันเต็ม โดยไม่ได้นอนเลยสักงีบ\n\nตอนคุณลืมตา ' + (k ? k.name : 'เด็ก') + 'หลับอยู่ข้างเตียงทั้งที่มือยังกำเชือกลากเลื่อนไว้แน่น'; }, fx: 'fuel+1' },
     { id: 'SCH4', when: s => s.pet && s.pet.alive, title: s => s.pet ? s.pet.name + 'ไปตามคนมา' : 'สัตว์ที่ไปตามคนมา', art: 'snow_camp', text: s => (s.pet ? s.pet.name : 'สัตว์เลี้ยงของคุณ') + 'วิ่งกลับไปที่ค่ายแล้วเห่าไม่หยุดจนมีคนยอมเดินตาม พวกเขาพบคุณตามรอยเท้าเล็ก ๆ ที่วิ่งวนรอบตัวคุณจนหิมะรอบนั้นแน่นเป็นวง', fx: 'food+1' },
     { id: 'SCH5', when: s => (s.mtrust || 5) >= 7, title: 'ขบวนพ่อค้าที่จำคุณได้', art: 'caravan', text: 'ขบวนเกวียนของพ่อค้าที่คุณเคยค้าขายด้วยอย่างซื่อตรงผ่านมาพอดี พ่อค้าจำหน้าคุณได้ทั้งที่หน้าคุณเปื้อนเลือดครึ่งซีก เขาให้คนยกคุณขึ้นเกวียนแล้วพาไปส่งถึงค่ายที่ใกล้ที่สุด ไม่คิดค่าอะไรเลย', fx: 'med+1 salv+1' },
     { id: 'SCH6', when: s => G.isKin(s, 'nightelf') || G.isKin(s, 'beast') || s.t < 408, title: 'แสงที่ไม่ควรมีอยู่', art: 'forest', text: 'ตอนที่ทุกอย่างกำลังมืดลง มีแสงสีเขียวอ่อนลอยมาจากที่ไหนไม่รู้ ลอยวนอยู่เหนือตัวคุณจนความอุ่นแผ่เข้ามาในอก คุณไม่เคยรู้ว่ามันคืออะไร และไม่เคยเล่าให้ใครฟัง เพราะไม่มีใครจะเชื่อ\n\nตอนลืมตา เลือดหยุดไหลแล้ว', fx: 'san+1' },

@@ -259,15 +259,17 @@
     // นิคมยิ่งใหญ่ ยิ่งต้องเดินไปหาอาหารไกลขึ้น สัตว์และของป่ารอบนิคมร่อยหรอ (เกินสี่สิบคน ผลผลิตต่อคนลดลง สูงสุดหนึ่งในสี่)
     // สิ่งปลูกสร้างที่ผลิตอาหารเอง (แปลงเห็ด คอกสัตว์ ไร่ในแนวกำแพง) จึงเป็นสิ่งที่นิคมใหญ่ต้องพึ่ง
     rate *= 1 - Math.min(.25, Math.max(0, P - 40) / 240);
-    let prod = crew.food * rate * 3.45 * (C.inMul || 1) * (.8 + .1 * (d6(s) - 1)) + (C.ok(s, 'field') ? 2 : 0) + (c.role === 'hunter' ? 2 : 0) + (C.ok(s, 'smokehouse') ? 1 : 0) + (C.ok(s, 'pens') ? 2 : 0) + (C.ok(s, 'innerfields') ? 3 : 0);
+    let prod = crew.food * rate * 3.15 * (C.inMul || 1) * (.8 + .1 * (d6(s) - 1)) + (C.ok(s, 'field') ? 2 : 0) + (c.role === 'hunter' ? 2 : 0) + (C.ok(s, 'smokehouse') ? 1 : 0) + (C.ok(s, 'pens') ? 2 : 0) + (C.ok(s, 'innerfields') ? 3 : 0);
     prod = Math.max(0, Math.round(prod));
     const need = C.need(s);
     c.grain += prod - need;
     let starved = false;
     if (c.grain < 0) { starved = true; c.grain = 0; }
     // ยุ้งเต็ม ส่วนที่เกินเน่าหรือถูกหนูกิน (ผู้ดูแลคลังช่วยได้ครึ่งหนึ่ง)
+    // 30 ธ.ค. ข้าวในคลังไม่อยู่นิ่ง หนู มอด และความชื้นกินไปทุกฤดู ยุ้งที่สร้างดีและผู้ดูแลคลังช่วยลดได้
+    if (c.grain > 0) c.grain -= Math.floor(c.grain * (C.ok(s, 'granary') ? .03 : .06) * (c.role === 'keeper' ? .5 : 1));
     const gcap = C.granaryCap(s);
-    if (c.grain > gcap) { const rot = Math.ceil((c.grain - gcap) * (c.role === 'keeper' ? .25 : .5) * (C.ok(s, 'granary') ? .5 : 1)); c.grain -= rot; if (rot >= 2) res.notes.push('ข้าวในยุ้งของนิคมล้นจนเน่าไป ' + rot + ' ส่วน'); }
+    if (c.grain > gcap) { const rot = Math.ceil((c.grain - gcap) * (c.role === 'keeper' ? .5 : 1) * (C.ok(s, 'granary') ? .5 : 1)); c.grain -= rot; if (rot >= 2) res.notes.push('ข้าวในยุ้งของนิคมล้นจนเน่าไป ' + rot + ' ส่วน'); }
     // ฟืน
     let wrate = .17 * 5.1 * (C.ok(s, 'workshop') ? 1.05 : 1) * (C.ok(s, 'forge') ? 1.03 : 1);
     const dep = G.pk(s) === 'blackforest' || G.hasAd(s, 'coal') || G.hasAd(s, 'peat') ? 0 : Math.min(3, Math.floor((s.t - (s.home.founded || s.t)) / 72));

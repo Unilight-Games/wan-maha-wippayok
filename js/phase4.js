@@ -9,6 +9,7 @@
    ข้อความทั้งหมดอยู่ใน P4.T ลงแท็บ "สายพเนจร งาน ร้าน" ของ Google Sheet */
 (function (G) {
   'use strict';
+  // 30 ธ.ค.: ความผูกพันที่ลดทั้งกลุ่มพร้อมกันไม่ทำให้คนในครอบครัวกลายเป็นห่างเหิน (ลดได้ถึงยังไม่สนิท) ครอบครัวห่างเหินได้จากเรื่องของคนคนนั้นเองเท่านั้น
   const P4 = G.p4 = {};
   const H = () => G._h, E = () => G._eng;
   const R = s => H().R(s), ri = (s, n) => H().ri(s, n);
@@ -327,7 +328,7 @@
       const ok = R(s) < .55 + (G.fighter(s) ? .15 : 0) + Math.min(.15, s.group.size * .02);
       if (ok) { fx(s, 'salv+1 food+' + (1 + ri(s, 2)) + ' trust-1', res); note(res, pickOf(s, 'raidok', P4.RAID_T.ok)); if (G.deeds) G.deeds.add(s, ['rob'], P4.T.pol_head, P4.POL.people.opts.raid.n); }
       else { fx(s, 'hp-2:bandit trust-1', res); note(res, pickOf(s, 'raidbad', P4.RAID_T.bad)); }
-      for (const c of alive(s).filter(c => ['kind', 'devout', 'healer'].includes(c.tr))) c.bd = (c.bd || 0) - 1;
+      for (const c of alive(s).filter(c => ['kind', 'devout', 'healer'].includes(c.tr))) c.bd = Math.max(G.isFamily && G.isFamily(c) ? 0 : -3, (c.bd || 0) - 1);
     } else if (p === 'friend' && ri(s, 5) === 0) {
       if (R(s) < .7) { fx(s, 'size+1 trust+1', res); note(res, pickOf(s, 'friendok', P4.FRIEND_T.ok)); }
       else { fx(s, 'food-2', res); note(res, pickOf(s, 'friendbad', P4.FRIEND_T.bad)); }
@@ -336,7 +337,7 @@
         G.swalan.feed(s, res); P4.fullFeed(s, res); note(res, pickOf(s, 'soulhunt', T.soul_hunt));
         if (G.deeds) G.deeds.add(s, ['kill'], P4.T.pol_head, P4.POL.people.opts.soul.n);
         s.soulKills = (s.soulKills || 0) + 1;
-        if (R(s) < .35) { fx(s, 'trust-2', res); note(res, pickOf(s, 'soulseen', T.soul_seen)); for (const c of alive(s)) c.bd = (c.bd || 0) - 1; }
+        if (R(s) < .35) { fx(s, 'trust-2', res); note(res, pickOf(s, 'soulseen', T.soul_seen)); for (const c of alive(s)) c.bd = Math.max(G.isFamily && G.isFamily(c) ? 0 : -3, (c.bd || 0) - 1); }
       } else note(res, pickOf(s, 'soulmiss', T.soul_miss));
     }
   }
@@ -357,7 +358,7 @@
     note(res, pickOf(s, 'flesh' + p, P4.FLESH_T[p]));
     if (G.deeds) G.deeds.add(s, ['flesh'], P4.T.pol_head, P4.POL.flesh.opts[p].n);
     s.fleshN = (s.fleshN || 0) + 1;
-    for (const c of alive(s).filter(c => ['kind', 'devout', 'fearful', 'healer'].includes(c.tr))) c.bd = (c.bd || 0) - 1;
+    for (const c of alive(s).filter(c => ['kind', 'devout', 'fearful', 'healer'].includes(c.tr))) c.bd = Math.max(G.isFamily && G.isFamily(c) ? 0 : -3, (c.bd || 0) - 1);
   }
   P4.RAID_T = {
     ok: ['คุณกับคนในกลุ่มซุ่มดักเล่นงานคาราวานเล็ก ๆ ตรงช่องเขาตอนพลบค่ำ พวกเขาโยนข้าวของทิ้งแล้ววิ่งหนีตายโดยไม่คิดสู้ คืนนั้นทุกคนในกลุ่มกินกันจนอิ่มหนำ แต่ไม่มีใครยอมเอ่ยถึงเสียงเด็กร้องไห้ที่ค้างอยู่บนเกวียน',

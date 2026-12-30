@@ -551,7 +551,10 @@
     const d = s.dream; if (!d || !G.sys) return null;
     const D = G.DREAMS[d.id] || {};
     const st = d.status === 'open' ? 'ขั้นที่ ' + d.step + ' จาก ' + (D.steps || 3) : d.status === 'done' ? 'สำเร็จแล้ว' : 'ปล่อยไปแล้ว';
-    return h('div', tip('dream', null, { class: 'dreambox' + (d.status === 'open' ? '' : ' ' + d.status) }), h('small', null, icon('u_dream'), 'ความปรารถนา · ' + st), G.sys.dreamName(s));
+    // ขั้นถัดไปที่ต้องรอเงื่อนไข บอกให้รู้ว่ารออะไรอยู่ (30 ธ.ค. Non ถามว่าทำไมความปรารถนาบางอันค้างที่ขั้นสอง)
+    let wait = null;
+    if (d.status === 'open' && d.step < (D.steps || 3)) { const e = G.EVENTS.find(x => x.id === 'DR_' + d.id + (d.step + 1)); let ok = true; try { ok = !e || !e.need || !!e.need(s); } catch (err) { ok = true; } if (!ok) wait = 'ขั้นต่อไปต้องรอ' + (e.wait || 'ให้สิ่งรอบตัวพร้อมกว่านี้'); }
+    return h('div', tip('dream', null, { class: 'dreambox' + (d.status === 'open' ? '' : ' ' + d.status) }), h('small', null, icon('u_dream'), 'ความปรารถนา · ' + st), G.sys.dreamName(s), wait ? h('div', { class: 'dwait' }, wait) : null);
   }
   // คุณภาพชีวิต: ตัวเลขรวมกับหกด้าน
   function qolBlock(s) {
